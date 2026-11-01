@@ -1,0 +1,39 @@
+<screen id="notifications-screen">
+  <section id="notifications-screen-content">
+    <text id="notifications-breadcrumb-primary">Notifications</text>
+    <text id="notifications-breadcrumb-secondary">Center</text>
+    <text id="notifications-title">Notification Center</text>
+    <text id="notifications-hint">Up/Down row select, Enter/F2 toggles cell mode, Left/Right pick editable field, Enter activates field, Esc exits mode, / search, S sort, N/P pages.</text>
+    <text id="notifications-search-placeholder">Search notifications</text>
+    <text id="notifications-column-received-at">Received At</text>
+    <text id="notifications-column-notification">Notification</text>
+    <text id="notifications-column-source">Source</text>
+    <text id="notifications-column-read">Read</text>
+    <text id="notifications-column-action">Action</text>
+    <text id="notifications-empty-row">No notifications</text>
+    <text id="notifications-empty-message">No notifications to show</text>
+    <text id="notifications-page-message">Showing {count} notification(s), sort={sort}</text>
+    <text id="notifications-row-mode">row mode</text>
+    <text id="notifications-cell-mode">cell mode</text>
+    <text id="notifications-no-editable-fields">selected row has no editable fields</text>
+    <text id="notifications-read-only-cell">selected cell is read-only</text>
+    <text id="notifications-marked-state">Marked notification as {state}</text>
+    <text id="notifications-state-read">read</text>
+    <text id="notifications-state-unread">unread</text>
+    <text id="notifications-no-action-command">No action command for selected notification</text>
+    <text id="notifications-action-command-invalid">Action command must start with '/'</text>
+    <text id="notifications-action-requested">Action requested: {command}</text>
+    <text id="notifications-read-yes">yes</text>
+    <text id="notifications-read-no">no</text>
+    <text id="notifications-source-unknown">unknown</text>
+    <text id="notifications-sort-order">received_desc,received_asc,source_asc,severity_asc,read_asc</text>
+    <text id="notifications-key-dismiss">b</text>
+    <text id="notifications-key-search">/</text>
+    <text id="notifications-key-sort">s</text>
+    <text id="notifications-key-next-page">n</text>
+    <text id="notifications-key-prev-page">p</text>
+    <text id="notifications-key-toggle-read">r</text>
+    <text id="notifications-column-read-index">3</text>
+    <text id="notifications-column-action-index">4</text>
+  </section>
+</screen>

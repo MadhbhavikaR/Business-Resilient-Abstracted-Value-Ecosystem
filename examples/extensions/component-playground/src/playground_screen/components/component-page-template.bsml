@@ -1,0 +1,15 @@
+<template id="component-playground-page-template">
+# component type: {{component_type}}
+
+## How it works
+{{how_it_works}}
+
+## usecases
+{{usecases}}
+
+## Additional notes
+{{notes}}
+
+Navigation: page `{{page}}` of `{{total}}`.
+Use keyboard `p` for previous and `n` for next.
+</template>

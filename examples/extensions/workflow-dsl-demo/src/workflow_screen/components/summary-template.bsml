@@ -1,0 +1,12 @@
+<template id="workflow-summary-template">
+# Workflow Execution
+
+- Workflow: `{{workflow_id}}`
+- Developer: `{{developer}}`
+- Track: `{{track}}`
+
+## Step outputs
+```json
+{{step_outputs}}
+```
+</template>

@@ -1,0 +1,11 @@
+<template id="workflow-step-template">
+# Workflow Step Result
+
+- Workflow: `{{workflow_id}}`
+- Step: `{{step_name}}`
+- Position: `{{position}}`
+
+```json
+{{step_json}}
+```
+</template>

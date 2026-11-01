@@ -1,0 +1,10 @@
+message: "Hello from inter-extension-communication-demo"
+file_name: "hello-shared.json"
+relative_output_dir: ".brave/examples/sdk-demo"
+
+settings_schema:
+  descriptions:
+    exact:
+      message: "Message payload written into the shared demo file."
+      file_name: "File name used for the generated shared artifact."
+      relative_output_dir: "Directory path (relative to user home) where the writer stores artifacts."

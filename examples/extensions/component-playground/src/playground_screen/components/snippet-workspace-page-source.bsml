@@ -1,0 +1,5 @@
+<code id="snippet-workspace-page-source">sdk.runtime.show_workspace_markdown_page(
+    title='Onboarding',
+    markdown='# Welcome\nUse /component-playground:snippet status-footer',
+    next_command='/component-playground:snippet status-footer',
+)</code>

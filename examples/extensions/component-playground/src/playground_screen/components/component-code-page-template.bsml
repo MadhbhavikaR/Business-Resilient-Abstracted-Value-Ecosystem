@@ -1,0 +1,5 @@
+<template id="component-playground-code-page-template">
+# component type: {{component_type}}
+
+{{sections}}
+</template>

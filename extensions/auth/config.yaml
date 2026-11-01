@@ -1,0 +1,49 @@
+# Default values for the auth extension (lowest precedence layer).
+# Add one entry per identity provider; override any key under
+# extensions.auth.* in user config or environment.
+refresh_skew_seconds: 30
+providers:
+  marketplace:
+    default: pre
+    env:
+      pre:
+        flow: device_code
+        client_id: Ov23ctDVkRmgkPke0Mmm
+        scope: "read:user read:org repo gist codespace"
+        token_url: "https://github.com/login/oauth/access_token"
+        device_code_url: "https://github.com/login/device/code"
+        open_browser: true
+        verify_ssl: false
+settings_schema:
+  descriptions:
+    exact:
+      refresh_skew_seconds: "Seconds of early refresh window before token expiry."
+    regex:
+      '^providers\.[^.]+\.default$': "Default auth environment for provider (build | int | pre | prod)."
+      '^providers\.[^.]+\.flow$': "Auth flow for provider (device_code | client_credentials | basic | personal_access_token | authorization_header | environment)."
+      '^providers\.[^.]+\.auth_type$': "Explicit auth mode override for provider (same values as flow)."
+      '^providers\.[^.]+\.client_id$': "OAuth client ID for provider."
+      '^providers\.[^.]+\.tenant_id$': "Tenant ID used by Microsoft MSAL device-code flow."
+      '^providers\.[^.]+\.scope$': "Space-separated scopes requested from provider."
+      '^providers\.[^.]+\.token_url$': "Token endpoint URL for client credentials or endpoint device-code flow."
+      '^providers\.[^.]+\.device_code_url$': "Device code endpoint URL for endpoint-based device-code flow (for example GitHub OAuth apps)."
+      '^providers\.[^.]+\.authorization_header$': "Explicit Authorization header value used by authorization_header mode."
+      '^providers\.[^.]+\.authorization_header_env$': "Environment variable name containing full Authorization header value for environment mode."
+      '^providers\.[^.]+\.token_env$': "Environment variable name containing bearer/PAT token for environment mode."
+      '^providers\.[^.]+\.username_env$': "Environment variable name containing username for environment basic auth."
+      '^providers\.[^.]+\.password_env$': "Environment variable name containing password for environment basic auth."
+      '^providers\.[^.]+\.open_browser$': "Whether to open verification URL in browser automatically."
+      '^providers\.[^.]+\.verify_ssl$': "Whether TLS certificates are verified for auth HTTP calls."
+      '^providers\.[^.]+\.env\.[^.]+\.flow$': "Env-specific auth flow for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.client_id$': "Env-specific OAuth client ID for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.tenant_id$': "Env-specific tenant ID for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.scope$': "Env-specific scopes for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.token_url$': "Env-specific token URL for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.device_code_url$': "Env-specific device-code URL for provider."
+      '^providers\.[^.]+\.env\.[^.]+\.authorization_header$': "Env-specific Authorization header value."
+      '^providers\.[^.]+\.env\.[^.]+\.authorization_header_env$': "Env-specific environment variable name for Authorization header."
+      '^providers\.[^.]+\.env\.[^.]+\.token_env$': "Env-specific environment variable name for bearer/PAT token."
+      '^providers\.[^.]+\.env\.[^.]+\.username_env$': "Env-specific environment variable name for username."
+      '^providers\.[^.]+\.env\.[^.]+\.password_env$': "Env-specific environment variable name for password."
+      '^providers\.[^.]+\.env\.[^.]+\.open_browser$': "Env-specific browser-open setting."
+      '^providers\.[^.]+\.env\.[^.]+\.verify_ssl$': "Env-specific TLS verification setting."

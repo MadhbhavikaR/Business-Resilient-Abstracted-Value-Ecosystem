@@ -1,0 +1,14 @@
+<template id="component-playground-results-template">
+# Playground Results
+
+Captured values:
+
+```json
+{{payload_json}}
+```
+
+BSML event wiring reference:
+- field changes -&gt; `onchange`
+- form submit -&gt; `onsubmit`
+- invalid submit -&gt; `oninvalid`
+</template>

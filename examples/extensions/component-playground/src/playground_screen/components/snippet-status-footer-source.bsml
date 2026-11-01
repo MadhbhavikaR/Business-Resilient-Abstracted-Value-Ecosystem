@@ -1,0 +1,8 @@
+<code id="snippet-status-footer-source">sdk.status.set('component-playground', 'left', 'showcase ready', priority=5)
+sdk.status.set_icon(
+    'component-playground',
+    icon_id='sdk-health',
+    icon='🧩',
+    value='SDK',
+    tooltip='SDK integration healthy',
+)</code>

@@ -1,0 +1,48 @@
+id: sdk_onboarding
+name: SDK onboarding
+version: "1.0.0"
+specVersion: "0.8"
+description: Composite onboarding over component-playground + inter-extension demo capabilities.
+metadata:
+  brave.inputs: '{"developer":"Extension developer","track":"full","snippet_key":"workspace-page"}'
+start: FetchSnippet
+states:
+  - name: FetchSnippet
+    type: operation
+    actions:
+      - functionRef:
+          refName: helloSnippetPreview
+          arguments:
+            snippet: "${ .inputs.snippet_key }"
+        actionDataFilter:
+          results: "${ .steps.snippet }"
+    transition: ResolveWriter
+  - name: ResolveWriter
+    type: operation
+    actions:
+      - functionRef:
+          refName: writerMetadata
+          arguments:
+            developer: "${ .inputs.developer }"
+        actionDataFilter:
+          results: "${ .steps.writer }"
+    transition: ReadSharedFile
+  - name: ReadSharedFile
+    type: operation
+    actions:
+      - functionRef:
+          refName: readerReport
+          arguments:
+            developer: "${ .inputs.developer }"
+            source_path: "${ .steps.writer.path }"
+            pipe: "${ .steps.writer }"
+        actionDataFilter:
+          results: "${ .steps.reader }"
+    end: true
+functions:
+  - name: helloSnippetPreview
+    operation: brave://capability/component.playground.preview
+  - name: writerMetadata
+    operation: brave://capability/inter.demo.path
+  - name: readerReport
+    operation: brave://capability/inter.demo.read

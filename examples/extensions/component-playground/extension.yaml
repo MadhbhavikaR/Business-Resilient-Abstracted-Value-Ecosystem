@@ -1,0 +1,10 @@
+name: component-playground
+description: SDK-first TUI component playground with per-usecase render/code panes.
+version: "3.0.0"
+entry_point: component_playground:ComponentPlaygroundExtension
+capabilities:
+  - component.playground.showcase
+  - component.playground.preview
+output_types:
+  - component.playground.message
+  - component.playground.report

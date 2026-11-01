@@ -1,0 +1,1 @@
+<button id="inter-demo-write" command="/inter-extension-demo:write">Refresh shared file</button>

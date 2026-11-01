@@ -1,0 +1,161 @@
+"""Tests for the extension manifest model and file loading."""
+
+import json
+
+import pytest
+
+from brave.core.extensions import ExtensionManifest
+from brave.core.exceptions import InvalidManifestError
+
+
+def test_from_dict_defaults():
+    manifest = ExtensionManifest.from_dict({"name": "catalog"})
+    assert manifest.name == "catalog"
+    assert manifest.description == ""
+    assert manifest.version == "0.1.0"
+    assert manifest.entry_point == ""
+    assert manifest.dependencies == ()
+    assert manifest.dependency_specs == ()
+    assert manifest.capabilities == ()
+    assert manifest.required_capabilities == ()
+    assert manifest.input_types == ()
+    assert manifest.output_types == ()
+    assert manifest.constraints == {}
+
+
+def test_from_dict_full_round_trip():
+    data = {
+        "name": "lineage",
+        "description": "Lineage graph generation extension",
+        "version": "1.2.0",
+        "entry_point": "brave_ext_lineage.extension:LineageExtension",
+        "dependencies": [
+            {
+                "name": "catalog",
+                "version": "1.0.0",
+                "source": "pypi:brave-catalog-extension",
+            }
+        ],
+        "capabilities": ["lineage.build"],
+        "required_capabilities": ["catalog.search"],
+        "input_types": ["raw.data"],
+        "output_types": ["lineage.graph"],
+        "constraints": {"max_parallel": 1},
+    }
+    manifest = ExtensionManifest.from_dict(data)
+    assert manifest.dependencies == ("catalog",)
+    assert manifest.dependency_specs[0].version == "1.0.0"
+    assert manifest.to_dict() == data
+
+
+def test_from_dict_normalizes_string_list_whitespace():
+    manifest = ExtensionManifest.from_dict(
+        {
+            "name": "lineage",
+            "capabilities": ["  lineage.build  "],
+            "required_capabilities": ["  catalog.search  "],
+            "input_types": ["  raw.data  "],
+            "output_types": ["  lineage.graph  "],
+        }
+    )
+    assert manifest.capabilities == ("lineage.build",)
+    assert manifest.required_capabilities == ("catalog.search",)
+    assert manifest.input_types == ("raw.data",)
+    assert manifest.output_types == ("lineage.graph",)
+
+
+def test_from_dict_dependency_string_short_form():
+    manifest = ExtensionManifest.from_dict(
+        {
+            "name": "lineage",
+            "dependencies": ["catalog==1.0.0"],
+        }
+    )
+    assert manifest.dependencies == ("catalog",)
+    assert manifest.dependency_specs[0].version == "1.0.0"
+
+
+def test_from_dict_dependency_requires_exact_version_pin():
+    with pytest.raises(InvalidManifestError, match="exact pin format"):
+        ExtensionManifest.from_dict({"name": "lineage", "dependencies": ["catalog"]})
+
+
+def test_from_dict_dependency_requires_valid_source_scheme():
+    with pytest.raises(InvalidManifestError, match="dependency source"):
+        ExtensionManifest.from_dict(
+            {
+                "name": "lineage",
+                "dependencies": [{"name": "catalog", "version": "1.0.0", "source": "svn:repo"}],
+            }
+        )
+
+
+def test_from_dict_missing_name():
+    with pytest.raises(InvalidManifestError, match="name"):
+        ExtensionManifest.from_dict({})
+
+
+def test_from_dict_non_mapping_document():
+    with pytest.raises(InvalidManifestError, match="mapping"):
+        ExtensionManifest.from_dict(["not", "a", "mapping"])  # type: ignore[arg-type]
+
+
+def test_from_dict_unknown_field_rejected():
+    with pytest.raises(InvalidManifestError, match="unknown manifest fields: bogus"):
+        ExtensionManifest.from_dict({"name": "catalog", "bogus": 1})
+
+
+def test_from_dict_bad_list_field():
+    with pytest.raises(InvalidManifestError, match="capabilities"):
+        ExtensionManifest.from_dict({"name": "catalog", "capabilities": "not-a-list"})
+
+
+def test_from_file_yaml(tmp_path):
+    path = tmp_path / "extension.yaml"
+    path.write_text(
+        "name: catalog\n"
+        "description: Catalog search provider\n"
+        'version: "2.0"\n'
+        "dependencies:\n"
+        "  - name: search\n"
+        '    version: "1.0"\n'
+        "    source: local:../search\n"
+        "capabilities:\n"
+        "  - catalog.search\n"
+    )
+    manifest = ExtensionManifest.from_file(path)
+    assert manifest.name == "catalog"
+    assert manifest.description == "Catalog search provider"
+    assert manifest.version == "2.0"
+    assert manifest.capabilities == ("catalog.search",)
+    assert manifest.dependencies == ("search",)
+
+
+def test_from_file_yml_and_json(tmp_path):
+    yml = tmp_path / "extension.yml"
+    yml.write_text("name: catalog\n")
+    assert ExtensionManifest.from_file(yml).name == "catalog"
+
+    jsn = tmp_path / "extension.json"
+    jsn.write_text(json.dumps({"name": "catalog", "entry_point": "pkg.mod:Attr"}))
+    manifest = ExtensionManifest.from_file(jsn)
+    assert manifest.entry_point == "pkg.mod:Attr"
+
+
+def test_from_file_unsupported_suffix(tmp_path):
+    path = tmp_path / "extension.txt"
+    path.write_text("name: catalog")
+    with pytest.raises(InvalidManifestError, match="unsupported"):
+        ExtensionManifest.from_file(path)
+
+
+def test_from_file_missing(tmp_path):
+    with pytest.raises(FileNotFoundError, match="not found"):
+        ExtensionManifest.from_file(tmp_path / "nope.yaml")
+
+
+def test_from_file_empty_document(tmp_path):
+    path = tmp_path / "extension.yaml"
+    path.write_text("# only a comment\n")
+    with pytest.raises(InvalidManifestError, match="empty"):
+        ExtensionManifest.from_file(path)

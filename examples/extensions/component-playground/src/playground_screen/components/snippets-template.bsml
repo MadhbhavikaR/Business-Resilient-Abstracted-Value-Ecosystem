@@ -1,0 +1,5 @@
+<template id="component-playground-snippets-template">
+# Component Playground Snippet Catalog
+
+{{snippet_lines}}
+</template>

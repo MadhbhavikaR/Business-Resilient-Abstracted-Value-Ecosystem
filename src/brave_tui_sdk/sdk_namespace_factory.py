@@ -1,0 +1,32 @@
+"""Namespace factory for TUI SDK facade construction."""
+
+from __future__ import annotations
+
+from brave_tui_sdk.sdk_artifacts import TuiSdkArtifacts
+from brave_tui_sdk.sdk_breadcrumbs import TuiSdkBreadcrumbs
+from brave_tui_sdk.sdk_capabilities import TuiSdkCapabilities
+from brave_tui_sdk.sdk_commands import TuiSdkCommands
+from brave_tui_sdk.sdk_events import TuiSdkEvents
+from brave_tui_sdk.sdk_notifications import TuiSdkNotifications
+from brave_tui_sdk.sdk_runtime import TuiSdkRuntime
+from brave_tui_sdk.sdk_state import TuiSdkState
+from brave_tui_sdk.sdk_status import TuiSdkStatus
+from brave_tui_sdk.sdk_surfaces import TuiSdkSurfaces
+from brave_tui_sdk.sdk_workflow import TuiSdkWorkflow
+
+
+def build_tui_sdk_namespaces(runtime) -> dict[str, object]:  # noqa: ANN001
+    """Build the stable namespace adapters exposed by the TUI SDK facade."""
+    return {
+        "commands": TuiSdkCommands(runtime.commands),
+        "capabilities": TuiSdkCapabilities(runtime),
+        "events": TuiSdkEvents(runtime),
+        "surfaces": TuiSdkSurfaces(runtime),
+        "status": TuiSdkStatus(runtime),
+        "notifications": TuiSdkNotifications(runtime),
+        "artifacts": TuiSdkArtifacts(runtime),
+        "state": TuiSdkState(runtime),
+        "breadcrumbs": TuiSdkBreadcrumbs(),
+        "workflow": TuiSdkWorkflow(runtime),
+        "runtime": TuiSdkRuntime(runtime),
+    }

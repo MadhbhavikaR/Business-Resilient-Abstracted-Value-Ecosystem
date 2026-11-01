@@ -1,0 +1,14 @@
+<screen id="input-form-screen">
+  <section id="input-form-screen-content">
+    <text id="input-form-title-default">Input</text>
+    <text id="input-form-submit-label-default">Submit</text>
+    <text id="input-form-cancel-label-default">Cancel</text>
+    <text id="input-form-combo-prompt">Suggestions</text>
+    <text id="input-form-path-prompt">Path suggestions</text>
+    <text id="input-form-feedback-resolve-errors">Resolve field errors before submitting.</text>
+    <text id="input-form-key-dismiss">escape</text>
+    <text id="input-form-key-accept-suggestion">tab</text>
+    <text id="input-form-key-submit">enter</text>
+    <text id="input-form-key-submit-alt">ctrl+enter</text>
+  </section>
+</screen>

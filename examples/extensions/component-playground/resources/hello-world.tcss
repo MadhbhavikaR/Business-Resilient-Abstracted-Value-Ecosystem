@@ -1,0 +1,9 @@
+.component-playground-demo-panel {
+    border: round $accent;
+    padding: 0 1;
+}
+
+#component-playground-demo-banner {
+    color: $text;
+    text-style: bold;
+}

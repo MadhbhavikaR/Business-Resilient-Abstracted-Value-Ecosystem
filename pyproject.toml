@@ -1,0 +1,57 @@
+[project]
+name = "brave"
+version = "0.1.0"
+description = "Business Resilient Abstracted Value Ecosystem [BRAVE]: An intelligent approach to data management"
+readme = "README.md"
+authors = [
+    { name = "Prasad Madhbhavikar", email = "connected.madhbhavikar@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=50.0.1",
+    "msal>=1.28,<3",
+    "pydantic>=2.10",
+    "pyyaml==6.0",
+    "serverlessworkflow.sdk>=1.0.0",
+    "textual>=8.2.8",
+]
+
+[project.scripts]
+brave = "brave.run:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5.0",
+    "sphinx>=8.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "B"]
+
+# BEGIN AUTO-GENERATED: BRAVE extension wheels
+[tool.brave.extension_wheels]
+extensions_dir = "extensions"
+output_dir = "output"
+extension_paths = [
+    "extensions/auth",
+    "extensions/brave_tui",
+    "extensions/http-client",
+    "examples/extensions/component-playground",
+    "examples/extensions/inter-extension-communication-demo",
+    "examples/extensions/workflow-dsl-demo",
+]
+# END AUTO-GENERATED: BRAVE extension wheels

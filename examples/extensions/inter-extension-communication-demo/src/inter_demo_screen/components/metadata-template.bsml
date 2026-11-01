@@ -1,0 +1,9 @@
+<template id="inter-demo-metadata-template">
+# Shared File Metadata
+
+- Path: `{{path}}`
+- Bytes: `{{bytes}}`
+- SHA256: `{{sha256}}`
+- Message: `{{message}}`
+- Generated at: `{{generated_at}}`
+</template>

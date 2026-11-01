@@ -1,0 +1,11 @@
+# Default values for the http-client extension.
+base_url: ""
+timeout: 10
+verify_ssl: true
+
+settings_schema:
+  descriptions:
+    exact:
+      base_url: "Default base URL used for relative HTTP request targets."
+      timeout: "HTTP request timeout in seconds."
+      verify_ssl: "Whether TLS certificates are verified for outgoing HTTP requests."

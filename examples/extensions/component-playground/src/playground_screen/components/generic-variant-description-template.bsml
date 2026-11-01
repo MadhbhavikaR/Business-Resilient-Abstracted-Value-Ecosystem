@@ -1,0 +1,1 @@
+<template id="generic-variant-description-template">Apply styling and event wiring variations for `{{component}}`.</template>

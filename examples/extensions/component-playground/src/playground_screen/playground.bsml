@@ -1,0 +1,106 @@
+<main id="component-playground-components-root">
+  <section id="component-playground-components-intro" class="component-playground-demo-panel">
+    <h1>Component Playground BSML Showcase</h1>
+    <p>This screen demonstrates all currently supported BRAVE TUI BSML components.</p>
+  </section>
+
+  <form id="component-playground-components-form" onsubmit="hello.components.submit" oninvalid="hello.components.invalid">
+    <label for="component-playground-hello-name">Name</label>
+    <input id="component-playground-hello-name" name="name" value="Developer" placeholder="Display name" required />
+
+    <label for="component-playground-hello-bio">Bio</label>
+    <textarea id="component-playground-hello-bio" name="bio">Building with BRAVE SDK</textarea>
+
+    <checkbox id="component-playground-hello-accept" name="accepted" checked required>Accept sample contract</checkbox>
+    <switch id="component-playground-hello-updates" name="updates" checked />
+
+    <label for="component-playground-hello-plan">Plan</label>
+    <radio-group id="component-playground-hello-plan" name="plan" required>
+      <radio value="starter" checked>Starter</radio>
+      <radio value="pro">Pro</radio>
+    </radio-group>
+
+    <label for="component-playground-hello-region">Region</label>
+    <select id="component-playground-hello-region" name="region" required>
+      <option value="eu" selected>EU</option>
+      <option value="us">US</option>
+    </select>
+
+    <label for="component-playground-hello-date">Start date</label>
+    <date-picker id="component-playground-hello-date" name="start_date" value="2026-10-26" min="2026-01-01" max="2026-12-31" required />
+
+    <label for="component-playground-hello-time">Start time</label>
+    <time-picker id="component-playground-hello-time" name="start_time" value="10:30" min="08:00" max="20:00" required />
+
+    <label for="component-playground-hello-calendar">Billing date</label>
+    <calendar-picker id="component-playground-hello-calendar" name="billing_date" month="2026-10" value="2026-10-15" required />
+
+    <button id="component-playground-hello-submit" type="submit">Submit</button>
+    <button id="component-playground-hello-reset" type="reset">Reset</button>
+  </form>
+
+  <table id="component-playground-hello-orders" on-row-select="hello.orders.row" on-sort="hello.orders.sort">
+    <column key="id" label="ID" sortable />
+    <column key="qty" label="Qty" format="int" sortable />
+    <row id="o-1"><cell column="id">o-1</cell><cell column="qty">2</cell></row>
+    <row id="o-2"><cell column="id">o-2</cell><cell column="qty">5</cell></row>
+  </table>
+
+  <data-grid id="component-playground-hello-grid" onchange="hello.grid.change">
+    <column key="name" label="Name" />
+    <column key="score" label="Score" format="int" />
+    <row id="r-1"><cell column="name">alpha</cell><cell column="score">7</cell></row>
+    <row id="r-2"><cell column="name">beta</cell><cell column="score">9</cell></row>
+  </data-grid>
+
+  <tabs id="component-playground-hello-tabs" onchange="hello.tabs.change">
+    <tab id="component-playground-hello-tab-a" label="Overview"><p>Overview content</p></tab>
+    <tab id="component-playground-hello-tab-b" label="Metrics"><p>Metrics content</p></tab>
+  </tabs>
+
+  <ul id="component-playground-hello-list" onchange="hello.list.change">
+    <li>alpha</li>
+    <li>beta</li>
+  </ul>
+
+  <tree-view id="component-playground-hello-tree" onchange="hello.tree.change">
+    <tree-item label="Services">
+      <tree-item label="auth" />
+      <tree-item label="http.client" />
+    </tree-item>
+  </tree-view>
+
+  <accordion id="component-playground-hello-accordion">
+    <accordion-item title="What is this?">
+      <p>Component coverage screen contract.</p>
+    </accordion-item>
+    <accordion-item title="How to use?">
+      <p>Copy the controls you need into your extension BSML.</p>
+    </accordion-item>
+  </accordion>
+
+  <dialog id="component-playground-hello-dialog" title="Dialog Example">
+    <p>Dialogs and modals are represented as bounded containers.</p>
+  </dialog>
+  <modal id="component-playground-hello-modal" title="Modal Example">
+    <p>Modal content contract.</p>
+  </modal>
+
+  <command-palette id="component-playground-hello-palette" onchange="hello.palette.change">
+    <command-option label="Run overview" value="/component-playground:overview" />
+    <command-option label="Open snippets" value="/component-playground:snippets" />
+  </command-palette>
+
+  <progress id="component-playground-hello-progress" total="100" value="42" show-percentage />
+  <spinner id="component-playground-hello-spinner" />
+  <badge id="component-playground-hello-badge">Stable</badge>
+  <status id="component-playground-hello-status">Ready</status>
+  <alert id="component-playground-hello-alert" severity="warn">Review required</alert>
+  <toast id="component-playground-hello-toast" text="Saved" severity="info" />
+  <notification id="component-playground-hello-note" text="Sync complete" severity="success" />
+  <log-viewer id="component-playground-hello-logs">
+    <line>2026-10-26T12:00:00Z info startup complete</line>
+    <line>2026-10-26T12:00:01Z info components loaded</line>
+  </log-viewer>
+  <sparkline id="component-playground-hello-spark" data="[1,3,2,5,4,8]" />
+</main>

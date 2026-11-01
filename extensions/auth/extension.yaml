@@ -1,0 +1,12 @@
+name: auth
+description: Auth token provider using configured identity flows.
+version: "1.0"
+entry_point: auth_ext:AuthExtension
+dependencies:
+  - name: http-client
+    version: "1.0"
+    source: pypi:brave-extension-http-client
+capabilities:
+  - auth
+required_capabilities:
+  - http.client

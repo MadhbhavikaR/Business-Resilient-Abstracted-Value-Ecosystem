@@ -1,0 +1,1 @@
+<template id="usecase-schema-title-template">{{component}} • {{usecase}}</template>

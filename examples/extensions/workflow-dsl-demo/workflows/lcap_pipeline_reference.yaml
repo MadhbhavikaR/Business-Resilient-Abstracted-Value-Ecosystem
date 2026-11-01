@@ -1,0 +1,48 @@
+id: lcap_pipeline_reference
+name: LCAP pipeline reference
+version: "1.0.0"
+specVersion: "0.8"
+description: Reference sequence for contracts:get -> lcap:import:generate -> lcap:import.
+metadata:
+  brave.inputs: '{"contract_id":"0197213c-70f2-7f79-9385-ec45413cc2da","contract_version":"latest","location":"","import_file":"contract-import.json","import_target":""}'
+start: FetchContract
+states:
+  - name: FetchContract
+    type: operation
+    actions:
+      - functionRef:
+          refName: contractsGet
+          arguments:
+            command: "/contracts:get ${ .inputs.contract_id } ${ .inputs.contract_version } ${ .inputs.location }"
+        actionDataFilter:
+          results: "${ .steps.contracts_get }"
+    transition: GenerateImport
+  - name: GenerateImport
+    type: operation
+    actions:
+      - functionRef:
+          refName: lcapImportGenerate
+          arguments:
+            command: "/lcap:import:generate ${ .inputs.import_file }"
+            pipe: "${ .steps.contracts_get }"
+        actionDataFilter:
+          results: "${ .steps.lcap_generate }"
+    transition: ImportPayload
+  - name: ImportPayload
+    type: operation
+    actions:
+      - functionRef:
+          refName: lcapImport
+          arguments:
+            command: "/lcap:import ${ .inputs.import_target }"
+            pipe: "${ .steps.lcap_generate }"
+        actionDataFilter:
+          results: "${ .steps.lcap_import }"
+    end: true
+functions:
+  - name: contractsGet
+    operation: brave://command
+  - name: lcapImportGenerate
+    operation: brave://command
+  - name: lcapImport
+    operation: brave://command

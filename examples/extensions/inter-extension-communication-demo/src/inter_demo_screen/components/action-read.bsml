@@ -1,0 +1,1 @@
+<button id="inter-demo-read" command="/inter-extension-demo:read">Read shared file preview</button>

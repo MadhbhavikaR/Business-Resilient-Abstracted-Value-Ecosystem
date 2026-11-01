@@ -1,0 +1,12 @@
+interactive: true
+interactive_non_tty: false
+command_suggestion_rows: 5
+home_root: ~/.brave/tui
+
+settings_schema:
+  descriptions:
+    exact:
+      interactive: "Whether the TUI extension runs in interactive mode."
+      interactive_non_tty: "Allow TUI mode to run without a TTY (usually false)."
+      command_suggestion_rows: "Maximum visible command suggestion rows."
+      home_root: "Filesystem root used for TUI runtime state and persistence."

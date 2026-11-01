@@ -1,0 +1,59 @@
+:root {
+  --brave-bg: #0a1b2a;
+  --brave-panel: #10263a;
+  --brave-accent: #3aa4ff;
+  --brave-accent-soft: #78c4ff;
+  --brave-text: #e8f1f8;
+  --brave-muted: #9fb3c8;
+}
+
+div.document {
+  max-width: 1200px;
+}
+
+div.sphinxsidebar {
+  background: var(--brave-panel);
+  color: var(--brave-text);
+}
+
+div.sphinxsidebar h3,
+div.sphinxsidebar h4,
+div.sphinxsidebar a {
+  color: var(--brave-accent-soft);
+}
+
+div.body {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+body {
+  background: linear-gradient(160deg, var(--brave-bg) 0%, #0f2b42 100%);
+}
+
+a {
+  color: #0067c0;
+}
+
+a:hover {
+  color: #004e91;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: #0f2b42;
+}
+
+div.related,
+div.footer {
+  background: transparent;
+  color: var(--brave-text);
+}
+
+code,
+pre {
+  border-radius: 6px;
+}

@@ -1,0 +1,5 @@
+<code id="snippet-capability-source">sdk.capabilities.register(
+    extension_id='component-playground',
+    capability='component.playground.preview',
+    handler=self._handle_snippet_capability,
+)</code>

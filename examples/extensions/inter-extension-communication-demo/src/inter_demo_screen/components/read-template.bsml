@@ -1,0 +1,13 @@
+<template id="inter-demo-read-template">
+# Inter-Extension Read Report
+
+## Metadata
+```json
+{{payload}}
+```
+
+## File preview
+```json
+{{preview}}
+```
+</template>

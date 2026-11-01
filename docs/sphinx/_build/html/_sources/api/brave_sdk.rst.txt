@@ -1,0 +1,22 @@
+brave_sdk
+=========
+
+.. automodule:: brave_sdk
+   :members:
+   :show-inheritance:
+
+.. automodule:: brave_sdk.core.bus.output
+   :members:
+   :show-inheritance:
+
+.. automodule:: brave_sdk.core.extensions.contract
+   :members:
+   :show-inheritance:
+
+.. automodule:: brave_sdk.core.extensions.cli_contract
+   :members:
+   :show-inheritance:
+
+.. automodule:: brave_sdk.core.extensions.cli_invocation
+   :members:
+   :show-inheritance:

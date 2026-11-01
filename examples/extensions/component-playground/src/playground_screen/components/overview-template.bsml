@@ -1,0 +1,17 @@
+<template id="component-playground-overview-template">
+# Component Playground SDK Showcase
+
+This extension demonstrates:
+- slash command registration through `tui.sdk.commands`
+- workspace rendering through `tui.sdk.runtime.show_workspace_markdown_page`
+- footer status and icon contributions through `tui.sdk.status`
+- extension capability exposure via `tui.sdk.capabilities`
+
+Use commands:
+- `/component-playground:overview`
+- `/component-playground:snippet &lt;key&gt;`
+- `/component-playground:snippets`
+
+Snippet keys:
+{{snippet_lines}}
+</template>

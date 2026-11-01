@@ -1,0 +1,54 @@
+<screen id="auth-mode-screens">
+  <section id="auth-basic-screen">
+    <heading level="2">Basic auth popup</heading>
+    <text id="auth-basic-title">Basic Authentication</text>
+    <text id="auth-basic-hint">Submit: Enter | Cancel: Esc</text>
+    <text id="auth-basic-message">Provide username and password for basic authentication.</text>
+    <input id="auth-basic-username" placeholder="Basic username" />
+    <input id="auth-basic-password" secret="true" placeholder="Basic password" />
+    <text id="auth-basic-error-required">basic auth requires username and password</text>
+  </section>
+
+  <section id="auth-personal-access-token-screen">
+    <heading level="2">Personal access token popup</heading>
+    <text id="auth-pat-title">Personal Access Token</text>
+    <text id="auth-pat-hint">Submit: Enter | Cancel: Esc</text>
+    <text id="auth-pat-message">Provide a personal access token for this provider.</text>
+    <input id="auth-pat-token" secret="true" placeholder="Personal access token" />
+    <text id="auth-pat-error-required">personal access token is required</text>
+  </section>
+
+  <section id="auth-authorization-header-screen">
+    <heading level="2">Authorization header popup</heading>
+    <text id="auth-authorization-header-title">Authorization Header</text>
+    <text id="auth-authorization-header-hint">Submit: Enter | Cancel: Esc</text>
+    <text id="auth-authorization-header-message">
+      Provide the full Authorization header value (for example, ******;token&gt;).
+    </text>
+    <input
+      id="auth-authorization-header-value"
+      secret="true"
+      placeholder="Authorization header value"
+    />
+    <text id="auth-authorization-header-error-required">authorization header value is required</text>
+  </section>
+
+  <section id="auth-environment-screen">
+    <heading level="2">Environment auth popup</heading>
+    <text id="auth-environment-title">Environment Credentials</text>
+    <text id="auth-environment-hint">Submit: Enter | Cancel: Esc</text>
+    <text id="auth-environment-message">Credentials will be read from environment variables at request time.</text>
+    <text id="auth-environment-vars">
+      Default vars: BRAVE_AUTH__&lt;PROVIDER&gt;__AUTHORIZATION_HEADER or BRAVE_AUTH__&lt;PROVIDER&gt;__TOKEN or BRAVE_AUTH__&lt;PROVIDER&gt;__USERNAME/PASSWORD
+    </text>
+  </section>
+
+  <section id="auth-client-credentials-screen">
+    <heading level="2">Client credentials popup</heading>
+    <text id="auth-client-credentials-title">Client Credentials</text>
+    <text id="auth-client-credentials-hint">Submit: Enter | Cancel: Esc</text>
+    <text id="auth-client-credentials-message">
+      Client credentials auth uses configured client_id and secret from the secrets store.
+    </text>
+  </section>
+</screen>

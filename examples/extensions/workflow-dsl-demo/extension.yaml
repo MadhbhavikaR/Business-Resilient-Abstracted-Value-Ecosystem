@@ -1,0 +1,11 @@
+name: workflow-dsl-demo
+description: Manual step-by-step workflow DSL demo over peer extension capabilities.
+version: "1.0.0"
+entry_point: workflow_dsl_demo_ext:WorkflowDslDemoExtension
+dependencies:
+  - component-playground==3.0.0
+  - inter-extension-communication-demo==1.0.0
+capabilities:
+  - workflow.dsl.onboarding
+output_types:
+  - workflow.dsl.summary

@@ -1,0 +1,6 @@
+name: http-client
+description: Shared HTTP request provider for other BRAVE extensions.
+version: "1.0"
+entry_point: http_ext:HttpClientExtension
+capabilities:
+  - http.request
