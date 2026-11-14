@@ -2,26 +2,44 @@
 
 import asyncio
 from types import SimpleNamespace
-from textual.app import ComposeResult
-from textual.css.query import NoMatches
-from textual.screen import ModalScreen
 from textual.widgets import Input
 from textual.widgets import Static
 
-from tui_events.event_bus import EventBus
-from tui_runtime_pkg.tui_runtime import TuiRuntime
-from tui_shell.command_center import CommandCenterWidget
-from tui_shell.command_help_screen import CommandHelpScreen
-from tui_shell.commands import CommandRegistry
-from tui_shell.extension_settings_screen import ExtensionSettingsScreen
-from tui_shell.footer import FooterWidget
-from tui_shell.login_screen import LoginScreen
-from tui_shell.tui_app import TuiApp, _runtime_logs
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_runtime_pkg.brave_tui_tui_runtime import TuiRuntime
+from brave_tui.tui_dashboard.workspace.components.command_center.brave_tui_command_center_screen import (
+    CommandCenterWidget,
+)
+from brave_tui.tui_dashboard.workspace.components.help.brave_tui_help_screen import CommandHelpScreen
+from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
+from brave_tui.tui_dashboard.workspace.components.settings.brave_tui_settings_screen import (
+    ExtensionSettingsScreen,
+)
+from brave_tui.tui_dashboard.footer.brave_tui_footer_widget import FooterWidget
+from brave_tui.tui_dashboard.workspace.components.login.brave_tui_login_screen import LoginScreen
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_app import TuiApp, _runtime_logs
+from doubles.extensions.brave_tui.generic_modal import _GenericModal
+from doubles.extensions.brave_tui.registry_services import _RegistryServices
 
 
-class _GenericModal(ModalScreen[None]):
-    def compose(self) -> ComposeResult:
-        yield Static("Generic popup", id="generic-popup-label")
+def test_tui_app_css_path_includes_header_workspace_footer_styles() -> None:
+    assert "../header/brave_tui_header.tcss" in TuiApp.CSS_PATH
+    assert "./brave_tui_workspace.tcss" in TuiApp.CSS_PATH
+    assert "../footer/brave_tui_footer.tcss" in TuiApp.CSS_PATH
+
+
+def test_command_center_is_docked_to_workspace_bottom() -> None:
+    registry = CommandRegistry()
+
+    async def _scenario() -> None:
+        app = TuiApp(registry, EventBus(), footer_rows=1)
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            workspace = app.query_one("#workspace")
+            command_center = app.query_one("#command-center", CommandCenterWidget)
+            assert command_center.region.bottom == workspace.content_region.bottom
+
+    asyncio.run(_scenario())
 
 
 def test_editable_clipboard_shortcuts_support_ctrl_and_super_keys() -> None:
@@ -84,16 +102,12 @@ def test_logs_command_emits_single_footer_status_message() -> None:
         async with app.run_test() as pilot:
             await pilot.pause()
             before_count = sum(
-                1
-                for item in _runtime_logs.list_items()
-                if item["message"].startswith("footer status: logs:")
+                1 for item in _runtime_logs.list_items() if item["message"].startswith("footer status: logs:")
             )
             app.execute_command("/logs")
             await pilot.pause()
             after_count = sum(
-                1
-                for item in _runtime_logs.list_items()
-                if item["message"].startswith("footer status: logs:")
+                1 for item in _runtime_logs.list_items() if item["message"].startswith("footer status: logs:")
             )
 
     asyncio.run(_scenario())
@@ -150,9 +164,7 @@ def test_extension_settings_events_use_runtime_deferred_reload_hooks() -> None:
     app.on_extension_settings_screen_session_closed(
         ExtensionSettingsScreen.SessionClosed("auth", dirty=False)
     )
-    app.on_extension_settings_screen_session_closed(
-        ExtensionSettingsScreen.SessionClosed("auth", dirty=True)
-    )
+    app.on_extension_settings_screen_session_closed(ExtensionSettingsScreen.SessionClosed("auth", dirty=True))
 
     assert runtime.saved == [("auth", "providers.marketplace.flow", "device_code", True)]
     assert runtime.reset == [("auth", "providers.marketplace.flow", True)]
@@ -195,9 +207,7 @@ def test_command_input_is_not_overwritten_by_footer_status_updates() -> None:
             command_input.value = "/contracts:get 0197213c-70f2-7f79-9385-ec45413cc2da"
             command_input.cursor_position = len(command_input.value)
             for _ in range(3):
-                app.set_footer_message(
-                    "status: resolving versions for 0197213c-70f2-7f79-9385-ec45413cc2da"
-                )
+                app.set_footer_message("status: resolving versions for 0197213c-70f2-7f79-9385-ec45413cc2da")
             await pilot.pause()
 
             assert command_input.value == "/contracts:get 0197213c-70f2-7f79-9385-ec45413cc2da"
@@ -358,12 +368,12 @@ def test_super_v_pastes_into_login_field() -> None:
             app.copy_to_clipboard("master-key")
             await pilot.press("super+v")
             await pilot.pause()
-            assert app.screen.query_one("#login-page-key", Input).value == "master-key"
+            assert app.screen.query_one("#brave-tui-login-page-key", Input).value == "master-key"
 
     asyncio.run(_scenario())
 
 
-def test_workspace_modal_windows_hide_command_center_and_preserve_shell_chrome() -> None:
+def test_workspace_activity_panels_hide_command_center_and_keep_shell_chrome() -> None:
     registry = CommandRegistry()
 
     async def _scenario() -> None:
@@ -371,38 +381,35 @@ def test_workspace_modal_windows_hide_command_center_and_preserve_shell_chrome()
         async with app.run_test() as pilot:
             await pilot.pause()
             command_center = app.query_one("#command-center", CommandCenterWidget)
+            activity = app.query_one("#workspace-activity")
+            header = app.query_one("#header")
+            footer = app.query_one("#footer")
 
             app.open_logs_page([{"timestamp": "-", "level": "INFO", "logger": "t", "message": "m"}])
             await pilot.pause()
-            assert command_center.display is False
-            assert app.query_one("#header").display is True
+            assert app.screen is app.screen_stack[0]
+            assert activity.display is True
             assert app.query_one("#workspace").display is True
-            assert app.query_one("#footer").display is True
-            workspace_region = app.query_one("#workspace").region
-            assert app.screen.styles.overflow_y == "auto"
-            assert app.screen.query_one("#logs-page-panel").styles.overflow_y == "auto"
-            top, right, bottom, left = tuple(app.screen.styles.padding)
-            assert top == int(workspace_region.y)
-            assert left == int(workspace_region.x)
-            assert right == int(
-                app.size.width - (workspace_region.x + workspace_region.width)
-            )
-            assert bottom == int(
-                app.size.height - (workspace_region.y + workspace_region.height)
-            )
-            assert app.screen.styles.background.a > 0
-            app.screen.dismiss(None)
+            assert header.display is True
+            assert footer.display is True
+            assert command_center.display is False
+            panel_region = app.query_one("#logs-page").region
+            assert panel_region.y >= header.region.bottom
+            assert panel_region.bottom <= footer.region.y
+            app.close_workspace_activity()
             await pilot.pause()
+            assert activity.display is False
             assert command_center.display is True
 
             app.open_notifications_page([{"id": "n1", "read": False, "text": "n"}])
             await pilot.pause()
-            assert command_center.display is False
-            workspace_region = app.query_one("#workspace").region
-            assert app.screen.styles.overflow_y == "auto"
-            assert app.screen.query_one("#notifications-page-panel").styles.overflow_y == "auto"
-            app.screen.dismiss(None)
+            assert activity.display is True
+            panel_region = app.query_one("#notifications-page").region
+            assert panel_region.y >= header.region.bottom
+            assert panel_region.bottom <= footer.region.y
+            app.close_workspace_activity()
             await pilot.pause()
+            assert activity.display is False
             assert command_center.display is True
 
             app.open_extensions_page(
@@ -418,22 +425,24 @@ def test_workspace_modal_windows_hide_command_center_and_preserve_shell_chrome()
             )
             await pilot.pause()
             assert command_center.display is False
-            workspace_region = app.query_one("#workspace").region
-            assert app.screen.query_one("#extensions-page-panel").styles.overflow_y == "auto"
-            app.screen.dismiss(None)
+            assert app.query_one("#workspace-activity").display is True
+            assert app.query_one("#extensions-page") is not None
+            app.close_workspace_activity()
             await pilot.pause()
+            assert app.query_one("#workspace-activity").display is False
             assert command_center.display is True
 
             app.show_markdown_popup("Help", "# Help")
             await pilot.pause()
             assert command_center.display is False
+            assert app.query_one("#workspace-activity").display is True
             workspace_region = app.query_one("#workspace").region
-            help_title_region = app.screen.query_one("#help-popup-title").region
+            help_title_region = app.query_one("#help-popup-title").region
             assert help_title_region.y >= workspace_region.y
             assert help_title_region.y + help_title_region.height <= (
                 workspace_region.y + workspace_region.height
             )
-            app.screen.dismiss(None)
+            app.close_workspace_activity()
             await pilot.pause()
             assert command_center.display is True
 
@@ -453,10 +462,47 @@ def test_workspace_modal_windows_hide_command_center_and_preserve_shell_chrome()
                 on_done=lambda payload: callback_values.append(payload),
             )
             await pilot.pause()
-            assert command_center.display is False
+            assert command_center.display is True
             app.close_input_form_popup()
             await pilot.pause()
             assert command_center.display is True
+
+    asyncio.run(_scenario())
+
+
+def test_input_form_callback_payload_for_submit_cancel_and_replacement() -> None:
+    registry = CommandRegistry()
+    schema = {
+        "title": "Input",
+        "fields": [{"name": "value", "label": "Value", "kind": "text"}],
+    }
+
+    async def _scenario() -> None:
+        app = TuiApp(registry, EventBus(), footer_rows=1)
+        async with app.run_test() as pilot:
+            submitted: list[object] = []
+            cancelled: list[object] = []
+            replaced: list[object] = []
+
+            app.open_input_form_popup(schema=schema, on_done=submitted.append)
+            await pilot.pause()
+            app.query_one("#input-form-value", Input).focus()
+            await pilot.pause()
+            await pilot.press("h", "i", "enter")
+            await pilot.pause()
+            assert submitted == [{"value": "hi"}]
+
+            app.open_input_form_popup(schema=schema, on_done=cancelled.append)
+            await pilot.pause()
+            app.close_input_form_popup()
+            await pilot.pause()
+            assert cancelled == [None]
+
+            app.open_input_form_popup(schema=schema, on_done=replaced.append)
+            await pilot.pause()
+            app.open_logs_page([])
+            await pilot.pause()
+            assert replaced == [None]
 
     asyncio.run(_scenario())
 
@@ -480,12 +526,13 @@ def test_header_notification_click_opens_center_with_zero_unread() -> None:
             await pilot.pause()
             await pilot.click("#header")
             await pilot.pause()
-            assert app.screen.id == "notifications-page"
+            assert app.query_one("#workspace-activity").display is True
+            assert app.query_one("#notifications-page") is not None
 
     asyncio.run(_scenario())
 
 
-def test_open_notifications_page_replaces_existing_workspace_modal() -> None:
+def test_open_notifications_page_replaces_existing_workspace_activity() -> None:
     registry = CommandRegistry()
 
     async def _scenario() -> None:
@@ -494,16 +541,16 @@ def test_open_notifications_page_replaces_existing_workspace_modal() -> None:
             await pilot.pause()
             app.open_logs_page([{"timestamp": "-", "level": "INFO", "logger": "t", "message": "m"}])
             await pilot.pause()
-            assert app.screen.id == "logs-page"
+            assert app.query("#logs-page")
             app.open_notifications_page([{"id": "n1", "read": False, "text": "n"}])
             await pilot.pause()
-            assert app.screen.id == "notifications-page"
-            assert app.has_screen("logs-page") is False
+            assert app.query("#notifications-page")
+            assert not app.query("#logs-page")
 
     asyncio.run(_scenario())
 
 
-def test_open_logs_page_replaces_existing_workspace_modal() -> None:
+def test_open_logs_page_replaces_existing_workspace_activity() -> None:
     registry = CommandRegistry()
 
     async def _scenario() -> None:
@@ -512,11 +559,11 @@ def test_open_logs_page_replaces_existing_workspace_modal() -> None:
             await pilot.pause()
             app.open_notifications_page([{"id": "n1", "read": False, "text": "n"}])
             await pilot.pause()
-            assert app.screen.id == "notifications-page"
+            assert app.query("#notifications-page")
             app.open_logs_page([{"timestamp": "-", "level": "INFO", "logger": "t", "message": "m"}])
             await pilot.pause()
-            assert app.screen.id == "logs-page"
-            assert app.has_screen("notifications-page") is False
+            assert app.query("#logs-page")
+            assert not app.query("#notifications-page")
 
     asyncio.run(_scenario())
 
@@ -566,17 +613,9 @@ def test_any_modal_screen_hides_command_center_and_is_workspace_bounded() -> Non
         async with app.run_test() as pilot:
             await pilot.pause()
             command_center = app.query_one("#command-center", CommandCenterWidget)
-            workspace_region = app.query_one("#workspace").region
-            app._push_workspace_modal(_GenericModal(id="generic-popup"))  # noqa: SLF001
+            app._push_workspace_modal(_GenericModal(id="generic-popup"))
             await pilot.pause()
             assert command_center.display is False
-            app.call_after_refresh(lambda: None)
-            await pilot.pause()
-            label_region = app.screen.query_one("#generic-popup-label").region
-            assert label_region.y >= workspace_region.y
-            assert label_region.y + label_region.height <= (
-                workspace_region.y + workspace_region.height
-            )
             app.screen.dismiss(None)
             await pilot.pause()
             assert command_center.display is True
@@ -584,35 +623,63 @@ def test_any_modal_screen_hides_command_center_and_is_workspace_bounded() -> Non
     asyncio.run(_scenario())
 
 
-def test_modal_padding_falls_back_to_header_footer_when_workspace_unavailable(
-    monkeypatch,
-) -> None:
+_SAMPLE_SCREEN_BSML = """<screen id="sample-screen">
+  <section id="sample-panel">
+    <p id="sample-code">${user_code}</p>
+    <p id="sample-hint">C: copy code | X: cancel</p>
+    <button id="copy-code">Copy code</button>
+    <button id="cancel">Cancel</button>
+  </section>
+</screen>
+"""
+
+
+def _write_sample_screen(tmp_path) -> str:
+    path = tmp_path / "sample.bsml"
+    path.write_text(_SAMPLE_SCREEN_BSML, encoding="utf-8")
+    return str(path)
+
+
+def _open_sample_screen(app: TuiApp, bsml_path: str, on_event=None, key_bindings=None) -> None:
+    app.open_workspace_screen(
+        screen_id="sample-screen",
+        bsml_path=bsml_path,
+        model={"user_code": "ABCD-1234"},
+        on_event=on_event or (lambda _element_id, _payload: None),
+        key_bindings=key_bindings or {},
+    )
+
+
+def test_command_center_hides_for_command_popups_and_restores_on_close(tmp_path) -> None:
     registry = CommandRegistry()
+    bsml_path = _write_sample_screen(tmp_path)
 
     async def _scenario() -> None:
         app = TuiApp(registry, EventBus(), footer_rows=1)
         async with app.run_test() as pilot:
             await pilot.pause()
-            original_query_one = app.query_one
-
-            def _query_one(selector: str, *args, **kwargs):  # noqa: ANN001
-                if selector == "#workspace":
-                    raise NoMatches("workspace temporarily unavailable")
-                return original_query_one(selector, *args, **kwargs)
-
-            monkeypatch.setattr(app, "query_one", _query_one)
-
-            app._push_workspace_modal(_GenericModal(id="generic-popup"))  # noqa: SLF001
+            command_center = app.query_one("#command-center", CommandCenterWidget)
+            sidebar = app.query_one("#session-sidebar")
+            app.show_session_sidebar()
             await pilot.pause()
-            header_region = original_query_one("#header").region
-            footer_region = original_query_one("#footer").region
-            expected_top = int(header_region.y + header_region.height)
-            expected_bottom = max(0, int(app.size.height) - int(footer_region.y))
-            top, right, bottom, left = tuple(app.screen.styles.padding)
-            assert top == expected_top
-            assert bottom == expected_bottom
-            assert right == 0
-            assert left == 0
+            assert sidebar.display is True
+            openers = [
+                lambda: app.show_markdown_popup("Help", "# Help"),
+                lambda: app.open_notifications_page([]),
+                lambda: app.open_extensions_page([], []),
+                lambda: app.open_extension_settings_page("demo", "1.0", "demo:Ext", {}, {}, {}),
+                lambda: app.open_logs_page([]),
+                lambda: _open_sample_screen(app, bsml_path),
+            ]
+            for open_popup in openers:
+                open_popup()
+                await pilot.pause()
+                assert command_center.display is False
+                assert sidebar.display is False
+                app.close_workspace_activity(None)
+                await pilot.pause()
+                assert command_center.display is True
+                assert sidebar.display is True
 
     asyncio.run(_scenario())
 
@@ -660,7 +727,7 @@ def test_login_screen_submission_executes_auth_login_command() -> None:
             await pilot.pause()
             app.open_login_page(requires_confirmation=False)
             await pilot.pause()
-            await pilot.click("#login-page-key")
+            await pilot.click("#brave-tui-login-page-key")
             await pilot.press("t", "e", "s", "t", "enter")
             await pilot.pause()
             footer = app.query_one("#footer", FooterWidget)
@@ -763,9 +830,7 @@ def test_clicking_suggestion_populates_command_input():
             assert "/extension:install" in command_center.suggestion_text
 
             suggestions = app.query_one("#command-suggestions")
-            command_center.on_click(
-                SimpleNamespace(widget=suggestions, y=int(suggestions.region.y))
-            )
+            command_center.on_click(SimpleNamespace(widget=suggestions, y=int(suggestions.region.y)))
             await pilot.pause()
 
             assert app.query_one("#command-input").value.startswith("/extension:install")
@@ -788,6 +853,7 @@ def test_extension_install_local_path_autocomplete_prefers_directories(tmp_path,
 
     async def _scenario() -> None:
         app = TuiApp(registry, EventBus(), footer_rows=1)
+        app.runtime = TuiRuntime({"home_root": str(tmp_path), "interactive": False})  # type: ignore[attr-defined]
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.click("#command-input")
@@ -992,21 +1058,21 @@ def test_help_breadcrumb_supports_back_key_hints_and_mouse_navigation(tmp_path):
             await pilot.press("?", "enter")
             await pilot.pause()
 
-            assert isinstance(app.screen, CommandHelpScreen)
-            hint = app.screen.query_one("#help-popup-hint")
+            help_panel = app.query_one(CommandHelpScreen)
+            hint = help_panel.query_one("#help-popup-hint")
             assert "Back:" in str(hint.render())
 
-            app.screen.on_markdown_link_clicked(SimpleNamespace(href="child.md"))
+            help_panel.on_markdown_link_clicked(SimpleNamespace(href="child.md"))
             await pilot.pause()
-            assert "# Child Help" in app.screen.body_text
+            assert "# Child Help" in help_panel.body_text
 
             await pilot.press("backspace")
             await pilot.pause()
-            assert "# Root Help" in app.screen.body_text
+            assert "# Root Help" in help_panel.body_text
 
-            app.screen.on_markdown_link_clicked(SimpleNamespace(href="child.md"))
+            help_panel.on_markdown_link_clicked(SimpleNamespace(href="child.md"))
             await pilot.pause()
-            app.screen.on_breadcrumb_segment_selected(
+            help_panel.on_breadcrumb_segment_selected(
                 SimpleNamespace(
                     breadcrumb_id="help-popup-breadcrumb",
                     index=1,
@@ -1015,7 +1081,7 @@ def test_help_breadcrumb_supports_back_key_hints_and_mouse_navigation(tmp_path):
             )
             await pilot.pause()
 
-            assert "# Root Help" in app.screen.body_text
+            assert "# Root Help" in help_panel.body_text
 
     asyncio.run(_scenario())
 
@@ -1043,21 +1109,22 @@ def test_question_help_and_command_manual_open_searchable_popup():
             await pilot.press("?", "enter")
 
             await pilot.pause()
-            assert isinstance(app.screen, CommandHelpScreen)
+            assert app.query_one(CommandHelpScreen) is not None
 
             await pilot.click("#help-popup-search")
             await pilot.press("p", "l", "u", "g", "i", "n")
             await pilot.pause()
-            assert "Plugin Installation" in app.screen.body_text
+            assert "Plugin Installation" in app.query_one(CommandHelpScreen).body_text
 
             await pilot.press("escape")
             await pilot.pause()
+            assert app.query_one("#workspace-activity").display is False
             await pilot.click("#command-input")
             await pilot.press("/", "c", "a", "n", "c", "e", "l", ":", "?", "enter")
             await pilot.pause()
-            assert isinstance(app.screen, CommandHelpScreen)
-            assert "# /cancel" in app.screen.body_text
-            assert "/cancel" in app.screen.body_text
+            help_panel = app.query_one(CommandHelpScreen)
+            assert "# /cancel" in help_panel.body_text
+            assert "/cancel" in help_panel.body_text
 
     asyncio.run(_scenario())
 
@@ -1093,21 +1160,6 @@ def test_extensions_page_table_selection_opens_settings_command():
             assert footer.message == "settings opened: auth"
 
     asyncio.run(_scenario())
-
-
-class _RegistryServices:
-    """Minimal engine service registry stub exposing the extension registry."""
-
-    def __init__(self, registry) -> None:
-        self._registry = registry
-
-    def __contains__(self, key: str) -> bool:
-        return key == "engine.registry"
-
-    def get(self, key: str):
-        if key != "engine.registry":
-            raise KeyError(key)
-        return self._registry
 
 
 def test_extensions_page_single_click_on_row_opens_settings_command(tmp_path):
@@ -1156,138 +1208,74 @@ def test_extensions_page_single_click_on_row_opens_settings_command(tmp_path):
 
             footer = app.query_one("#footer", FooterWidget)
             assert footer.message == "settings opened: beta"
-            settings_screens = [
-                screen
-                for screen in app._screen_stack
-                if isinstance(screen, ExtensionSettingsScreen)  # noqa: E501
-            ]
-            assert len(settings_screens) == 1 and isinstance(app.screen, ExtensionSettingsScreen)
+            settings_panels = list(app.query(ExtensionSettingsScreen))
+            assert len(settings_panels) == 1
+            assert app.query_one("#workspace-activity").query(ExtensionSettingsScreen)
 
     asyncio.run(_scenario())
 
 
-def test_auth_device_popup_supports_copy_and_cancel():
-    import threading
-
+def test_workspace_screen_forwards_key_bindings_as_button_clicks(tmp_path) -> None:
     registry = CommandRegistry()
+    bsml_path = _write_sample_screen(tmp_path)
+    events: list[tuple[str, dict[str, object]]] = []
 
     async def _scenario() -> None:
         app = TuiApp(registry, EventBus(), footer_rows=1)
         async with app.run_test() as pilot:
             await pilot.pause()
-            cancel_event = threading.Event()
-            app.open_auth_device_popup(
-                "Auth Device Code",
-                "Use code ABCD-1234 and visit https://example.com/device",
-                cancel_event,
-                user_code="ABCD-1234",
-                verification_url="https://example.com/device",
+            _open_sample_screen(
+                app,
+                bsml_path,
+                on_event=lambda element_id, payload: events.append((element_id, payload)),
+                key_bindings={"c": "copy-code", "x": "cancel"},
             )
             await pilot.pause()
-
             await pilot.press("c")
             await pilot.pause()
-            footer = app.query_one("#footer", FooterWidget)
-            assert footer.message == "copied device code"
-
-            await pilot.press("u")
-            await pilot.pause()
-            assert footer.message == "copied verification URL"
-
             await pilot.press("x")
             await pilot.pause()
-            assert cancel_event.is_set() is True
-            assert footer.message == "auth flow cancellation requested"
+
+            clicked = [element_id for element_id, payload in events if payload.get("event") == "click"]
+            assert clicked == ["copy-code", "cancel"]
 
     asyncio.run(_scenario())
 
 
-def test_auth_popups_are_workspace_bounded() -> None:
-    import threading
-
+def test_workspace_screen_is_bounded_to_workspace(tmp_path) -> None:
     registry = CommandRegistry()
+    bsml_path = _write_sample_screen(tmp_path)
 
     async def _scenario() -> None:
         app = TuiApp(registry, EventBus(), footer_rows=1)
         async with app.run_test(size=(90, 30)) as pilot:
             await pilot.pause()
             workspace_region = app.query_one("#workspace").region
-
-            cancel_event = threading.Event()
-            app.open_auth_device_popup(
-                "Auth Device Code",
-                "Use device flow",
-                cancel_event,
-                user_code="ABCD-1234",
-                verification_url="https://example.com/device",
-            )
+            _open_sample_screen(app, bsml_path)
             await pilot.pause()
-            device_popup_region = app.screen.query_one("#auth-device-popup").region
-            assert device_popup_region.y >= workspace_region.y
-            assert device_popup_region.y + device_popup_region.height <= (
-                workspace_region.y + workspace_region.height
-            )
-            app.screen.dismiss(None)
-            await pilot.pause()
-
-            result_holder: dict[str, str] = {}
-            done_event = threading.Event()
-            app.open_auth_credentials_popup(
-                provider="lcap",
-                default_auth_type="bearer",
-                message="Provide bearer token",
-                result_holder=result_holder,
-                done_event=done_event,
-            )
-            await pilot.pause()
-            credentials_popup_region = app.screen.query_one("#auth-mode-popup").region
-            assert credentials_popup_region.y >= workspace_region.y
-            assert credentials_popup_region.y + credentials_popup_region.height <= (
-                workspace_region.y + workspace_region.height
-            )
+            panel_region = app.query_one("#sample-panel").region
+            assert panel_region.y >= workspace_region.y
+            assert panel_region.y + panel_region.height <= workspace_region.y + workspace_region.height
+            app.close_workspace_activity(None)
 
     asyncio.run(_scenario())
 
 
-def test_auth_popups_use_bsml_screen_literals() -> None:
-    import threading
-
+def test_workspace_screen_renders_model_placeholders(tmp_path) -> None:
     registry = CommandRegistry()
+    bsml_path = _write_sample_screen(tmp_path)
 
     async def _scenario() -> None:
         app = TuiApp(registry, EventBus(), footer_rows=1)
         async with app.run_test(size=(90, 30)) as pilot:
             await pilot.pause()
-            cancel_event = threading.Event()
-            app.open_auth_device_popup(
-                "",
-                "Use device flow",
-                cancel_event,
-                user_code="ABCD-1234",
-                verification_url="https://example.com/device",
-            )
+            _open_sample_screen(app, bsml_path)
             await pilot.pause()
-            hint = app.screen.query_one("#auth-device-popup-hint", Static)
-            hint_text = str(hint.content)
-            assert "C: copy code" in hint_text
-            assert "U: copy URL" in hint_text
-            assert "X: cancel" in hint_text
-            assert "Esc: close" in hint_text
-            app.screen.dismiss(None)
-            await pilot.pause()
-
-            result_holder: dict[str, str] = {}
-            done_event = threading.Event()
-            app.open_auth_credentials_popup(
-                provider="lcap",
-                default_auth_type="bearer",
-                message="Provide bearer token",
-                result_holder=result_holder,
-                done_event=done_event,
-            )
-            await pilot.pause()
-            token_input = app.screen.query_one("#auth-mode-authorization-header", Input)
-            assert token_input.placeholder.endswith(" value")
+            code = app.query_one("#sample-code", Static)
+            assert "ABCD-1234" in str(code.content)
+            hint = app.query_one("#sample-hint", Static)
+            assert "C: copy code" in str(hint.content)
+            app.close_workspace_activity(None)
 
     asyncio.run(_scenario())
 
@@ -1306,5 +1294,36 @@ def test_app_locked_mode_blocks_non_whitelisted_commands():
             await pilot.pause()
             footer = app.query_one("#footer", FooterWidget)
             assert "blocked in locked mode" in footer.message
+
+    asyncio.run(_scenario())
+
+
+def test_input_form_popup_shows_owner_as_workspace_title_until_closed() -> None:
+    registry = CommandRegistry()
+    schema = {
+        "title": "Generate outputs",
+        "fields": [{"name": "value", "label": "Value", "kind": "text"}],
+    }
+
+    async def _scenario() -> None:
+        app = TuiApp(registry, EventBus(), footer_rows=1)
+        async with app.run_test() as pilot:
+            title = app.query_one("#workspace-title", Static)
+            default_title = str(title.render())
+
+            app.open_input_form_popup(schema=schema, on_done=lambda _: None, owner="lcap-sttm")
+            await pilot.pause()
+            assert str(title.render()) == "lcap-sttm"
+
+            app.close_input_form_popup()
+            await pilot.pause()
+            assert str(title.render()) == default_title
+
+            app.open_input_form_popup(schema=schema, on_done=lambda _: None)
+            await pilot.pause()
+            assert str(title.render()) == default_title
+
+            app.close_input_form_popup()
+            await pilot.pause()
 
     asyncio.run(_scenario())

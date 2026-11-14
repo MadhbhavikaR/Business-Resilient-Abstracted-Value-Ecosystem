@@ -17,11 +17,11 @@
 Shows one component per page with strict validation and navigation controls.
 Each page is split into two panes:
 
-- Left: **accordion-based usecases** with rendered component previews and per-usecase run action
+- Left: **accordion-based usecases** with rendered component previews and per-usecase run action. The page uses a pastel theme with rounded borders. The workspace scrollbar shows when more content is below.
 - Right: copy-ready BSML, TCSS, Python logic, and event payload examples
 
 Component page chrome text is loaded from per-component BSML files in
-`src/playground_screen/components/` (for example `page-header.bsml` and
+`src/component_playground/playground_screen/components/` (for example `page-header.bsml` and
 `page-notes.bsml`) and then combined with runtime page data.
 
 The showcase covers all currently supported TUI component tags, including:
@@ -50,8 +50,7 @@ This is intentional so extension authors can compare behaviors, not just labels.
 - **tree-view**: renders hierarchical branch/item data from a `tree` mapping.
 - **dialog/modal**: previews include title, body, and action rows.
 - **command-palette**: previews available command options as a selectable list.
-- **progress**: renders as a fixed-width character bar using `size`; if `size < 3`,
-  falls back to text percentage only.
+- **progress**: renders a native Textual `ProgressBar` (0–100) with percentage; `size` sets the bar width in cells.
 - **spinner**: renders current frame symbol + status text.
 - **badge/status/alert/toast/notification**: render type-specific labeled feedback.
 

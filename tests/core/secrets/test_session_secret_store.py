@@ -52,3 +52,28 @@ def test_lock_clears_session_immediately(tmp_path: Path):
     assert store.unlocked is False
     with pytest.raises(InvalidSecretStoreError):
         store.get("missing")
+
+
+def test_managed_key_store_never_auto_locks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    store = SessionSecretStore(path=tmp_path / "secrets.enc", allow_managed_key=True)
+    now = 1_000.0
+    monkeypatch.setattr(session_secret_store_module.time, "time", lambda: now)
+    store.configure_session_timeout(120.0)
+
+    monkeypatch.setattr(session_secret_store_module.time, "time", lambda: now + 3_600.0)
+
+    assert store.unlocked is True
+    assert store.seconds_until_lock() is None
+
+
+def test_first_time_setup_starts_auto_lock_timer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    store = SessionSecretStore(path=tmp_path / "secrets.enc", allow_managed_key=False)
+    store.configure_session_timeout(120.0)
+    now = 2_000.0
+    monkeypatch.setattr(session_secret_store_module.time, "time", lambda: now)
+    store.unlock("secret", confirm_master_key="secret")
+
+    assert store.seconds_until_lock() == pytest.approx(120.0)
+
+    monkeypatch.setattr(session_secret_store_module.time, "time", lambda: now + 121.0)
+    assert store.unlocked is False

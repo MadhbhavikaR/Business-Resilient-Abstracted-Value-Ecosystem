@@ -7,25 +7,13 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-
-class _StubTuiRuntime:
-    created: list["_StubTuiRuntime"] = []
-
-    def __init__(self, config: dict[str, object]) -> None:
-        self.config = config
-        self.bound_services: list[object] = []
-        self.general_configs: list[object] = []
-        _StubTuiRuntime.created.append(self)
-
-    def bind_services(self, services: object) -> None:
-        self.bound_services.append(services)
-
-    def set_general_config(self, config_section: object) -> None:
-        self.general_configs.append(config_section)
+from doubles.extensions.brave_tui.stub_config import _StubConfig
+from doubles.extensions.brave_tui.stub_context import _StubContext
+from doubles.extensions.brave_tui.stub_tui_runtime import _StubTuiRuntime
 
 
 def _load_tui_runtime_service_module():
-    module_name = "tui_runtime_pkg.tui_runtime"
+    module_name = "brave_tui.tui_runtime_pkg.brave_tui_tui_runtime"
     previous = sys.modules.get(module_name)
 
     tui_runtime_module = ModuleType(module_name)
@@ -37,8 +25,9 @@ def _load_tui_runtime_service_module():
         / "extensions"
         / "brave_tui"
         / "src"
+        / "brave_tui"
         / "services"
-        / "tui_runtime_service.py"
+        / "brave_tui_tui_runtime_service.py"
     )
     spec = importlib.util.spec_from_file_location("_tui_runtime_service_test", module_path)
     if spec is None or spec.loader is None:
@@ -56,16 +45,6 @@ def _load_tui_runtime_service_module():
 
 _TUI_RUNTIME_SERVICE_MODULE = _load_tui_runtime_service_module()
 TuiRuntimeService = _TUI_RUNTIME_SERVICE_MODULE.TuiRuntimeService
-
-
-class _StubConfig:
-    def section(self, name: str) -> dict[str, str]:
-        return {"section": name}
-
-
-class _StubContext:
-    def __init__(self, config: object | None) -> None:
-        self.config = config
 
 
 class TestTuiRuntimeService:

@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_models.footer_icon_contribution import FooterIconContribution
+from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconContribution
 
 
 class TestFooterIconContribution:

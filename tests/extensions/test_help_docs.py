@@ -8,9 +8,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _extension_dirs(root: Path) -> list[Path]:
-    return sorted(
-        path for path in root.iterdir() if path.is_dir() and (path / "extension.yaml").is_file()
-    )
+    return sorted(path for path in root.iterdir() if path.is_dir() and (path / "extension.yaml").is_file())
 
 
 def _assert_help_index(extension_dir: Path) -> None:

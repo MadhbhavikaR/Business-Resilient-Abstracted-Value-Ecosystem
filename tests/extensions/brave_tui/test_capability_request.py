@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_workflows.capability_request import CapabilityRequest
+from brave_tui.tui_workflows.brave_tui_capability_request import CapabilityRequest
 
 
 class TestCapabilityRequest:

@@ -2,156 +2,44 @@
 
 import asyncio
 import logging
-import threading
-from datetime import datetime, timezone
 from pathlib import Path
 import zipfile
 
 import yaml
 
-from textual.css.query import NoMatches
-
 from brave.bootstrap import BootstrapCompositionRoot
 from brave.core.extensions import ExtensionManifest, ExtensionRegistry
 from brave.core.secrets import SessionSecretStore
+from brave.engine.owner_scoped_service import OwnerScopedService
 from brave.engine.services import ServiceRegistry
-from tui_state.persistence_schema import PersistenceSchema
-from tui_ext import TuiExtension
-import tui_runtime_pkg.tui_runtime as tui_runtime_module
+from brave_tui.brave_tui_tui_ext import TuiExtension
+import brave_tui.tui_runtime_pkg.brave_tui_tui_runtime as tui_runtime_module
 import pytest
-from tui_runtime_pkg.extension_source_installer import ExtensionSourceInstaller
-import tui_runtime_pkg.extension_source_installer as extension_installer_module
-from tui_runtime_pkg.tui_runtime import TuiRuntime
-from tui_workflows.workflow import STATE_INTERRUPTED, Workflow
-
-
-class _FakeApp:
-    def __init__(self) -> None:
-        self.resume_screen = None
-
-
-class _CancelApp:
-    def __init__(self) -> None:
-        self.locked_mode = True
-        self.workspace_cleared = False
-
-    def clear_workspace(self) -> None:
-        self.workspace_cleared = True
-
-    def set_locked_mode(self, locked_mode: bool) -> None:
-        self.locked_mode = bool(locked_mode)
-
-
-class _LogsPageApp:
-    def __init__(self) -> None:
-        self.entries: list[dict[str, str]] = []
-        self.detail_loader = None
-
-    def open_logs_page(self, entries: list[dict[str, str]], detail_loader=None) -> None:
-        self.entries = entries
-        self.detail_loader = detail_loader
-
-
-class _StaleChromeApp:
-    locked_mode = False
-
-    def set_footer_contributions(self, _contributions) -> None:  # noqa: ANN001
-        raise NoMatches("No nodes match '#footer' on Screen(id='_default')")
-
-    def set_footer_icons(self, _icons) -> None:  # noqa: ANN001
-        raise NoMatches("No nodes match '#footer' on Screen(id='_default')")
-
-    def set_footer_runtime_center(self, _text: str) -> None:
-        raise NoMatches("No nodes match '#footer' on Screen(id='_default')")
-
-
-class _RunExitApp:
-    def __init__(self) -> None:
-        self.run_called = False
-
-    def run(self) -> None:
-        self.run_called = True
-
-
-class _RunReloadApp:
-    def __init__(self, runtime: TuiRuntime) -> None:
-        self._runtime = runtime
-        self.run_called = False
-
-    def run(self) -> None:
-        self.run_called = True
-        self._runtime._restart_requested = True  # noqa: SLF001 - runtime lifecycle test
-
-
-class _Context:
-    def __init__(self, services) -> None:  # noqa: ANN001 - test helper
-        self.services = services
-
-
-class _PopupApp:
-    def __init__(self) -> None:
-        self.popup_title = ""
-        self.popup_markdown = ""
-
-    def show_markdown_popup(self, title: str, markdown: str) -> None:
-        self.popup_title = title
-        self.popup_markdown = markdown
-
-
-class _ExtensionsPageApp:
-    def __init__(self) -> None:
-        self.entries: list[dict[str, str]] | None = None
-        self.sources: list[str] | None = None
-
-    def open_extensions_page(self, entries: list[dict[str, str]], sources: list[str]) -> None:
-        self.entries = entries
-        self.sources = sources
-
-
-class _ReloadApp:
-    def __init__(self) -> None:
-        self.footer_messages: list[str] = []
-        self.runtime_centers: list[str] = []
-        self.locked_mode = False
-        self.exit_called = False
-
-    def set_footer_message(self, message: str) -> None:
-        self.footer_messages.append(message)
-
-    def set_footer_runtime_center(self, text: str) -> None:
-        self.runtime_centers.append(text)
-
-    def set_footer_contributions(self, _contributions) -> None:  # noqa: ANN001
-        return
-
-    def set_footer_icons(self, _icons) -> None:  # noqa: ANN001
-        return
-
-    def exit(self) -> None:
-        self.exit_called = True
-
-
-class _Registry:
-    def __init__(self, manifests: dict[str, ExtensionManifest]) -> None:
-        self._manifests = manifests
-        self.remove_calls: list[str] = []
-
-    @property
-    def names(self) -> tuple[str, ...]:
-        return tuple(self._manifests.keys())
-
-    def has(self, name: str) -> bool:
-        return name in self._manifests
-
-    def get(self, name: str) -> ExtensionManifest:
-        return self._manifests[name]
-
-    def remove(self, name: str) -> bool:
-        self.remove_calls.append(name)
-        if name in self._manifests:
-            self._manifests.pop(name)
-            return True
-        return False
+from brave_tui.tui_runtime_pkg.brave_tui_extension_source_installer import ExtensionSourceInstaller
+import brave_tui.tui_runtime_pkg.brave_tui_extension_source_installer as extension_installer_module
+from brave_tui.tui_runtime_pkg.brave_tui_tui_runtime import TuiRuntime
+from doubles.extensions.brave_tui.auth_client_stub import AuthClientStub
+from doubles.extensions.brave_tui.call_from_thread_app import CallFromThreadApp
+from doubles.extensions.brave_tui.cancel_app import CancelApp
+from doubles.extensions.brave_tui.cancelled_auth_client_stub import CancelledAuthClientStub
+from doubles.extensions.brave_tui.context import Context
+from doubles.extensions.brave_tui.extensions_page_app import ExtensionsPageApp
+from doubles.extensions.brave_tui.list_providers_auth_client_stub import ListProvidersAuthClientStub
+from doubles.extensions.brave_tui.logs_page_app import LogsPageApp
+from doubles.extensions.brave_tui.manifest_stub import ManifestStub
+from doubles.extensions.brave_tui.popup_app import PopupApp
+from doubles.extensions.brave_tui.providers_auth_client_stub import ProvidersAuthClientStub
+from doubles.extensions.brave_tui.registry import Registry
+from doubles.extensions.brave_tui.reload_app import ReloadApp
+from doubles.extensions.brave_tui.render_workspace_app import RenderWorkspaceApp
+from doubles.extensions.brave_tui.run_exit_app import RunExitApp
+from doubles.extensions.brave_tui.run_reload_app import RunReloadApp
+from doubles.extensions.brave_tui.spy_extension import SpyExtension
+from doubles.extensions.brave_tui.stale_chrome_app import StaleChromeApp
+from doubles.extensions.brave_tui.status_completion_provider import StatusCompletionProvider
+from doubles.extensions.brave_tui.stop_spy import StopSpy
+from doubles.extensions.brave_tui.threaded_auth_client_stub import ThreadedAuthClientStub
+from doubles.extensions.brave_tui.update_notifier_stub import UpdateNotifierStub
 
 
 def _write_test_extension(folder: Path, name: str) -> None:
@@ -191,7 +79,8 @@ def test_provide_services_exposes_sdk_and_runtime_is_lazy():
     ext.on_initialize({"interactive": False, "home_root": "~/.brave/tui-test"})
     services = ext.provide_services(context=None)
     assert "tui.sdk" in services
-    state = services["tui.sdk"].breadcrumbs.create("Help", "Root")
+    assert isinstance(services["tui.sdk"], OwnerScopedService)
+    state = services["tui.sdk"].factory("brave_tui").breadcrumbs.create("Help", "Root")
     assert state.segments == ("Help", "Root")
     assert ext.run(context=None) == []
 
@@ -205,7 +94,7 @@ def test_runtime_resolves_home_root_and_registers_builtins():
         "/tui:status",
         "/logs",
         "/tui:logs",
-        "/workflow:cancel",
+        "/session:cancel",
         "/help",
         "/tui:help",
         "/quit",
@@ -214,10 +103,8 @@ def test_runtime_resolves_home_root_and_registers_builtins():
     }.issubset(commands)
     assert "/log" not in commands
     assert {
-        "/retry",
-        "/workflow:resume",
-        "/workflow:resume:list",
-        "/workflow:discard",
+        "/session:retry",
+        "/session:list",
         "/notifications",
         "/tui:notifications",
         "/extensions:list",
@@ -267,9 +154,45 @@ def test_runtime_create_app_includes_startup_reload_failure_notice(tmp_path, mon
     )
 
     runtime.bind_services(services)
+    runtime._maybe_load_recorded_sources_on_startup()
     app = runtime.create_app()
 
     assert "reload failed:" in app.startup_message
+
+
+def test_runtime_bind_services_does_not_reload_sources(tmp_path, monkeypatch):
+    runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
+    services = ServiceRegistry()
+    services.add("engine.registry", ExtensionRegistry())
+    calls: list[str] = []
+    monkeypatch.setattr(
+        runtime,
+        "_reload_extensions_now",
+        lambda: calls.append("reload") or "reload complete: no recorded sources",
+    )
+
+    runtime.bind_services(services)
+
+    assert calls == []
+
+
+def test_runtime_run_loads_recorded_sources_once(tmp_path, monkeypatch):
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+    services = ServiceRegistry()
+    services.add("engine.registry", ExtensionRegistry())
+    calls: list[str] = []
+    monkeypatch.setattr(
+        runtime,
+        "_reload_extensions_now",
+        lambda: calls.append("reload") or "reload complete: no recorded sources",
+    )
+    monkeypatch.setattr(runtime, "create_app", lambda: RunExitApp())
+    runtime.bind_services(services)
+
+    runtime.run()
+    runtime.run()
+
+    assert calls == ["reload"]
 
 
 def test_runtime_registers_markdown_manuals(tmp_path):
@@ -280,10 +203,10 @@ def test_runtime_registers_markdown_manuals(tmp_path):
 
 def test_runtime_run_clears_active_app_after_exit(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    fake = _RunExitApp()
+    fake = RunExitApp()
 
     def _create_app():
-        runtime._active_app = fake  # noqa: SLF001 - lifecycle test
+        runtime._active_app = fake
         return fake
 
     monkeypatch.setattr(runtime, "create_app", _create_app)
@@ -291,18 +214,18 @@ def test_runtime_run_clears_active_app_after_exit(tmp_path, monkeypatch):
     runtime.run()
 
     assert fake.run_called is True
-    assert runtime._active_app is None  # noqa: SLF001 - lifecycle test
+    assert runtime._active_app is None
 
 
 def test_runtime_run_restarts_when_requested(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    first = _RunReloadApp(runtime)
-    second = _RunExitApp()
+    first = RunReloadApp(runtime)
+    second = RunExitApp()
     apps = [first, second]
 
     def _create_app():
         app = apps.pop(0)
-        runtime._active_app = app  # noqa: SLF001 - lifecycle test
+        runtime._active_app = app
         return app
 
     monkeypatch.setattr(runtime, "create_app", _create_app)
@@ -311,25 +234,23 @@ def test_runtime_run_restarts_when_requested(tmp_path, monkeypatch):
 
     assert first.run_called is True
     assert second.run_called is True
-    assert runtime._active_app is None  # noqa: SLF001 - lifecycle test
+    assert runtime._active_app is None
 
 
 def test_runtime_sync_chrome_ignores_missing_footer(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    runtime._active_app = _StaleChromeApp()  # noqa: SLF001 - lifecycle test
+    runtime._active_app = StaleChromeApp()
 
     runtime.set_status_contribution("test", "left", "contracts:ready")
     runtime.clear_status_contribution("test", "left")
     status_entries = runtime.logs.list_items()
 
     assert any(
-        "[status:set] extension=test slot=left text=contracts:ready"
-        in str(entry.get("message", ""))
+        "[status:set] extension=test slot=left text=contracts:ready" in str(entry.get("message", ""))
         for entry in status_entries
     )
     assert any(
-        "[status:clear] extension=test slot=left text=contracts:ready"
-        in str(entry.get("message", ""))
+        "[status:clear] extension=test slot=left text=contracts:ready" in str(entry.get("message", ""))
         for entry in status_entries
     )
 
@@ -348,48 +269,20 @@ def test_runtime_status_icon_requires_tooltip(tmp_path):
         )
 
 
-def test_runtime_resume_and_discard_flow(tmp_path):
+def test_session_cancel_clears_workspace_and_keeps_master_lock(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    workflow = Workflow(
-        workflow_id="wf-1",
-        workflow_type="product.create",
-        command="/product create",
-        status=STATE_INTERRUPTED,
-    )
-    schema = PersistenceSchema()
-    record = schema.from_workflow(
-        workflow,
-        now=datetime(2099, 1, 5, 12, 0, tzinfo=timezone.utc),
-        retention_days=7,
-    )
-    runtime.persistence.save_interrupted(record)
+    app = CancelApp()
+    message = runtime.commands.execute("/session:cancel", app, [])
 
-    app = _FakeApp()
-    resume_message = runtime.commands.execute("/workflow:resume:list", app, [])
-    assert "resume screen open" in str(resume_message)
-
-    confirm_message = runtime.commands.execute("/workflow:discard", app, ["wf-1"])
-    assert "confirm discard" in str(confirm_message)
-
-    done_message = runtime.commands.execute("/workflow:discard", app, ["wf-1", "confirm"])
-    assert done_message == "discarded workflow wf-1"
-    assert runtime.persistence.list_resumable(now=datetime(2099, 1, 6, tzinfo=timezone.utc)) == []
-
-
-def test_workflow_cancel_clears_workspace_and_unlocks_mode(tmp_path):
-    runtime = TuiRuntime({"home_root": str(tmp_path)})
-    app = _CancelApp()
-    message = runtime.commands.execute("/workflow:cancel", app, [])
-
-    assert message == "cancel acknowledged"
+    assert message
     assert app.workspace_cleared is True
-    assert app.locked_mode is False
+    assert app.locked_mode is True
     assert runtime.surfaces.mounted_ids() == set()
 
 
 def test_logs_and_log_commands_route_to_runtime_trace_surface(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    app = _LogsPageApp()
+    app = LogsPageApp()
 
     logging.getLogger("brave.tests.logs").warning("runtime log not auto-captured")
     runtime.logs.append_runtime_entry(
@@ -409,9 +302,9 @@ def test_logs_and_log_commands_route_to_runtime_trace_surface(tmp_path):
 def test_general_file_log_path_prefers_general_namespace_key(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
     configured = tmp_path / "configured.log"
-    runtime._general_config = {"general.log.file.path": str(configured)}  # noqa: SLF001
+    runtime._general_config = {"general.log.file.path": str(configured)}
 
-    resolved = runtime._general_file_log_path()  # noqa: SLF001 - config wiring coverage
+    resolved = runtime._general_file_log_path()
 
     assert resolved == configured
 
@@ -422,16 +315,15 @@ def test_read_general_file_log_entries_reads_configured_file_path(tmp_path):
     log_path.write_text(
         "\n".join(
             (
-                "2026-10-28 18:51:27,902 INFO     brave.tui.footer: "
-                "footer status: logs: 12 item(s)",
+                "2026-10-28 18:51:27,902 INFO     brave.tui.footer: footer status: logs: 12 item(s)",
                 "2026-10-28 18:51:28,039 WARNING  brave.tui.styles: stylesheet rejected",
             )
         ),
         encoding="utf-8",
     )
-    runtime._general_config = {"general.log.file.path": str(log_path)}  # noqa: SLF001
+    runtime._general_config = {"general.log.file.path": str(log_path)}
 
-    entries = runtime._read_general_file_log_entries()  # noqa: SLF001
+    entries = runtime._read_general_file_log_entries()
 
     assert len(entries) == 2
     assert entries[0]["logger"] == "brave.tui.footer"
@@ -457,17 +349,8 @@ def test_runtime_unlock_master_key_unlocks_secrets_service(tmp_path):
 
 
 def test_runtime_login_with_provider_uses_auth_service(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self.calls: list[tuple[str, object | None]] = []
-            self._providers = {"copilot": {"flow": "device_code"}}
-
-        def get_access_token(self, provider: str, app=None) -> str:  # noqa: ANN001
-            self.calls.append((provider, app))
-            return "token"
-
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    auth_stub = _AuthClientStub()
+    auth_stub = AuthClientStub()
     services = ServiceRegistry()
     services.add("auth", auth_stub)
     runtime.bind_services(services)
@@ -476,58 +359,29 @@ def test_runtime_login_with_provider_uses_auth_service(tmp_path):
     message = runtime.commands.execute("/login", app, ["copilot"])
 
     assert message == "provider login accepted: copilot"
-    assert auth_stub.calls == [("copilot", app)]
+    assert auth_stub.calls == ["copilot"]
 
 
 def test_runtime_login_with_provider_runs_async_when_app_supports_call_from_thread(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self.calls: list[tuple[str, object | None]] = []
-            self._providers = {"copilot": {"flow": "device_code"}}
-            self.done = threading.Event()
-
-        def get_access_token(self, provider: str, app=None) -> str:  # noqa: ANN001
-            self.calls.append((provider, app))
-            self.done.set()
-            return "token"
-
-    class _AppStub:
-        def __init__(self) -> None:
-            self.messages: list[str] = []
-
-        def call_from_thread(self, callback, *args, **kwargs):  # noqa: ANN001
-            return callback(*args, **kwargs)
-
-        def set_footer_message(self, text: str) -> None:
-            self.messages.append(str(text))
-
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    auth_stub = _AuthClientStub()
+    auth_stub = ThreadedAuthClientStub()
     services = ServiceRegistry()
     services.add("auth", auth_stub)
     runtime.bind_services(services)
 
-    app = _AppStub()
+    app = CallFromThreadApp()
     message = runtime.commands.execute("/login", app, ["copilot"])
 
     assert message == "provider login started: copilot"
     assert auth_stub.done.wait(1.0)
-    assert auth_stub.calls == [("copilot", app)]
+    assert auth_stub.calls == ["copilot"]
     assert app.messages and "login started for provider 'copilot'" in app.messages[0]
 
 
 def test_runtime_login_with_provider_returns_cancelled_message(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self._providers = {"copilot": {"flow": "authorization_header"}}
-
-        def get_access_token(self, provider: str, app=None) -> str:  # noqa: ANN001
-            del app
-            raise ValueError(f"auth configuration cancelled for provider '{provider}'")
-
     runtime = TuiRuntime({"home_root": str(tmp_path)})
     services = ServiceRegistry()
-    services.add("auth", _AuthClientStub())
+    services.add("auth", CancelledAuthClientStub())
     runtime.bind_services(services)
 
     message = runtime.commands.execute("/login", object(), ["copilot"])
@@ -536,17 +390,8 @@ def test_runtime_login_with_provider_returns_cancelled_message(tmp_path):
 
 
 def test_runtime_login_provider_lookup_is_case_insensitive(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self.calls: list[tuple[str, object | None]] = []
-            self._providers = {"copilot": {"flow": "device_code"}}
-
-        def get_access_token(self, provider: str, app=None) -> str:  # noqa: ANN001
-            self.calls.append((provider, app))
-            return "token"
-
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    auth_stub = _AuthClientStub()
+    auth_stub = AuthClientStub()
     services = ServiceRegistry()
     services.add("auth", auth_stub)
     runtime.bind_services(services)
@@ -555,23 +400,12 @@ def test_runtime_login_provider_lookup_is_case_insensitive(tmp_path):
     message = runtime.commands.execute("/login", app, ["Copilot"])
 
     assert message == "provider login accepted: copilot"
-    assert auth_stub.calls == [("copilot", app)]
+    assert auth_stub.calls == ["copilot"]
 
 
 def test_runtime_login_provider_lookup_supports_list_providers(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self.calls: list[tuple[str, object | None]] = []
-
-        def list_providers(self) -> list[str]:
-            return ["copilot"]
-
-        def get_access_token(self, provider: str, app=None) -> str:  # noqa: ANN001
-            self.calls.append((provider, app))
-            return "token"
-
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    auth_stub = _AuthClientStub()
+    auth_stub = ListProvidersAuthClientStub()
     services = ServiceRegistry()
     services.add("auth", auth_stub)
     runtime.bind_services(services)
@@ -580,25 +414,51 @@ def test_runtime_login_provider_lookup_supports_list_providers(tmp_path):
     message = runtime.commands.execute("/login", app, ["copilot"])
 
     assert message == "provider login accepted: copilot"
-    assert auth_stub.calls == [("copilot", app)]
+    assert auth_stub.calls == ["copilot"]
 
 
 def test_runtime_command_argument_suggestions_for_login_provider_prefix(tmp_path):
-    class _AuthClientStub:
-        def __init__(self) -> None:
-            self._providers = {
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+    services = ServiceRegistry()
+    services.add(
+        "auth",
+        ProvidersAuthClientStub(
+            {
                 "copilot": {"flow": "device_code"},
                 "marketplace": {"flow": "device_code"},
             }
-
-    runtime = TuiRuntime({"home_root": str(tmp_path)})
-    services = ServiceRegistry()
-    services.add("auth", _AuthClientStub())
+        ),
+    )
     runtime.bind_services(services)
 
     suggestions = runtime.command_argument_suggestions("/login", "co")
 
     assert suggestions == [("/login copilot", "Auth provider")]
+
+
+def test_runtime_command_argument_suggestions_for_auth_check_provider(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+    services = ServiceRegistry()
+    services.add("auth", ProvidersAuthClientStub({"copilot": {}, "marketplace": {}}))
+    runtime.bind_services(services)
+
+    assert runtime.command_argument_suggestions("/auth:check", "mar") == [
+        ("/auth:check marketplace", "Auth provider")
+    ]
+
+
+def test_runtime_command_argument_suggestions_for_reload_confirm(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+
+    assert runtime.command_argument_suggestions("/reload", " c") == [("/reload confirm", "Confirm reload")]
+
+
+def test_runtime_command_argument_suggestions_for_session_delete_confirm(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+
+    assert runtime.command_argument_suggestions("/session:delete", "work ") == [
+        ("/session:delete work confirm", "Confirm delete")
+    ]
 
 
 def test_runtime_command_argument_suggestions_ignore_non_login_commands(tmp_path):
@@ -609,27 +469,30 @@ def test_runtime_command_argument_suggestions_ignore_non_login_commands(tmp_path
     assert suggestions == []
 
 
-def test_runtime_startup_reminder_message_uses_scheduler_contract(tmp_path):
+def test_runtime_prefix_completer_suggests_for_its_prefix_only(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path)})
-    workflow = Workflow(
-        workflow_id="wf-urgent",
-        workflow_type="product.create",
-        command="/product create",
-        status=STATE_INTERRUPTED,
-    )
-    schema = PersistenceSchema()
-    record = schema.from_workflow(
-        workflow,
-        now=datetime(2099, 1, 5, 12, 0, tzinfo=timezone.utc),
-        retention_days=1,
-    )
-    runtime.persistence.save_interrupted(record)
-    runtime._now = lambda: datetime(2099, 1, 6, tzinfo=timezone.utc)  # type: ignore[method-assign]
+    runtime.register_prefix_completer("!", lambda raw: [(f"{raw}ls", "Command")])
 
-    reminder_message = runtime._startup_reminder_message()
+    assert runtime.prefix_completions("!l") == [("!lls", "Command")]
+    assert runtime.prefix_completions("/status") == []
 
-    assert "resume reminder:" in reminder_message
-    assert "1 interrupted workflow(s)" in reminder_message
+
+def test_runtime_prefix_completer_rejects_slash_prefix(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+
+    with pytest.raises(ValueError, match="must not start with"):
+        runtime.register_prefix_completer("/", lambda raw: [])
+
+
+def test_runtime_registered_completion_provider_adds_suggestions(tmp_path):
+    provider = StatusCompletionProvider()
+    runtime = TuiRuntime({"home_root": str(tmp_path)})
+    runtime.register_completion_provider(provider)
+    runtime.register_completion_provider(provider)
+
+    suggestions = runtime.command_argument_suggestions("/status", "")
+
+    assert suggestions == [("/status --json", "JSON output")]
 
 
 def test_non_tty_mode_is_skipped_by_default(monkeypatch):
@@ -648,10 +511,10 @@ def test_extensions_list_routes_to_page_and_includes_description(tmp_path):
         entry_point="auth_ext:AuthExtension",
     )
     services = ServiceRegistry()
-    services.add("engine.registry", _Registry({"auth": manifest}))
+    services.add("engine.registry", Registry({"auth": manifest}))
     runtime.bind_services(services)
 
-    app = _ExtensionsPageApp()
+    app = ExtensionsPageApp()
     message = runtime.commands.execute("/extensions:list", app, [])
 
     assert message == "extensions: 2 loaded, 0 source(s)"
@@ -663,11 +526,11 @@ def test_extensions_list_routes_to_page_and_includes_description(tmp_path):
 
 def test_extensions_list_uses_recorded_sources_without_registry(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    sources_file = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    sources_file = runtime._extensions_sources_file()
     sources_file.parent.mkdir(parents=True, exist_ok=True)
     sources_file.write_text("local:/tmp/ext-a\nlocal:/tmp/ext-b\n", encoding="utf-8")
 
-    app = _ExtensionsPageApp()
+    app = ExtensionsPageApp()
     message = runtime.commands.execute("/extensions:list", app, [])
 
     assert message == "extensions: 1 loaded, 2 source(s)"
@@ -686,7 +549,7 @@ def test_general_settings_can_be_set_and_reset_via_extension_commands(tmp_path):
     )
     assert "saved setting general.general.log.file.enabled" in saved
 
-    config_file = runtime._brave_home_root() / "config.yaml"  # noqa: SLF001 - test assertion
+    config_file = runtime._brave_home_root() / "config.yaml"
     content = config_file.read_text(encoding="utf-8")
     assert "general:" in content
     assert "enabled: true" in content
@@ -702,9 +565,23 @@ def test_general_settings_can_be_set_and_reset_via_extension_commands(tmp_path):
     assert "enabled: true" not in refreshed
 
 
+def test_shared_files_ttl_setting_is_set_and_read_in_seconds(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
+    # 3600 minutes default, expressed in seconds
+    assert runtime._shared_file_ttl_seconds() == 216000.0
+
+    saved = runtime.commands.execute(
+        "/extension:set",
+        app=None,
+        args=["general", "general.shared_files.ttl_minutes", "120"],
+    )
+    assert "saved setting general.general.shared_files.ttl_minutes" in saved
+    assert runtime._shared_file_ttl_seconds() == 7200.0
+
+
 def test_extension_settings_general_opens_framework_settings_popup(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _PopupApp()
+    app = PopupApp()
 
     message = runtime.commands.execute("/extension:settings", app, ["general"])
 
@@ -716,6 +593,7 @@ def test_extension_settings_general_opens_framework_settings_popup(tmp_path):
     assert "general.update.repository" in app.popup_markdown
     assert "general.update.check.enabled" in app.popup_markdown
     assert "general.update.check.interval_hours" in app.popup_markdown
+    assert "general.shared_files.ttl_minutes" in app.popup_markdown
     assert "security.master_key.mode" in app.popup_markdown
 
 
@@ -740,13 +618,10 @@ def test_read_extension_setting_descriptions_supports_exact_and_regex(tmp_path):
         encoding="utf-8",
     )
 
-    class _Manifest:
-        name = "auth"
-        source_path = str(source_dir / "extension.yaml")
-
-    defaults = runtime._read_extension_defaults(_Manifest())  # noqa: SLF001 - testing helper behavior
-    descriptions = runtime._read_extension_setting_descriptions(  # noqa: SLF001 - testing helper behavior
-        _Manifest(),
+    manifest_stub = ManifestStub("auth", str(source_dir / "extension.yaml"))
+    defaults = runtime._read_extension_defaults(manifest_stub)
+    descriptions = runtime._read_extension_setting_descriptions(
+        manifest_stub,
         defaults,
         {},
     )
@@ -770,11 +645,7 @@ def test_read_extension_defaults_flattens_nested_settings(tmp_path):
         encoding="utf-8",
     )
 
-    class _Manifest:
-        name = "auth"
-        source_path = str(source_dir / "extension.yaml")
-
-    defaults = runtime._read_extension_defaults(_Manifest())  # noqa: SLF001 - testing helper behavior
+    defaults = runtime._read_extension_defaults(ManifestStub("auth", str(source_dir / "extension.yaml")))
 
     assert defaults["providers.marketplace.flow"] == "device_code"
     assert defaults["providers.marketplace.client_id"] == "abc"
@@ -798,22 +669,17 @@ def test_read_extension_defaults_resolves_config_from_src_ancestor(tmp_path):
         encoding="utf-8",
     )
 
-    class _Manifest:
-        name = "lcap-control"
-        source_path = str(manifest_dir / "extension.yaml")
-
-    defaults = runtime._read_extension_defaults(_Manifest())  # noqa: SLF001 - testing helper behavior
-    descriptions = runtime._read_extension_setting_descriptions(  # noqa: SLF001 - testing helper behavior
-        _Manifest(),
+    manifest_stub = ManifestStub("lcap-control", str(manifest_dir / "extension.yaml"))
+    defaults = runtime._read_extension_defaults(manifest_stub)
+    descriptions = runtime._read_extension_setting_descriptions(
+        manifest_stub,
         defaults,
         {},
     )
 
     assert defaults["auth_provider"] == "marketplace"
     assert defaults["api_base_url"] == "https://registration.example"
-    assert (
-        descriptions["auth_provider"] == "Auth provider used for registration and governance calls."
-    )
+    assert descriptions["auth_provider"] == "Auth provider used for registration and governance calls."
 
 
 def test_extension_stylesheet_validation_enforces_prefix_and_shell_boundaries(tmp_path):
@@ -828,23 +694,57 @@ def test_extension_stylesheet_validation_enforces_prefix_and_shell_boundaries(tm
     #panel { color: blue; }
     """
 
-    assert runtime._validate_extension_style_sheet("odcs-contracts", valid_css) == []  # noqa: SLF001
-    violations = runtime._validate_extension_style_sheet("odcs-contracts", invalid_css)  # noqa: SLF001
+    assert runtime._validate_extension_style_sheet("odcs-contracts", valid_css) == []
+    violations = runtime._validate_extension_style_sheet("odcs-contracts", invalid_css)
     assert any("restricted shell token" in item for item in violations)
     assert any("must use 'odcs-contracts-' prefix" in item for item in violations)
+
+
+def test_extension_stylesheet_validation_ignores_declaration_values_in_multiline_rules(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
+
+    multiline_css = """
+    #odcs-contracts-panel {
+        border: round #6fc7ff;
+        color: red;
+    }
+    .odcs-contracts-table {
+        scrollbar-color: #c7b8ea;
+    }
+    """
+
+    assert runtime._validate_extension_style_sheet("odcs-contracts", multiline_css) == []
 
 
 def test_auth_stylesheets_satisfy_extension_selector_contract(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
     repo_root = Path(__file__).resolve().parents[3]
-    css_paths = (
-        repo_root / "extensions/auth/src/auth_screen/auth_mode_forms.tcss",
-        repo_root / "extensions/auth/src/auth_screen/auth.tcss",
-    )
+    css_paths = sorted((repo_root / "extensions/auth/src").rglob("*.tcss"))
+    assert css_paths, "auth extension must ship TCSS files"
 
     for css_path in css_paths:
         css_text = css_path.read_text(encoding="utf-8")
-        assert runtime._validate_extension_style_sheet("auth", css_text) == []  # noqa: SLF001
+        assert runtime._validate_extension_style_sheet("auth", css_text) == []
+
+
+def test_extension_style_scope_names_the_workspace_widget_type():
+    from brave_tui.tui_dashboard.workspace.brave_tui_workspace_widget import WorkspaceWidget
+
+    # Textual scopes rules by widget type name; an id such as "#workspace" matches nothing.
+    assert TuiRuntime._EXTENSION_STYLE_SCOPE == WorkspaceWidget.__name__
+
+
+def test_component_playground_stylesheets_satisfy_extension_selector_contract(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
+    repo_root = Path(__file__).resolve().parents[3]
+    playground_src = repo_root / "examples/extensions/component-playground/src"
+    css_paths = sorted(playground_src.rglob("*.tcss"))
+
+    assert css_paths
+    for css_path in css_paths:
+        css_text = css_path.read_text(encoding="utf-8")
+        violations = runtime._validate_extension_style_sheet("component-playground", css_text)
+        assert violations == [], css_path
 
 
 def test_create_app_loads_extension_stylesheets_from_resources(tmp_path):
@@ -937,19 +837,6 @@ def test_create_app_skips_shell_owned_extension_stylesheet_validation(tmp_path):
 
 
 def test_hot_load_extension_initializes_with_defaults_and_overrides(tmp_path, monkeypatch):
-    class _SpyExtension:
-        def __init__(self) -> None:
-            self.config = None
-
-        def on_initialize(self, config=None) -> None:  # noqa: ANN001
-            self.config = dict(config or {})
-
-        def provide_services(self, _context) -> dict[str, object]:  # noqa: ANN001
-            return {}
-
-        def run(self, _context):  # noqa: ANN001
-            return []
-
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
     manifest = ExtensionManifest(
         name="odcs-contracts",
@@ -957,7 +844,7 @@ def test_hot_load_extension_initializes_with_defaults_and_overrides(tmp_path, mo
         entry_point="odcs_contracts_ext:OdcsContractsExtension",
         source_path=tmp_path / "extensions" / "odcs" / "extension.yaml",
     )
-    spy = _SpyExtension()
+    spy = SpyExtension()
     monkeypatch.setattr(tui_runtime_module, "load_extension", lambda _manifest: spy)
     monkeypatch.setattr(
         runtime,
@@ -970,7 +857,7 @@ def test_hot_load_extension_initializes_with_defaults_and_overrides(tmp_path, mo
         lambda _name: {"auth_provider": "lcap"},
     )
 
-    runtime._hot_load_extension(manifest)  # noqa: SLF001 - lifecycle behavior under test
+    runtime._hot_load_extension(manifest)
 
     assert spy.config == {"auth_provider": "lcap", "api_base_env": "int"}
 
@@ -978,7 +865,7 @@ def test_hot_load_extension_initializes_with_defaults_and_overrides(tmp_path, mo
 def test_write_extension_overrides_persists_nested_structure(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
 
-    runtime._write_extension_overrides(  # noqa: SLF001 - testing helper behavior
+    runtime._write_extension_overrides(
         "auth",
         {
             "providers.marketplace.flow": "device_code",
@@ -987,7 +874,7 @@ def test_write_extension_overrides_persists_nested_structure(tmp_path):
         },
     )
 
-    config_path = runtime._brave_home_root() / "config.yaml"  # noqa: SLF001
+    config_path = runtime._brave_home_root() / "config.yaml"
     payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     auth_section = payload["extensions"]["auth"]
 
@@ -995,16 +882,16 @@ def test_write_extension_overrides_persists_nested_structure(tmp_path):
     assert auth_section["providers"]["marketplace"]["client_id"] == "abc"
     assert auth_section["token_url"] == "https://example/token"
 
-    flattened = runtime._read_extension_overrides("auth")  # noqa: SLF001 - testing helper behavior
+    flattened = runtime._read_extension_overrides("auth")
     assert flattened["providers.marketplace.flow"] == "device_code"
     assert flattened["providers.marketplace.client_id"] == "abc"
 
 
 def test_extensions_settings_empty_state_opens_popup(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _PopupApp()
+    app = PopupApp()
 
-    message = runtime._extensions_settings(app, [])  # noqa: SLF001 - command is no longer registered
+    message = runtime._extensions_settings(app, [])
 
     assert message == "choose extension: /extension:settings general"
     assert app.popup_title == "Extension Settings"
@@ -1020,21 +907,25 @@ def test_hot_load_context_copies_service_registry_entries(tmp_path):
     services.add("sample.service", marker)
     runtime.bind_services(services)
 
-    snapshot = runtime._context_services_for_hot_load()  # noqa: SLF001 - verify hot-load wiring
+    snapshot = runtime._context_services_for_hot_load("sample-ext")
 
     assert isinstance(snapshot, ServiceRegistry)
     assert snapshot.get("sample.service") is marker
     assert "tui.sdk" in snapshot
 
 
+def test_workspace_page_uses_owner_name_as_label(tmp_path):
+    runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
+    app = RenderWorkspaceApp()
+
+    runtime._active_app = app
+    runtime.show_workspace_markdown_page(title="Page", markdown="# x", owner="lcap-sttm")
+    runtime.show_workspace_markdown_page(title="Page", markdown="# x")
+
+    assert [call["title"] for call in app.rendered] == ["lcap-sttm", "Page"]
+
+
 def test_extensions_disable_stops_hot_loaded_extension_before_teardown(tmp_path):
-    class _StopSpy:
-        def __init__(self) -> None:
-            self.stop_calls = 0
-
-        def on_stop(self) -> None:
-            self.stop_calls += 1
-
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
     manifest = ExtensionManifest(
         name="auth",
@@ -1042,31 +933,24 @@ def test_extensions_disable_stops_hot_loaded_extension_before_teardown(tmp_path)
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
 
-    stop_spy = _StopSpy()
-    runtime._hot_loaded_extensions["auth"] = stop_spy  # noqa: SLF001 - lifecycle setup
-    runtime._capability_handlers["auth.work"] = ("auth", object())  # noqa: SLF001 - lifecycle setup
+    stop_spy = StopSpy()
+    runtime._hot_loaded_extensions["auth"] = stop_spy
+    runtime._capability_handlers["auth.work"] = ("auth", object())
 
-    message = runtime.commands.execute("/extension:disable", _ReloadApp(), ["auth"])
+    message = runtime.commands.execute("/extension:disable", ReloadApp(), ["auth"])
 
     assert message == "disabled extension auth; restarting tui"
     assert stop_spy.stop_calls == 1
-    assert runtime._hot_loaded_extensions == {}  # noqa: SLF001 - teardown contract
-    assert "auth.work" not in runtime._capability_handlers  # noqa: SLF001 - teardown contract
+    assert runtime._hot_loaded_extensions == {}
+    assert "auth.work" not in runtime._capability_handlers
 
 
 def test_reload_cleans_disabled_hot_loaded_extensions(tmp_path, monkeypatch):
-    class _StopSpy:
-        def __init__(self) -> None:
-            self.stop_calls = 0
-
-        def on_stop(self) -> None:
-            self.stop_calls += 1
-
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
     manifest = ExtensionManifest(
         name="auth",
@@ -1074,24 +958,24 @@ def test_reload_cleans_disabled_hot_loaded_extensions(tmp_path, monkeypatch):
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
-    runtime._set_extension_disabled("auth", True)  # noqa: SLF001 - lifecycle setup
+    runtime._set_extension_disabled("auth", True)
 
-    stop_spy = _StopSpy()
-    runtime._hot_loaded_extensions["auth"] = stop_spy  # noqa: SLF001 - lifecycle setup
+    stop_spy = StopSpy()
+    runtime._hot_loaded_extensions["auth"] = stop_spy
 
     monkeypatch.setattr(runtime, "_recorded_extension_sources", lambda: ["local:/tmp/unused"])
     monkeypatch.setattr(runtime, "_discover_manifests_from_source", lambda _source, _registry: [])
 
-    summary = runtime._reload_extensions_now()  # noqa: SLF001 - lifecycle behavior under test
+    summary = runtime._reload_extensions_now()
 
     assert summary == "reload complete: no new extensions found"
     assert stop_spy.stop_calls == 1
     assert registry.has("auth") is False
-    assert "auth" not in runtime._hot_loaded_extensions  # noqa: SLF001 - teardown contract
+    assert "auth" not in runtime._hot_loaded_extensions
 
 
 def test_reload_reloads_existing_source_extension(tmp_path, monkeypatch):
@@ -1121,7 +1005,7 @@ def test_reload_reloads_existing_source_extension(tmp_path, monkeypatch):
         lambda loaded_manifest: hot_load_calls.append(loaded_manifest.name),
     )
 
-    summary = runtime._reload_extensions_now()  # noqa: SLF001 - lifecycle behavior under test
+    summary = runtime._reload_extensions_now()
 
     assert summary == "reload complete: reloaded 1 extension(s)"
     assert hot_load_calls == ["odcs-contracts"]
@@ -1136,12 +1020,12 @@ def test_extensions_disable_marks_extension_and_restarts(tmp_path):
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
     message = runtime.commands.execute("/extension:disable", app, ["auth"])
 
@@ -1149,21 +1033,21 @@ def test_extensions_disable_marks_extension_and_restarts(tmp_path):
     assert app.exit_called is True
     assert registry.has("auth") is False
     assert registry.remove_calls == ["auth"]
-    disabled_file = runtime._extensions_disabled_file()  # noqa: SLF001 - verify disabled persistence
+    disabled_file = runtime._extensions_disabled_file()
     assert "auth" in disabled_file.read_text(encoding="utf-8")
 
 
 def test_extensions_enable_removes_disabled_flag_and_restarts(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
-    disabled_file = runtime._extensions_disabled_file()  # noqa: SLF001 - test setup
+    disabled_file = runtime._extensions_disabled_file()
     disabled_file.parent.mkdir(parents=True, exist_ok=True)
     disabled_file.write_text("auth\n", encoding="utf-8")
 
     source = f"local:{tmp_path / 'auth-ext'}"
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"{source}\n", encoding="utf-8")
 
@@ -1176,7 +1060,7 @@ def test_extensions_enable_removes_disabled_flag_and_restarts(tmp_path, monkeypa
     monkeypatch.setattr(
         BootstrapCompositionRoot,
         "build_extension_registry",
-        lambda _sources: _Registry({"auth": manifest}),
+        lambda _sources: Registry({"auth": manifest}),
     )
 
     message = runtime.commands.execute("/extension:enable", app, ["auth"])
@@ -1190,7 +1074,7 @@ def test_extensions_enable_reports_already_enabled(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
 
     source = f"local:{tmp_path / 'auth-ext'}"
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"{source}\n", encoding="utf-8")
 
@@ -1203,7 +1087,7 @@ def test_extensions_enable_reports_already_enabled(tmp_path, monkeypatch):
     monkeypatch.setattr(
         BootstrapCompositionRoot,
         "build_extension_registry",
-        lambda _sources: _Registry({"auth": manifest}),
+        lambda _sources: Registry({"auth": manifest}),
     )
 
     message = runtime.commands.execute("/extension:enable", object(), ["auth"])
@@ -1221,11 +1105,11 @@ def test_extensions_remove_requires_mode_choice(tmp_path):
 
 def test_extensions_remove_keep_settings_removes_source_and_restarts(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
     source = f"local:{tmp_path / 'auth-ext'}"
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"{source}\n", encoding="utf-8")
 
@@ -1235,7 +1119,7 @@ def test_extensions_remove_keep_settings_removes_source_and_restarts(tmp_path, m
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
@@ -1243,10 +1127,10 @@ def test_extensions_remove_keep_settings_removes_source_and_restarts(tmp_path, m
     monkeypatch.setattr(
         BootstrapCompositionRoot,
         "build_extension_registry",
-        lambda _sources: _Registry({"auth": manifest}),
+        lambda _sources: Registry({"auth": manifest}),
     )
 
-    runtime._write_extension_overrides("auth", {"client_id": "abc"})  # noqa: SLF001 - setup
+    runtime._write_extension_overrides("auth", {"client_id": "abc"})
     message = runtime.commands.execute(
         "/extension:remove",
         app,
@@ -1258,16 +1142,16 @@ def test_extensions_remove_keep_settings_removes_source_and_restarts(tmp_path, m
     assert registry.has("auth") is False
     assert registry.remove_calls == ["auth"]
     assert store.exists() is False
-    assert runtime._read_extension_overrides("auth") == {"client_id": "abc"}  # noqa: SLF001
+    assert runtime._read_extension_overrides("auth") == {"client_id": "abc"}
 
 
 def test_extensions_remove_purge_clears_overrides(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
     source = f"local:{tmp_path / 'auth-ext'}"
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"{source}\n", encoding="utf-8")
 
@@ -1277,7 +1161,7 @@ def test_extensions_remove_purge_clears_overrides(tmp_path, monkeypatch):
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
@@ -1285,10 +1169,10 @@ def test_extensions_remove_purge_clears_overrides(tmp_path, monkeypatch):
     monkeypatch.setattr(
         BootstrapCompositionRoot,
         "build_extension_registry",
-        lambda _sources: _Registry({"auth": manifest}),
+        lambda _sources: Registry({"auth": manifest}),
     )
 
-    runtime._write_extension_overrides("auth", {"client_id": "abc"})  # noqa: SLF001 - setup
+    runtime._write_extension_overrides("auth", {"client_id": "abc"})
     message = runtime.commands.execute(
         "/extension:remove",
         app,
@@ -1299,7 +1183,7 @@ def test_extensions_remove_purge_clears_overrides(tmp_path, monkeypatch):
     assert app.exit_called is True
     assert registry.has("auth") is False
     assert registry.remove_calls == ["auth"]
-    assert runtime._read_extension_overrides("auth") == {}  # noqa: SLF001
+    assert runtime._read_extension_overrides("auth") == {}
 
 
 def test_reload_requires_confirm_warning(tmp_path):
@@ -1312,8 +1196,8 @@ def test_reload_requires_confirm_warning(tmp_path):
 
 def test_reload_confirm_restarts_tui_immediately(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
     monkeypatch.setattr(runtime.runtime_workers, "running_count", lambda: 0)
     monkeypatch.setattr(
@@ -1330,8 +1214,8 @@ def test_reload_confirm_restarts_tui_immediately(tmp_path, monkeypatch):
 
 def test_reload_queues_while_workers_are_running(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
     monkeypatch.setattr(runtime.runtime_workers, "running_count", lambda: 1)
 
@@ -1367,18 +1251,16 @@ def test_settings_change_reloads_immediately_when_idle(tmp_path, monkeypatch):
         lambda: "reload complete: no new extensions found",
     )
 
-    message = runtime._after_settings_change("auth", "flow", "saved")  # noqa: SLF001
+    message = runtime._after_settings_change("auth", "flow", "saved")
 
-    assert message == (
-        "saved setting auth.flow; reload complete: no new extensions found; restarting tui"
-    )
-    assert runtime._restart_requested is True  # noqa: SLF001
+    assert message == ("saved setting auth.flow; reload complete: no new extensions found; restarting tui")
+    assert runtime._restart_requested is True
 
 
 def test_settings_change_posts_reload_notification_after_workers_complete(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
     monkeypatch.setattr(runtime.runtime_workers, "running_count", lambda: 1)
 
     async def _wait_for_idle() -> None:
@@ -1396,7 +1278,7 @@ def test_settings_change_posts_reload_notification_after_workers_complete(tmp_pa
     )
 
     async def _scenario() -> None:
-        message = runtime._after_settings_change("auth", "flow", "saved")  # noqa: SLF001
+        message = runtime._after_settings_change("auth", "flow", "saved")
         assert "reload reminder will be posted" in message
         await asyncio.sleep(0)
         await asyncio.sleep(0)
@@ -1423,24 +1305,24 @@ def test_settings_change_stages_reload_until_finalize_when_deferred(tmp_path, mo
         lambda: "reload complete: no new extensions found",
     )
 
-    staged = runtime._after_settings_change(  # noqa: SLF001
+    staged = runtime._after_settings_change(
         "auth",
         "flow",
         "saved",
         defer_reload=True,
     )
     assert "reload check pending until settings popup closes" in staged
-    assert runtime._restart_requested is False  # noqa: SLF001
+    assert runtime._restart_requested is False
 
     final = runtime.finalize_settings_changes()
     assert final == "settings changed; reload complete: no new extensions found; restarting tui"
-    assert runtime._restart_requested is True  # noqa: SLF001
+    assert runtime._restart_requested is True
 
 
 def test_finalize_settings_changes_queues_notification_when_workers_running(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001
+    app = ReloadApp()
+    runtime._active_app = app
     monkeypatch.setattr(runtime.runtime_workers, "running_count", lambda: 1)
 
     async def _wait_for_idle() -> None:
@@ -1456,7 +1338,7 @@ def test_finalize_settings_changes_queues_notification_when_workers_running(tmp_
         ),
     )
 
-    runtime._after_settings_change("auth", "flow", "saved", defer_reload=True)  # noqa: SLF001
+    runtime._after_settings_change("auth", "flow", "saved", defer_reload=True)
 
     async def _scenario() -> None:
         message = runtime.finalize_settings_changes()
@@ -1491,7 +1373,7 @@ def test_extensions_install_copies_local_source_to_managed_home_and_reloads(tmp_
 
     message = runtime.commands.execute("/extension:install", object(), [source])
 
-    managed_dir = runtime._managed_extensions_root() / "local" / "dummy-extension"  # noqa: SLF001
+    managed_dir = runtime._managed_extensions_root() / "local" / "dummy-extension"
     expected_source = f"local:{managed_dir}"
 
     assert message == (
@@ -1499,7 +1381,7 @@ def test_extensions_install_copies_local_source_to_managed_home_and_reloads(tmp_
     )
     assert (managed_dir / "extension.yaml").is_file()
 
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test reads recorded source
+    store = runtime._extensions_sources_file()
     assert expected_source in store.read_text(encoding="utf-8")
 
 
@@ -1521,7 +1403,7 @@ def test_extensions_install_extracts_zip_source_to_managed_home(tmp_path, monkey
 
     message = runtime.commands.execute("/extension:install", object(), [f"local:{archive}"])
 
-    managed_dir = runtime._managed_extensions_root() / "local" / "zipdemo"  # noqa: SLF001
+    managed_dir = runtime._managed_extensions_root() / "local" / "zipdemo"
     expected_source = f"local:{managed_dir}"
 
     assert message.startswith(f"installed extension source: {expected_source};")
@@ -1546,7 +1428,7 @@ def test_extensions_install_extracts_local_wheel_to_managed_home(tmp_path, monke
 
     message = runtime.commands.execute("/extension:install", object(), [f"local:{wheel}"])
 
-    managed_dir = runtime._managed_extensions_root() / "local" / "wheeldemo-1.0.0-py3-none-any"  # noqa: SLF001
+    managed_dir = runtime._managed_extensions_root() / "local" / "wheeldemo-1.0.0-py3-none-any"
     expected_source = f"local:{managed_dir}"
 
     assert message.startswith(f"installed extension source: {expected_source};")
@@ -1590,27 +1472,23 @@ def test_updates_install_extension_delegates_to_extension_install(tmp_path, monk
 def test_runtime_bind_services_publishes_update_notifications(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
 
-    class _Notifier:
-        def check(self, current_cli_version, extension_versions):  # noqa: ANN001
-            assert extension_versions == {}
-            return [
-                type(
-                    "Action",
-                    (),
-                    {
-                        "text": "CLI update available",
-                        "action_command": "/updates:install cli --tag v1.2.0",
-                    },
-                )()
-            ]
-
-    runtime._update_notifier = _Notifier()  # noqa: SLF001
+    action = type(
+        "Action",
+        (),
+        {
+            "text": "CLI update available",
+            "action_command": "/updates:install cli --tag v1.2.0",
+        },
+    )()
+    notifier = UpdateNotifierStub(actions=[action])
+    runtime._update_notifier = notifier
 
     services = ServiceRegistry()
     services.add("engine.registry", ExtensionRegistry())
 
     runtime.bind_services(services)
 
+    assert notifier.extension_versions == {}
     items = runtime.notifications.list_items()
     assert len(items) == 1
     assert items[0]["source"] == "updates"
@@ -1619,7 +1497,7 @@ def test_runtime_bind_services_publishes_update_notifications(tmp_path):
 
 def test_runtime_bind_services_respects_general_update_repository_and_disable_flag(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    runtime._write_general_overrides(  # noqa: SLF001 - test setup
+    runtime._write_general_overrides(
         {
             "general.update.repository": "acme/custom-brave",
             "general.update.check.enabled": False,
@@ -1627,20 +1505,8 @@ def test_runtime_bind_services_respects_general_update_repository_and_disable_fl
         }
     )
 
-    class _Notifier:
-        def __init__(self) -> None:
-            self.repository = ""
-            self.check_called = False
-
-        def set_repository(self, repository: str) -> None:
-            self.repository = repository
-
-        def check(self, current_cli_version, extension_versions):  # noqa: ANN001
-            self.check_called = True
-            return []
-
-    notifier = _Notifier()
-    runtime._update_notifier = notifier  # noqa: SLF001
+    notifier = UpdateNotifierStub()
+    runtime._update_notifier = notifier
 
     services = ServiceRegistry()
     services.add("engine.registry", ExtensionRegistry())
@@ -1652,7 +1518,7 @@ def test_runtime_bind_services_respects_general_update_repository_and_disable_fl
 
 def test_runtime_bind_services_applies_general_update_repository(tmp_path):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    runtime._write_general_overrides(  # noqa: SLF001 - test setup
+    runtime._write_general_overrides(
         {
             "general.update.repository": "acme/custom-brave",
             "general.update.check.enabled": True,
@@ -1660,20 +1526,8 @@ def test_runtime_bind_services_applies_general_update_repository(tmp_path):
         }
     )
 
-    class _Notifier:
-        def __init__(self) -> None:
-            self.repository = ""
-            self.check_called = False
-
-        def set_repository(self, repository: str) -> None:
-            self.repository = repository
-
-        def check(self, current_cli_version, extension_versions):  # noqa: ANN001
-            self.check_called = True
-            return []
-
-    notifier = _Notifier()
-    runtime._update_notifier = notifier  # noqa: SLF001
+    notifier = UpdateNotifierStub()
+    runtime._update_notifier = notifier
 
     services = ServiceRegistry()
     services.add("engine.registry", ExtensionRegistry())
@@ -1693,8 +1547,8 @@ def test_set_general_config_updates_master_login_timeout_settings(tmp_path):
         }
     )
 
-    assert runtime._master_login_timeout_seconds == 1200.0  # noqa: SLF001 - behavior contract
-    assert runtime._master_login_warn_before_seconds == 300.0  # noqa: SLF001 - behavior contract
+    assert runtime._master_login_timeout_seconds == 1200.0
+    assert runtime._master_login_warn_before_seconds == 300.0
 
 
 def test_extensions_install_git_source_selects_nested_extension(tmp_path, monkeypatch):
@@ -1749,14 +1603,14 @@ def test_extensions_install_rejects_zip_with_parent_traversal(tmp_path):
 
 def test_extensions_remove_keep_settings_deletes_managed_install_directory(tmp_path, monkeypatch):
     runtime = TuiRuntime({"home_root": str(tmp_path / "tui")})
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime state wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
 
-    managed_dir = runtime._managed_extensions_root() / "local" / "auth"  # noqa: SLF001
+    managed_dir = runtime._managed_extensions_root() / "local" / "auth"
     _write_test_extension(managed_dir, name="auth")
 
     source = f"local:{managed_dir}"
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"{source}\n", encoding="utf-8")
 
@@ -1766,7 +1620,7 @@ def test_extensions_remove_keep_settings_deletes_managed_install_directory(tmp_p
         version="1.0",
         entry_point="auth_ext:AuthExtension",
     )
-    registry = _Registry({"auth": manifest})
+    registry = Registry({"auth": manifest})
     services = ServiceRegistry()
     services.add("engine.registry", registry)
     runtime.bind_services(services)
@@ -1774,7 +1628,7 @@ def test_extensions_remove_keep_settings_deletes_managed_install_directory(tmp_p
     monkeypatch.setattr(
         BootstrapCompositionRoot,
         "build_extension_registry",
-        lambda _sources: _Registry({"auth": manifest}),
+        lambda _sources: Registry({"auth": manifest}),
     )
 
     message = runtime.commands.execute(
@@ -1836,7 +1690,7 @@ def test_startup_reload_registers_test_command_on_first_bind(tmp_path):
         encoding="utf-8",
     )
 
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"local:{source_dir}\n", encoding="utf-8")
 
@@ -1871,6 +1725,7 @@ def test_startup_reload_registers_test_command_on_first_bind(tmp_path):
     services.add("auth", object())
 
     runtime.bind_services(services)
+    runtime._maybe_load_recorded_sources_on_startup()
 
     assert runtime.commands.exists("/startup:probe") is True
 
@@ -1924,7 +1779,7 @@ def test_extension_remove_unloads_registered_commands(tmp_path):
         encoding="utf-8",
     )
 
-    store = runtime._extensions_sources_file()  # noqa: SLF001 - test setup
+    store = runtime._extensions_sources_file()
     store.parent.mkdir(parents=True, exist_ok=True)
     store.write_text(f"local:{source_dir}\n", encoding="utf-8")
 
@@ -1959,10 +1814,11 @@ def test_extension_remove_unloads_registered_commands(tmp_path):
     services.add("auth", object())
 
     runtime.bind_services(services)
+    runtime._maybe_load_recorded_sources_on_startup()
     assert runtime.commands.exists("/startup:probe") is True
 
-    app = _ReloadApp()
-    runtime._active_app = app  # noqa: SLF001 - runtime wiring for unit test
+    app = ReloadApp()
+    runtime._active_app = app
     message = runtime.commands.execute(
         "/extension:remove",
         app,
@@ -1982,7 +1838,7 @@ def test_extension_binds_context_services_to_runtime(tmp_path):
         SessionSecretStore(path=tmp_path / "secrets.enc", allow_managed_key=True),
     )
 
-    ext.provide_services(_Context(services))
+    ext.provide_services(Context(services))
 
-    message = ext._runtime_service.runtime().unlock_master_key("anything")  # noqa: SLF001
+    message = ext._runtime_service.runtime().unlock_master_key("anything")
     assert message == "master key accepted"

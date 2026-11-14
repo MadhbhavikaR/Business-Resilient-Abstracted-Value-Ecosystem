@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 
 from textual.app import ComposeResult
+from textual.events import Key
 from textual.message import Message
 from textual.widgets import DataTable, Static
 
 from brave_tui_sdk.app.table_attribute_parser import TableColumn
 from brave_tui_sdk.app.table_cell_value_parser import TableRow
 from brave_tui_sdk.parser.ui_node import UINode
-
 
 
 class TableWidget(Static):
@@ -21,6 +21,13 @@ class TableWidget(Static):
         """Emitted when a row is selected."""
 
         def __init__(self, table_id: str | None, row_id: str) -> None:
+            """Store the table and row identifiers of the selected row.
+
+            Args:
+                table_id: The ``id`` of the table widget, or ``None``.
+                row_id: The stable identifier of the selected row.
+
+            """
             super().__init__()
             self.table_id = table_id
             self.row_id = row_id
@@ -29,12 +36,26 @@ class TableWidget(Static):
         """Emitted when user requests sorting."""
 
         def __init__(self, table_id: str | None, column_key: str, reverse: bool) -> None:
+            """Store the sort request for one column.
+
+            Args:
+                table_id: The ``id`` of the table widget, or ``None``.
+                column_key: The key of the column to sort.
+                reverse: ``True`` for descending order, ``False`` for ascending.
+
+            """
             super().__init__()
             self.table_id = table_id
             self.column_key = column_key
             self.reverse = reverse
 
     def __init__(self, node: UINode) -> None:
+        """Parse the table markup and create the underlying DataTable.
+
+        Args:
+            node: The parsed ``table`` markup node that defines the columns and rows.
+
+        """
         super().__init__()
         self._node = node
         self._columns, self._rows = self._parse_table_contract(node)
@@ -42,26 +63,40 @@ class TableWidget(Static):
         self._sort_reverse: dict[str, bool] = {}
 
     def compose(self) -> ComposeResult:
+        """Yield the underlying DataTable."""
         yield self._table
 
     def on_mount(self) -> None:
+        """Add the columns and rows to the DataTable after the widget mounts."""
         self._table.cursor_type = "row"
         self._table.zebra_stripes = True
         keys = [column.key for column in self._columns]
         for column in self._columns:
             self._table.add_column(column.label, key=column.key)
         for row in self._rows:
-            values = [
-                self._format_value(row.values.get(key, ""), self._column_for(key).fmt)
-                for key in keys
-            ]
+            values = [self._format_value(row.values.get(key, ""), self._column_for(key).fmt) for key in keys]
             self._table.add_row(*values, key=row.row_id)
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        """Post a ``RowSelected`` message for the row the user selected.
+
+        Args:
+            event: The DataTable row-selected event.
+
+        """
         row_key = str(getattr(event.row_key, "value", event.row_key))
         self.post_message(self.RowSelected(self.id, row_key))
 
-    def on_key(self, event) -> None:  # noqa: ANN001 - Textual event protocol
+    def on_key(self, event: Key) -> None:
+        """Sort the cursor column when the user presses ``s``.
+
+        Each press toggles the sort direction of a sortable column and posts a
+        ``Sorted`` message. Other keys and non-sortable columns are ignored.
+
+        Args:
+            event: The Textual key event.
+
+        """
         if event.key.lower() != "s":
             return
         coordinate = self._table.cursor_coordinate
@@ -100,7 +135,7 @@ class TableWidget(Static):
         elif fmt == "json":
             try:
                 value = json.dumps(json.loads(raw), sort_keys=True)
-            except Exception:  # noqa: BLE001
+            except (TypeError, ValueError):
                 value = raw
         return value
 
@@ -143,9 +178,7 @@ class TableWidget(Static):
             row_id = child.attrs.get("id", "").strip()
             if not row_id:
                 raise ValueError("<row> requires id attribute for stable identity.")
-            cells = [
-                cell for cell in child.children if isinstance(cell, UINode) and cell.tag == "cell"
-            ]
+            cells = [cell for cell in child.children if isinstance(cell, UINode) and cell.tag == "cell"]
             values: dict[str, str] = {}
             for index, cell in enumerate(cells):
                 key = cell.attrs.get("column", "").strip()
@@ -174,11 +207,7 @@ class TableWidget(Static):
     def _derive_html_columns(self, node: UINode, rows: list[UINode]) -> list[TableColumn]:
         columns: list[TableColumn] = []
         group = next(
-            (
-                child
-                for child in node.children
-                if isinstance(child, UINode) and child.tag == "colgroup"
-            ),
+            (child for child in node.children if isinstance(child, UINode) and child.tag == "colgroup"),
             None,
         )
         if group is not None:
@@ -234,9 +263,7 @@ class TableWidget(Static):
                 if column_index >= len(columns):
                     break
                 key = columns[column_index].key
-                values[key] = "".join(
-                    part for part in cell.children if isinstance(part, str)
-                ).strip()
+                values[key] = "".join(part for part in cell.children if isinstance(part, str)).strip()
                 column_index += 1
             if values and has_data_cell:
                 parsed.append(TableRow(row_id=row_id, values=values))

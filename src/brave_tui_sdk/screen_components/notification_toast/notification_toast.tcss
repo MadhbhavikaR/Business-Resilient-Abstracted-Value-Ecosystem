@@ -1,0 +1,4 @@
+#notification_toast-region {
+  width: 100%;
+  height: auto;
+}

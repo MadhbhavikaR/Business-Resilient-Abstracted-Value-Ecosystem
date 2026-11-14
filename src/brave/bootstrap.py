@@ -78,6 +78,7 @@ class BootstrapCompositionRoot:
         prefix: str = "BRAVE",
         extensions: ExtensionRegistry | None = None,
         home_path: str | Path | None | object = _HOME_DEFAULT,
+        overrides: Mapping[str, Any] | None = None,
     ) -> Config:
         """Resolve the platform configuration.
 
@@ -86,7 +87,8 @@ class BootstrapCompositionRoot:
         keys namespaced under ``extensions.<name>.`` — then config files in
         the given order (layer name is the file stem), then the user-home layer —
         ``config.yaml`` inside ``$BRAVE_HOME`` or ``~/.brave``, overridable via an explicit
-        ``home_path`` and skippable with ``home_path=None`` — finally the environment layer.
+        ``home_path`` and skippable with ``home_path=None`` — then the environment layer,
+        and finally ``overrides`` (used by command-line flags).
         ``environ`` defaults to os.environ (also used for resolving BRAVE_HOME).
         """
         layers: list[tuple[str, dict[str, Any]]] = []
@@ -101,14 +103,14 @@ class BootstrapCompositionRoot:
                     layers.append((f"ext:{manifest.name}", namespaced))
         layers.extend(load_config_file(path) for path in file_paths)
         if home_path is not None:
-            home_root: Path = (
-                brave_home(environ) if home_path is _HOME_DEFAULT else Path(home_path)
-            )
+            home_root: Path = brave_home(environ) if home_path is _HOME_DEFAULT else Path(home_path)
             home_file: Path = home_root / "config.yaml"
             if home_file.is_file():
                 _, flat = load_config_file(home_file)
                 layers.append(("home", flat))
         layers.append(("env", env_layer(prefix, environ)))
+        if overrides:
+            layers.append(("cli", dict(overrides)))
         merged_config: Config = resolve_config(layers)
         _log.debug(
             "config merged from %d layers -> %d keys",

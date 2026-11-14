@@ -12,6 +12,7 @@ from brave.core.extensions.manifest import ExtensionManifest
 from brave.core.extensions.registry import ExtensionRegistry
 from brave.engine import RESULTS_CHANNEL, Engine
 from brave.engine.logging_setup import _HANDLER_MARKER
+from brave_core_sdk.blocking_gate import BLOCKING_GATE_SERVICE
 
 
 def _write_plugin(directory: Path, name: str, body: str, dependencies=()) -> ExtensionManifest:
@@ -91,9 +92,7 @@ def test_stop_twice_is_safe(tmp_path):
     assert engine.lifecycle.state_of("echo") == "stopped"
 
 
-def _write_custom_plugin(
-    directory: Path, name: str, module_body: str, yaml_text: str
-) -> ExtensionManifest:
+def _write_custom_plugin(directory: Path, name: str, module_body: str, yaml_text: str) -> ExtensionManifest:
     directory.mkdir(parents=True, exist_ok=True)
     source_dir = directory / "src"
     source_dir.mkdir(parents=True, exist_ok=True)
@@ -122,9 +121,7 @@ def _provider_module(name: str) -> str:
 def test_start_orders_extensions_by_dependencies(tmp_path):
     body = '        return [Output(type_name="t.i", payload={}, producer=self.name)]\n'
     registry = ExtensionRegistry()
-    registry.register(
-        _write_plugin(tmp_path / "zeta", "zeta", body, dependencies=("alpha2==0.1.0",))
-    )
+    registry.register(_write_plugin(tmp_path / "zeta", "zeta", body, dependencies=("alpha2==0.1.0",)))
     registry.register(_write_plugin(tmp_path / "alpha2", "alpha2", body))
     engine = Engine(Config(values={}, sources={}))
     engine.start(registry)
@@ -149,12 +146,8 @@ def test_start_missing_dependency_raises_before_load(tmp_path):
 def test_start_cycle_raises_value_error(tmp_path):
     body = "        return []\n"
     registry = ExtensionRegistry()
-    registry.register(
-        _write_plugin(tmp_path / "cyc_a", "cyc_a", body, dependencies=("cyc_b==0.1.0",))
-    )
-    registry.register(
-        _write_plugin(tmp_path / "cyc_b", "cyc_b", body, dependencies=("cyc_a==0.1.0",))
-    )
+    registry.register(_write_plugin(tmp_path / "cyc_a", "cyc_a", body, dependencies=("cyc_b==0.1.0",)))
+    registry.register(_write_plugin(tmp_path / "cyc_b", "cyc_b", body, dependencies=("cyc_a==0.1.0",)))
     engine = Engine(Config(values={}, sources={}))
     with pytest.raises(ValueError, match="circular dependency"):
         engine.start(registry)
@@ -178,8 +171,7 @@ def test_start_rejects_non_tui_extension_with_non_cli_contract_type(tmp_path):
             tmp_path / "bad_contract_type",
             "bad_contract_type",
             bad_module,
-            "name: bad-contract-type\n"
-            "entry_point: bad_contract_type_mod:BadContractTypeExtension\n",
+            "name: bad-contract-type\nentry_point: bad_contract_type_mod:BadContractTypeExtension\n",
         )
     )
     engine = Engine(Config(values={}, sources={}))
@@ -214,8 +206,7 @@ def test_start_rejects_non_tui_extension_with_mismatched_cli_contract_name(tmp_p
             tmp_path / "bad_contract_name",
             "bad_contract_name",
             bad_module,
-            "name: bad-contract-name\n"
-            "entry_point: bad_contract_name_mod:BadContractNameExtension\n",
+            "name: bad-contract-name\nentry_point: bad_contract_name_mod:BadContractNameExtension\n",
         )
     )
     engine = Engine(Config(values={}, sources={}))
@@ -361,8 +352,8 @@ def test_duplicate_service_name_raises_value_error(tmp_path):
     engine = Engine(Config(values={}, sources={}))
     with pytest.raises(ValueError, match="duplicate service name 'dup.svc'"):
         engine.start(registry)
-    assert engine.services.names == ()
-    assert engine._extensions == {}  # noqa: SLF001 - validate rollback state
+    assert engine.services.names == (BLOCKING_GATE_SERVICE,)
+    assert engine._extensions == {}
     assert engine.lifecycle.state_of("p1") == "stopped"
     assert engine.lifecycle.state_of("p2") == "stopped"
 
@@ -422,10 +413,7 @@ def test_start_failure_logs_error_before_reraising(tmp_path, caplog):
     engine = Engine(Config(values={}, sources={}))
     with pytest.raises(ExtensionNotFoundError):
         engine.start(registry)
-    assert any(
-        r.levelno == logging.ERROR and "engine start failed" in r.getMessage()
-        for r in caplog.records
-    )
+    assert any(r.levelno == logging.ERROR and "engine start failed" in r.getMessage() for r in caplog.records)
 
 
 def test_engine_context_logger_is_scoped_per_extension(tmp_path):
@@ -443,6 +431,4 @@ def test_run_failure_logs_error_before_reraising(tmp_path, caplog):
     engine = _engine_with(tmp_path, "runfail", "        raise RuntimeError('run boom')\n")
     with pytest.raises(RuntimeError, match="run boom"):
         engine.run()
-    assert any(
-        r.levelno == logging.ERROR and "engine run failed" in r.getMessage() for r in caplog.records
-    )
+    assert any(r.levelno == logging.ERROR and "engine run failed" in r.getMessage() for r in caplog.records)

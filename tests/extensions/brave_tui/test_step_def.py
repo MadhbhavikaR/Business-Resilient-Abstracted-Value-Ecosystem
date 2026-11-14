@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_workflows.step_def import StepDef
+from brave_tui_sdk.step_def import StepDef
 
 
 class TestStepDef:

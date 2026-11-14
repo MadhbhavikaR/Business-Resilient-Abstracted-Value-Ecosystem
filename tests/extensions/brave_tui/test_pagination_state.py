@@ -1,6 +1,6 @@
 """Tests for pagination state model module."""
 
-from tui_models.pagination_state import PaginationState
+from brave_tui.tui_models.brave_tui_pagination_state import PaginationState
 
 
 class TestPaginationState:
@@ -34,6 +34,4 @@ class TestPaginationState:
         state = PaginationState(total_items=21, page_size=10, page_index=2)
 
         assert state.label() == "page 3/3 prev:enabled next:disabled"
-        assert state.label(include_total=True) == (
-            "page 3/3 prev:enabled next:disabled, total:21"
-        )
+        assert state.label(include_total=True) == ("page 3/3 prev:enabled next:disabled, total:21")

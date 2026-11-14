@@ -1,10 +1,19 @@
 [project]
 name = "brave-core-sdk"
-version = "0.1.0"
+version = "0.1.2"
 description = "Public core SDK contracts for BRAVE extensions"
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = []
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.4.0",
+    "packaging>=26.3",
+    "pydantic>=2.10",
+    "pyyaml==6.0",
+    "serverlessworkflow.sdk>=1.0.0",
+]
+
+[project.scripts]
+brave-core-sdk = "brave_core_sdk.extension_cli.extension_command_router:main"
 
 [build-system]
 requires = ["setuptools>=69", "wheel"]
@@ -12,6 +21,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 include-package-data = false
+
+[tool.setuptools.package-data]
+brave_core_sdk = ["schemas/*.json"]
 
 [tool.setuptools.package-dir]
 "" = "src"

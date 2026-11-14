@@ -1,0 +1,7 @@
+#footer {
+  border: round #6fc7ff;
+  padding: 0 1;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}

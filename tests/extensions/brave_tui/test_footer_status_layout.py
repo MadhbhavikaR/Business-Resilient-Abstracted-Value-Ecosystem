@@ -1,8 +1,8 @@
 """Tests for footer status layout module."""
 
-from tui_models.footer_icon_contribution import FooterIconContribution
-from tui_shell.footer_status_layout import FooterStatusLayout
-from tui_models.status_contribution import StatusContribution
+from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconContribution
+from brave_tui.tui_dashboard.footer.brave_tui_footer_status_layout_service import FooterStatusLayout
+from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
 
 
 class TestFooterStatusLayout:
@@ -45,17 +45,17 @@ class TestFooterStatusLayout:
             ),
         ]
 
-        assert layout._active_icon_tooltip(icons) == "active tooltip"  # noqa: SLF001
+        assert layout._active_icon_tooltip(icons) == "active tooltip"
 
     def test_join_tokens_trims_and_skips_empty_values(self) -> None:
         layout = FooterStatusLayout()
 
-        joined = layout._join_tokens(["  alpha ", "", "  ", "beta"])  # noqa: SLF001
+        joined = layout._join_tokens(["  alpha ", "", "  ", "beta"])
 
         assert joined == "alpha | beta"
 
     def test_fit_tokens_uses_budget_and_truncates_when_needed(self) -> None:
         layout = FooterStatusLayout()
 
-        assert layout._fit_tokens(["short", "value"], budget=20) == "short | value"  # noqa: SLF001
-        assert layout._fit_tokens(["very-long-token"], budget=6).endswith("...")  # noqa: SLF001
+        assert layout._fit_tokens(["short", "value"], budget=20) == "short | value"
+        assert layout._fit_tokens(["very-long-token"], budget=6).endswith("...")

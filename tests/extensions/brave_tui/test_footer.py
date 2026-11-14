@@ -1,8 +1,8 @@
 """Tests for footer widget module."""
 
-from tui_models.footer_icon_contribution import FooterIconContribution
-from tui_models.status_contribution import StatusContribution
-from tui_shell.footer import FooterWidget
+from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconContribution
+from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
+from brave_tui.tui_dashboard.footer.brave_tui_footer_widget import FooterWidget
 
 
 class TestFooterWidget:
@@ -20,7 +20,12 @@ class TestFooterWidget:
 
         footer.set_key_hints("   ")
 
-        assert footer.key_hints == "Type / for commands. Enter: run."
+        expected = (
+            "/help for help | /extensions:list view installed extensions"
+            "| /notifications view notifications | /logs view logs"
+            "| ctrl+p: palette | /session:cancel close the page"
+        )
+        assert footer.key_hints == expected
 
     def test_rendered_text_updates_with_runtime_and_contributions(self) -> None:
         footer = FooterWidget()

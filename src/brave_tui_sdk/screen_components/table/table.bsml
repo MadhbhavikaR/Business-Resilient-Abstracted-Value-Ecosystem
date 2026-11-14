@@ -1,0 +1,15 @@
+<table id="table-region" name="table-component">
+  <caption>Component table</caption>
+  <thead>
+    <tr>
+      <th key="name">Name</th>
+      <th key="value">Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td column="name">Sample</td>
+      <td column="value">Row</td>
+    </tr>
+  </tbody>
+</table>

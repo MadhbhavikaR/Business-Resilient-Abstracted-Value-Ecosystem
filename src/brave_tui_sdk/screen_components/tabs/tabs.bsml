@@ -1,0 +1,8 @@
+<tabs id="tabs-region" name="tabs-component">
+  <tab id="tab-overview" label="Overview">
+    <p>Overview content</p>
+  </tab>
+  <tab id="tab-details" label="Details">
+    <p>Details content</p>
+  </tab>
+</tabs>

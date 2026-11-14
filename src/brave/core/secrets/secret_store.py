@@ -69,6 +69,28 @@ class SecretStore:
     def _derive_key(master: bytes, salt: bytes) -> bytes:
         return hashlib.pbkdf2_hmac("sha256", master, salt, PBKDF2_ITERATIONS)
 
+    def seal(self, plaintext: bytes, aad: bytes) -> bytes:
+        """Encrypt ``plaintext`` with the master key. Output: salt, nonce, ciphertext."""
+        salt = os.urandom(SALT_LENGTH)
+        nonce = os.urandom(NONCE_LENGTH)
+        key = self._derive_key(self._master_key, salt)
+        return salt + nonce + AESGCM(key).encrypt(nonce, plaintext, aad)
+
+    def open_sealed(self, blob: bytes, aad: bytes) -> bytes:
+        """Decrypt a blob produced by :meth:`seal` with the same ``aad``."""
+        header_len = SALT_LENGTH + NONCE_LENGTH
+        if len(blob) < header_len + 16:
+            raise InvalidSecretStoreError("sealed blob is truncated")
+        salt = blob[:SALT_LENGTH]
+        nonce = blob[SALT_LENGTH:header_len]
+        key = self._derive_key(self._master_key, salt)
+        try:
+            return AESGCM(key).decrypt(nonce, blob[header_len:], aad)
+        except InvalidTag as exc:
+            raise InvalidSecretStoreError(
+                "cannot decrypt sealed blob (wrong master key, wrong context, or corruption)"
+            ) from exc
+
     @staticmethod
     def _write_managed_key(path: Path) -> bytes:
         raw = os.urandom(32)
@@ -144,9 +166,7 @@ class SecretStore:
         if not isinstance(data, dict) or any(
             not isinstance(k, str) or not isinstance(v, str) for k, v in data.items()
         ):
-            raise InvalidSecretStoreError(
-                f"secrets file '{self.path}' must map names to string values"
-            )
+            raise InvalidSecretStoreError(f"secrets file '{self.path}' must map names to string values")
         return data
 
     def _save(self) -> None:

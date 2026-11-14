@@ -1,13 +1,13 @@
-"""Tests for dashboard CLI contract module."""
+"""Tests for workspace CLI contract module."""
 
-from tui_dashboard.tui_dashboard_cli import TuiDashboardCliContract
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_cli import WorkspaceScreenCliContract
 
 
-class TestTuiDashboardCliContract:
-    """Verify dashboard CLI command contract."""
+class TestWorkspaceScreenCliContract:
+    """Verify workspace CLI command contract."""
 
     def test_commands_is_tuple(self) -> None:
-        assert isinstance(TuiDashboardCliContract.COMMANDS, tuple)
+        assert isinstance(WorkspaceScreenCliContract.COMMANDS, tuple)
 
     def test_commands_contains_expected_entry(self) -> None:
-        assert TuiDashboardCliContract.COMMANDS == ("tui shell dashboard",)
+        assert WorkspaceScreenCliContract.COMMANDS == ("tui shell workspace",)

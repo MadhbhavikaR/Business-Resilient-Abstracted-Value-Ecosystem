@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BRAVE extension manifest (extension.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "entry_point"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Use lowercase letters, digits, '-' or '_', starting with a letter. Example: name: my-extension"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+",
+      "description": "Use a quoted semantic version. Example: version: \"1.0.0\""
+    },
+    "description": {
+      "type": "string",
+      "description": "Use one line that summarizes the extension."
+    },
+    "entry_point": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "Use module:ClassName. The module is a path under src/. Example: entry_point: my_extension.extension:MyExtension"
+    },
+    "sdk": {
+      "type": "string",
+      "description": "Use a PEP 440 version range for brave-core-sdk. Example: sdk: \">=0.1,<0.2\""
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?==[0-9]+(\\.[0-9]+){1,2}$"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"},
+              "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+){1,2}$"},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        ]
+      },
+      "description": "Use 'name==X.Y' or 'name==X.Y.Z' (exact PyPI pin, PEP 440 release, PEP 508 name) for another BRAVE extension, or {name, version, source} with version 'X.Y[.Z]'. Do not list PyPI packages here. Put them in pyproject.toml [project] dependencies."
+    },
+    "capabilities": {
+      "$ref": "#/$defs/stringList",
+      "description": "Use a list of non-empty capability names."
+    },
+    "required_capabilities": {
+      "$ref": "#/$defs/stringList",
+      "description": "Use a list of non-empty capability names this extension consumes."
+    },
+    "input_types": {
+      "$ref": "#/$defs/stringList",
+      "description": "Use a list of non-empty bus type names."
+    },
+    "output_types": {
+      "$ref": "#/$defs/stringList",
+      "description": "Use a list of non-empty bus type names."
+    },
+    "import_paths": {
+      "$ref": "#/$defs/stringList",
+      "description": "Use a list of extra source roots, relative to this manifest."
+    },
+    "constraints": {
+      "type": "object",
+      "description": "Use a mapping with string keys."
+    }
+  },
+  "$defs": {
+    "stringList": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  }
+}

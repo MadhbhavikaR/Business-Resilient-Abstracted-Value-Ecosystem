@@ -5,10 +5,10 @@ import asyncio
 from textual.coordinate import Coordinate
 from textual.widgets import DataTable, Input
 
-from tui_events.event_bus import EventBus
-from tui_shell.commands import CommandRegistry
-from tui_shell.footer import FooterWidget
-from tui_shell.tui_app import TuiApp
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
+from brave_tui.tui_dashboard.footer.brave_tui_footer_widget import FooterWidget
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_app import TuiApp
 
 
 def test_extensions_page_f2_edits_selected_cell_inline() -> None:

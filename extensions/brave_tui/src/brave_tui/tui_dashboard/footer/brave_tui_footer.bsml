@@ -1,0 +1,6 @@
+<footer id="footer-screen">
+  <text id="region-manifest-footer-main">overflow=scroll_both;sizing=fill_slot</text>
+  <text id="region-manifest-footer-left">overflow=scroll_both;sizing=fill_slot</text>
+  <text id="region-manifest-footer-right">overflow=scroll_both;sizing=fill_slot</text>
+  <text id="footer-key-hints-default">/help for help | /extensions:list view installed extensions| /notifications view notifications | /logs view logs| ctrl+p: palette | /session:cancel close the page</text>
+</footer>

@@ -6,11 +6,12 @@ from __future__ import annotations
 class TuiSdkState:
     """Simple key/value state helpers for one extension."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 

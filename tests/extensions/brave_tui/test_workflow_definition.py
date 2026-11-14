@@ -1,7 +1,7 @@
 """Tests for workflow definition model module."""
 
-from tui_workflows.step_def import StepDef
-from tui_workflows.workflow_definition import WorkflowDefinition
+from brave_tui_sdk.step_def import StepDef
+from brave_tui_sdk.workflow_definition import WorkflowDefinition
 
 
 class TestWorkflowDefinition:

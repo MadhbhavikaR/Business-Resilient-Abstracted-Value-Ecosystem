@@ -30,15 +30,11 @@ class ConfigSchemaValidator:
             expected = rule.get(self.TYPE_KEY)
             if expected is not None and not isinstance(value, expected):
                 names = self._expected_type_names(expected)
-                problems.append(
-                    f"key '{key}': expected {names}, got {type(value).__name__}"
-                )
+                problems.append(f"key '{key}': expected {names}, got {type(value).__name__}")
 
             allowed = rule.get(self.ALLOWED_KEY)
             if allowed is not None and value not in allowed:
-                problems.append(
-                    f"key '{key}': value {value!r} not in allowed values {list(allowed)!r}"
-                )
+                problems.append(f"key '{key}': value {value!r} not in allowed values {list(allowed)!r}")
 
         if problems:
             raise ConfigValidationError("\n".join(problems))

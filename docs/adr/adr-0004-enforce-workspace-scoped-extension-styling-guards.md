@@ -25,7 +25,7 @@ To preserve shell integrity while still allowing extension theming, this guardra
 Adopt runtime-enforced extension stylesheet constraints:
 
 - styles load only from extension resource paths matching `resources/**/*.tcss`,
-- loaded extension styles are scoped to workspace (`#workspace`),
+- loaded extension styles are scoped to the workspace widget (`WorkspaceWidget`),
 - selectors must use extension-prefixed id/class tokens (`<extension-name>-...`),
 - selectors targeting shell-restricted tokens are rejected.
 
@@ -65,11 +65,11 @@ Rejected stylesheets must not be loaded; violations are logged and surfaced as r
 ## Implementation Notes
 
 - **IMP-001**: Keep style contract APIs in [sdk_runtime.py](../../src/brave_tui_sdk/sdk_runtime.py) (`style_contract`, `validate_stylesheet`).
-- **IMP-002**: Preserve runtime checks and restricted token policy in [tui_runtime.py](../../extensions/brave_tui/src/tui_runtime_pkg/tui_runtime.py).
+- **IMP-002**: Preserve runtime checks and restricted token policy in [brave_tui_tui_runtime.py](../../extensions/brave_tui/src/brave_tui/tui_runtime_pkg/brave_tui_tui_runtime.py).
 - **IMP-003**: Maintain warning-level log + notification behavior for rejected stylesheets.
 
 ## References
 
 - **REF-001**: [tui-sdk-reference.md](../../docs/architecture/tui-sdk-reference.md)
 - **REF-002**: [sdk_runtime.py](../../src/brave_tui_sdk/sdk_runtime.py)
-- **REF-003**: [tui_runtime.py](../../extensions/brave_tui/src/tui_runtime_pkg/tui_runtime.py)
+- **REF-003**: [brave_tui_tui_runtime.py](../../extensions/brave_tui/src/brave_tui/tui_runtime_pkg/brave_tui_tui_runtime.py)

@@ -1,24 +1,10 @@
 """Tests for shared feedback helper module."""
 
-from tui_components.feedback import StaticTextFeedbackUpdater
-
-
-class _StaticStub:
-    def __init__(self) -> None:
-        self.updated: list[str] = []
-
-    def update(self, value: str) -> None:
-        self.updated.append(value)
-
-
-class _OwnerStub:
-    def __init__(self, target) -> None:
-        self.target = target
-        self.queries: list[str] = []
-
-    def query_one(self, selector, _type):
-        self.queries.append(selector)
-        return self.target
+from brave_tui_sdk.screen_components.form_field.form_field_feedback_service import (
+    StaticTextFeedbackUpdater,
+)
+from doubles.extensions.brave_tui.owner_stub import _OwnerStub
+from doubles.extensions.brave_tui.test_feedback.static_stub import _StaticStub
 
 
 class TestStaticTextFeedbackUpdater:

@@ -1,0 +1,5 @@
+<tree-view id="tree-view-region" label="Root">
+  <tree-item label="Branch A">
+    <tree-item label="Leaf A1" />
+  </tree-item>
+</tree-view>

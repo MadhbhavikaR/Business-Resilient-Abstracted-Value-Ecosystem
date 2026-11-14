@@ -33,17 +33,13 @@ class ExtensionDependency:
             return cls._from_string(value)
         if isinstance(value, Mapping):
             return cls._from_mapping(value)
-        raise InvalidManifestError(
-            "manifest field 'dependencies' entries must be strings or mappings"
-        )
+        raise InvalidManifestError("manifest field 'dependencies' entries must be strings or mappings")
 
     @staticmethod
     def _from_string(text: str) -> "ExtensionDependency":
         raw = text.strip()
         if "==" not in raw:
-            raise InvalidManifestError(
-                "dependency string must use exact pin format '<name>==<version>'"
-            )
+            raise InvalidManifestError("dependency string must use exact pin format '<name>==<version>'")
         name, _, version = raw.partition("==")
         return ExtensionDependency._build(name=name, version=version, source=None)
 
@@ -51,9 +47,7 @@ class ExtensionDependency:
     def _from_mapping(data: Mapping[str, Any]) -> "ExtensionDependency":
         unknown = sorted(set(data) - {"name", "version", "source"})
         if unknown:
-            raise InvalidManifestError(
-                "dependency mapping contains unknown fields: " + ", ".join(unknown)
-            )
+            raise InvalidManifestError("dependency mapping contains unknown fields: " + ", ".join(unknown))
         name = data.get("name")
         version = data.get("version")
         source = data.get("source")
@@ -81,8 +75,7 @@ class ExtensionDependency:
             scheme, _, payload = normalized_source.partition(":")
             if scheme not in _ALLOWED_SCHEMES or not payload.strip():
                 raise InvalidManifestError(
-                    "dependency source must use one of "
-                    "local:<path>, git:<repo>, pypi:<package>, zip:<path>"
+                    "dependency source must use one of local:<path>, git:<repo>, pypi:<package>, zip:<path>"
                 )
         return ExtensionDependency(
             name=normalized_name,

@@ -1,0 +1,22 @@
+<screen id="input-form-screen">
+  <section
+    id="input-form-screen-content"
+    data-key-dismiss="escape"
+    data-key-accept-suggestion="tab"
+    data-key-submit="enter"
+    data-key-submit-alt="ctrl+enter"
+  >
+    <text id="input-form-title-default">Input</text>
+    <text id="input-form-submit-label-default">Submit</text>
+    <text id="input-form-cancel-label-default">Cancel</text>
+    <text id="input-form-combo-prompt">Suggestions</text>
+    <text id="input-form-path-prompt">Path suggestions</text>
+    <text id="input-form-feedback-resolve-errors">Resolve field errors before submitting.</text>
+    <text id="input-form-kv-add-label">Add row</text>
+    <text id="input-form-kv-remove-label">Remove</text>
+    <text id="input-form-kv-key-label">Key</text>
+    <text id="input-form-kv-value-label">Value</text>
+    <text id="input-form-kv-type-text-label">Text</text>
+    <text id="input-form-kv-type-password-label">Password</text>
+  </section>
+</screen>

@@ -9,3 +9,4 @@ settings_schema:
       base_url: "Default base URL used for relative HTTP request targets."
       timeout: "HTTP request timeout in seconds."
       verify_ssl: "Whether TLS certificates are verified for outgoing HTTP requests."
+    regex: {}

@@ -1,15 +1,12 @@
 """Tests for schema-driven input popup parsing and field semantics."""
 
 import asyncio
-from textual.app import App
+import pytest
 from textual.widgets import Input, Select
-from tui_shell.input_form_popup_screen import InputFormPopupScreen
-
-
-class _FormHostApp(App[None]):
-    def __init__(self) -> None:
-        super().__init__()
-        self.result: dict[str, object] | None = None
+from brave_tui.tui_dashboard.workspace.components.input_form.brave_tui_input_form_screen import (
+    InputFormPopupScreen,
+)
+from doubles.extensions.brave_tui.form_host_app import _FormHostApp
 
 
 def test_field_kind_and_option_normalization_cover_new_control_types():
@@ -26,15 +23,28 @@ def test_field_kind_and_option_normalization_cover_new_control_types():
         }
     )
 
-    datetime_field = screen._field_by_name["a"]  # noqa: SLF001 - contract-level unit test
-    radio_field = screen._field_by_name["b"]  # noqa: SLF001 - contract-level unit test
+    datetime_field = screen._field_by_name["a"]
+    radio_field = screen._field_by_name["b"]
 
-    assert screen._field_kind(datetime_field) == "datetime"  # noqa: SLF001
-    assert screen._field_kind(radio_field) == "radio"  # noqa: SLF001
-    assert screen._option_items(radio_field) == [  # noqa: SLF001
+    assert screen._field_kind(datetime_field) == "datetime"
+    assert screen._field_kind(radio_field) == "radio"
+    assert screen._option_items(radio_field) == [
         {"label": "low", "value": "low"},
         {"label": "High", "value": "high"},
     ]
+
+
+def test_dropdown_is_the_only_single_choice_field_kind():
+    screen = InputFormPopupScreen(
+        schema={"fields": [{"name": "region", "kind": "dropdown", "options": ["eu", "us"]}]}
+    )
+
+    field = screen._field_by_name["region"]
+
+    assert screen._field_kind(field) == "dropdown"
+    builders = screen._field_builders()
+    assert "dropdown" in builders
+    assert "select" not in builders
 
 
 def test_sections_and_boolean_list_parsing_support_tabs_accordion_and_multiselect():
@@ -59,14 +69,14 @@ def test_sections_and_boolean_list_parsing_support_tabs_accordion_and_multiselec
         }
     )
 
-    assert screen._layout == "accordion"  # noqa: SLF001
-    assert len(screen._sections) == 1  # noqa: SLF001
-    assert screen._sections[0]["id"] == "general"  # noqa: SLF001
+    assert screen._layout == "accordion"
+    assert len(screen._sections) == 1
+    assert screen._sections[0]["id"] == "general"
 
-    assert screen._as_bool("yes") is True  # noqa: SLF001
-    assert screen._as_bool("no") is False  # noqa: SLF001
-    assert screen._list_value("alpha") == ["alpha"]  # noqa: SLF001
-    assert screen._list_value(["a", "b"]) == ["a", "b"]  # noqa: SLF001
+    assert screen._as_bool("yes") is True
+    assert screen._as_bool("no") is False
+    assert screen._list_value("alpha") == ["alpha"]
+    assert screen._list_value(["a", "b"]) == ["a", "b"]
 
 
 def test_builtin_validation_supports_regex_patterns():
@@ -84,10 +94,8 @@ def test_builtin_validation_supports_regex_patterns():
         }
     )
 
-    assert screen._validate_builtin({"ticket": "ABC-1234"}) == ""  # noqa: SLF001
-    assert (  # noqa: SLF001
-        screen._validate_builtin({"ticket": "bad-value"}) == "Ticket does not match required format"
-    )
+    assert screen._validate_builtin({"ticket": "ABC-1234"}) == ""
+    assert screen._validate_builtin({"ticket": "bad-value"}) == "Ticket does not match required format"
 
 
 def test_builtin_validation_reports_invalid_regex_configuration():
@@ -104,9 +112,7 @@ def test_builtin_validation_reports_invalid_regex_configuration():
         }
     )
 
-    assert (  # noqa: SLF001
-        screen._validate_builtin({"token": "abc"}) == "Token has invalid regex pattern"
-    )
+    assert screen._validate_builtin({"token": "abc"}) == "Token has invalid regex pattern"
 
 
 def test_path_field_kind_alias_and_widget_construction(tmp_path, monkeypatch):
@@ -119,15 +125,15 @@ def test_path_field_kind_alias_and_widget_construction(tmp_path, monkeypatch):
         }
     )
 
-    field = screen._field_by_name["target.path"]  # noqa: SLF001 - contract-level unit test
-    assert screen._field_kind(field) == "path"  # noqa: SLF001
+    field = screen._field_by_name["target.path"]
+    assert screen._field_kind(field) == "path"
 
-    widgets = screen._widget_for_field(field)  # noqa: SLF001
+    widgets = screen._widget_for_field(field)
     assert len(widgets) == 2
     assert isinstance(widgets[1], Select)
 
-    widget_id = screen._field_widget_id("target.path")  # noqa: SLF001
-    assert screen._field_name_for_widget_id(widget_id) == "target.path"  # noqa: SLF001
+    widget_id = screen._field_widget_id("target.path")
+    assert screen._field_name_for_widget_id(widget_id) == "target.path"
 
 
 def test_field_metadata_is_projected_into_widget_tooltips():
@@ -151,8 +157,8 @@ def test_field_metadata_is_projected_into_widget_tooltips():
         }
     )
 
-    query_field = screen._field_by_name["query"]  # noqa: SLF001
-    query_widgets = screen._widget_for_field(query_field)  # noqa: SLF001
+    query_field = screen._field_by_name["query"]
+    query_widgets = screen._widget_for_field(query_field)
     assert isinstance(query_widgets[0], Input)
     assert query_widgets[0].tooltip is not None
     assert "Search query" in str(query_widgets[0].tooltip)
@@ -160,8 +166,8 @@ def test_field_metadata_is_projected_into_widget_tooltips():
     assert "Warning: Uses API quota" in str(query_widgets[0].tooltip)
     assert "Tip: Try focused terms" in str(query_widgets[0].tooltip)
 
-    target_field = screen._field_by_name["target"]  # noqa: SLF001
-    target_widgets = screen._widget_for_field(target_field)  # noqa: SLF001
+    target_field = screen._field_by_name["target"]
+    target_widgets = screen._widget_for_field(target_field)
     assert isinstance(target_widgets[0], Input)
     assert isinstance(target_widgets[1], Select)
     assert str(target_widgets[0].tooltip) == "Select a file or folder"
@@ -175,12 +181,12 @@ def test_path_suggestions_filter_files_and_directories(tmp_path, monkeypatch):
 
     screen = InputFormPopupScreen(schema={"fields": [{"name": "target", "kind": "path"}]})
 
-    path_suggestions = screen._path_suggestions("demo", "path")  # noqa: SLF001
+    path_suggestions = screen._path_suggestions("demo", "path")
     values = [value for _label, value in path_suggestions]
     assert "demo-dir/" in values
     assert "demo-file.txt" in values
 
-    dir_suggestions = screen._path_suggestions("demo", "directory")  # noqa: SLF001
+    dir_suggestions = screen._path_suggestions("demo", "directory")
     dir_values = [value for _label, value in dir_suggestions]
     assert "demo-dir/" in dir_values
     assert "demo-file.txt" not in dir_values
@@ -192,7 +198,7 @@ def test_path_suggestions_stop_when_input_ends_with_whitespace(tmp_path, monkeyp
 
     screen = InputFormPopupScreen(schema={"fields": [{"name": "target", "kind": "path"}]})
 
-    suggestions = screen._path_suggestions("demo-dir/ ", "path")  # noqa: SLF001
+    suggestions = screen._path_suggestions("demo-dir/ ", "path")
     assert suggestions == []
 
 
@@ -204,7 +210,7 @@ def test_tab_accepts_path_suggestion_before_submit(tmp_path, monkeypatch):
         app = _FormHostApp()
         screen = InputFormPopupScreen(schema={"fields": [{"name": "target", "kind": "path"}]})
         async with app.run_test() as pilot:
-            app.push_screen(screen, lambda value: setattr(app, "result", value))
+            app.open_panel(screen, lambda value: setattr(app, "result", value))
             await pilot.pause()
             await pilot.click("#input-form-target")
             await pilot.press("d", "e", "m", "o")
@@ -231,7 +237,7 @@ def test_enter_submits_typed_value_without_autocomplete(tmp_path, monkeypatch):
         app = _FormHostApp()
         screen = InputFormPopupScreen(schema={"fields": [{"name": "target", "kind": "path"}]})
         async with app.run_test() as pilot:
-            app.push_screen(screen, lambda value: setattr(app, "result", value))
+            app.open_panel(screen, lambda value: setattr(app, "result", value))
             await pilot.pause()
             await pilot.click("#input-form-target")
             await pilot.press("d", "e", "m", "o", "enter")
@@ -240,3 +246,54 @@ def test_enter_submits_typed_value_without_autocomplete(tmp_path, monkeypatch):
             assert app.result == {"target": "demo"}
 
     asyncio.run(_scenario())
+
+
+def test_bsml_defaults_and_overrides_drive_input_form_keys():
+    defaults = InputFormPopupScreen(schema={"fields": []})
+    assert defaults._dismiss_key == "escape"
+    assert defaults._accept_suggestion_key == "tab"
+    assert defaults._submit_key == "enter"
+    assert defaults._submit_alt_key == "ctrl+enter"
+
+    overridden = InputFormPopupScreen(
+        schema={"fields": []},
+        config_overrides={
+            "data-key-dismiss": "q",
+            "data-key-accept-suggestion": "ctrl+i",
+            "data-key-submit": "f2",
+            "data-key-submit-alt": "ctrl+s",
+        },
+    )
+    assert overridden._dismiss_key == "q"
+    assert overridden._accept_suggestion_key == "ctrl+i"
+    assert overridden._submit_key == "f2"
+    assert overridden._submit_alt_key == "ctrl+s"
+
+
+def test_submit_and_cancel_stay_visible_when_fields_overflow():
+    fields = [{"name": f"field_{index}", "kind": "text"} for index in range(30)]
+    screen = InputFormPopupScreen(schema={"fields": fields})
+    host = _FormHostApp()
+
+    async def _run() -> None:
+        async with host.run_test(size=(80, 20)) as pilot:
+            host.open_panel(screen, on_done=None)
+            await pilot.pause()
+            screen_height = screen.size.height
+            for button_id in ("#input-form-submit", "#input-form-cancel"):
+                button = screen.query_one(button_id)
+                assert button.region.bottom <= screen_height, button_id
+
+    asyncio.run(_run())
+
+
+def test_unknown_field_kind_raises_with_fix_line():
+    with pytest.raises(ValueError, match=r"unknown kind 'selcet' for input form field 'target'") as info:
+        InputFormPopupScreen(schema={"fields": [{"name": "target", "kind": "selcet"}]})
+    assert "fix: set kind to one of" in str(info.value)
+
+
+def test_unknown_field_kind_in_section_raises():
+    schema = {"sections": [{"id": "s", "fields": [{"name": "x", "kind": "panel"}]}]}
+    with pytest.raises(ValueError, match="unknown kind 'panel'"):
+        InputFormPopupScreen(schema=schema)

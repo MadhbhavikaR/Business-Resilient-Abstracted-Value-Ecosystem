@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from auth_record import TokenRecord
+from auth.auth_record import TokenRecord
 
 
 def test_round_trip_preserves_all_fields():

@@ -1,36 +1,63 @@
-# BRAVE agent coding framework
+# Coding framework for BRAVE contributors
 
-This page defines the reference map that an agent must follow before code edits.
+This page explains how to change the BRAVE code. It lists the rules, the checks, and the documents to update.
 
-## Purpose
+## Summary
 
-Use this page to find the required architecture and coding-rule documents in one path.
+- Change the code in the folder that owns the behavior.
+- Update the docs in the same change.
+- Run the checks before you report that a change is done.
 
-## Required reading order
+## Where the code lives
 
-1. Read [../../AGENTS.md](../../AGENTS.md).
-2. Read [../AGENTS.md](../AGENTS.md).
-3. Read [./core-extensions.md](./core-extensions.md).
-4. Read [./engine.md](./engine.md).
-5. Read [./tui.md](./tui.md).
-6. Read [./foundational-extensions.md](./foundational-extensions.md).
-7. Read [./extension-authoring-rules.md](./extension-authoring-rules.md).
-8. Read [../specs/agent-coding-execution-rules.md](../specs/agent-coding-execution-rules.md).
-9. If touching examples, read [../../examples/extensions/AGENTS.md](../../examples/extensions/AGENTS.md).
+| Folder | Contents |
+| --- | --- |
+| `src/brave/` | The core runtime, the engine, and the extension loader. |
+| `src/brave_core_sdk/` | The public core SDK. |
+| `src/brave_tui_sdk/` | The public TUI SDK. |
+| `src/brave_agents_sdk/` | The harness SDK. |
+| `extensions/` | The first-party extensions. |
+| `examples/extensions/` | Example extensions. `component-playground` is the template. |
+| `packaging/` | The package definitions of the SDKs. |
+| `bin/` | The launch, build, and install scripts. |
 
-## Mandatory implementation checks
+## Rules
 
-- Keep one class per Python file.
-- Keep extension view assets in `src/<screen_family>/`.
-- Keep plugin directory shape aligned with [./core-extensions.md](./core-extensions.md).
-- Keep service-provider extensions output-free during normal startup.
-- Keep shell-owned UI chrome in TUI runtime ownership.
+1. Use one class for each Python file.
+2. Use `uv run --system-certs` for every Python command.
+3. Reuse existing code before you add a new class or a new module.
+4. Keep the public SDK names stable. Document each change of a public name.
+5. Do not change files under `lib/tools/` unless the owner asks for the change.
 
-## Mandatory validation gates
+## Checks
 
-- `uv run --system-certs ruff check src tests`
-- `uv run --system-certs pytest -q`
+Run these commands from the repository root:
 
-Run broader gates when extension/example paths change:
+```bash
+uv run --system-certs ruff check src tests extensions examples
+uv run --system-certs pytest -q
+```
 
-- `uv run --system-certs ruff check src tests extensions examples`
+Run the build script when you change the SDK or the packaging:
+
+```bash
+./bin/build.sh --target core
+```
+
+A change is not done until both checks pass.
+
+## Documents to update
+
+| When you change | Update |
+| --- | --- |
+| The extension manifest or the layout | [core-extensions.md](./core-extensions.md) |
+| The SDK surface | [brave-core-sdk-reference.md](./brave-core-sdk-reference.md) |
+| The engine or the lifecycle | [engine.md](./engine.md) |
+| The bus | [core-bus.md](./core-bus.md) |
+| A foundational extension | [foundational-extensions.md](./foundational-extensions.md) |
+| The repository tree | [repository-architecture.md](./repository-architecture.md) |
+| The index | [../README.md](../README.md) |
+
+## Not verified on a live host
+
+- The commands in this page were run in the repository. The build script was not run for this page.

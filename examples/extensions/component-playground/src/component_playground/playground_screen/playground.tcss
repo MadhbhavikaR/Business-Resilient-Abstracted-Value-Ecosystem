@@ -1,0 +1,64 @@
+#component-playground-components-root {
+  padding: 0 1;
+}
+
+.component-playground-demo-panel {
+  border: round $accent;
+  padding: 0 1;
+  margin-bottom: 1;
+}
+
+#component-playground-components-form {
+  border: round $primary;
+  padding: 0 1;
+  margin-bottom: 1;
+}
+
+#component-playground-hello-orders,
+#component-playground-hello-grid,
+#component-playground-hello-tabs,
+#component-playground-hello-list,
+#component-playground-hello-tree,
+#component-playground-hello-accordion,
+#component-playground-hello-palette,
+#component-playground-hello-logs {
+  margin-top: 1;
+  margin-bottom: 1;
+}
+
+#component-playground-hello-alert {
+  color: $warning;
+}
+
+.component-playground-body {
+  color: #e8e8f0;
+  margin-bottom: 1;
+}
+
+#component-playground-page {
+  height: auto;
+  padding: 0 1;
+  margin-right: 1;
+  border: round thistle;
+}
+
+#component-playground-usecases {
+  height: auto;
+}
+
+.component-playground-usecase {
+  border: round lightblue;
+  margin-bottom: 1;
+  padding: 0 1;
+}
+
+.component-playground-usecase-split > * {
+  width: 1fr;
+  height: auto;
+}
+
+.component-playground-usecase-split {
+  height: auto;
+  margin-top: 1;
+  border: round aquamarine;
+}

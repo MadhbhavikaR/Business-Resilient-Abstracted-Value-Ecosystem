@@ -1,29 +1,16 @@
 # DOX: docs/adr
 
 ## Purpose
-Own architectural decision records (ADRs) for BRAVE in a durable, auditable sequence.
-
-## Ownership
-Shared by maintainers making architectural or cross-cutting technical decisions.
+Architecture Decision Records. Each record captures one decision.
 
 ## Local Contracts
-- ADR files must use `adr-NNNN-[title-slug].md` with the next available 4-digit sequence.
-- ADR front matter is required and must include title, status, date, authors, tags, supersedes, and superseded_by.
-- ADR sections must include Context, Decision, Consequences (positive and negative), Alternatives Considered, Implementation Notes, and References.
-- Multi-item ADR sections must use coded bullets with 3-4 letter prefixes and 3-digit numbers (for example `POS-001`, `NEG-001`, `ALT-001`).
-
-## Work Guidance
-- Keep rationale explicit and testable where possible.
-- Document both adoption benefits and operational costs.
-- If a decision changes prior ADRs, update supersedes/superseded_by fields in both directions.
+- Name each file `adr-NNNN-<slug>.md`. Use four digits and a lowercase slug.
+- Use the next free number. Do not reuse a number. `0010` is unused. Do not create it.
+- Start each record with front matter: `title`, `status`, `date`, `authors`, `tags`, `supersedes`, `superseded_by`.
+- Use these sections in order: Context, Decision, Consequences, Alternatives, Implementation Notes, References.
+- In Consequences, label each item `POS-` or `NEG-`. In Alternatives, label each item `ALT-`.
+- To change a decision, write a new record. Set the old record to `superseded` and set its `superseded_by` field.
+- Keep each record consistent with the code it describes. Update the record in the same change.
 
 ## Verification
-- Ensure ADR numbering has no duplicates.
-- Ensure links referenced from AGENTS and documentation resolve.
-
-## Child DOX Index
-(none)
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+- Check each `superseded_by` and `supersedes` number exists.

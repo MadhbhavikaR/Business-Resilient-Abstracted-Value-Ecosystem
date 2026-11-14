@@ -1,0 +1,4 @@
+#text_box-region {
+  width: 100%;
+  height: auto;
+}

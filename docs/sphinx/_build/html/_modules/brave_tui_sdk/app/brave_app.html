@@ -6,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>brave_tui_sdk.app.brave_app &#8212; BRAVE API Documentation</title>
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=5ecbeea2" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/basic.css?v=686e5160" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="../../../_static/alabaster.css?v=2ae08173" />
     <link rel="stylesheet" type="text/css" href="../../../_static/brave.css?v=267db459" />
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
-    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
    
@@ -82,40 +82,15 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">time</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">textual.app</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">ComposeResult</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">textual</span><span class="w"> </span><span class="kn">import</span> <span class="n">events</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">textual.app</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">textual.css.query</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoMatches</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">textual.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">textual.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">Button</span><span class="p">,</span>
-    <span class="n">Checkbox</span><span class="p">,</span>
-    <span class="n">Input</span><span class="p">,</span>
-    <span class="n">RadioButton</span><span class="p">,</span>
-    <span class="n">RadioSet</span><span class="p">,</span>
-    <span class="n">Select</span><span class="p">,</span>
-    <span class="n">Static</span><span class="p">,</span>
-    <span class="n">Switch</span><span class="p">,</span>
-    <span class="n">TextArea</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">textual.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Checkbox</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">Static</span><span class="p">,</span> <span class="n">TextArea</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.builtin_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_identity</span><span class="p">,</span> <span class="n">create_default_registry</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.editable_grid_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">EditableGridWidget</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.navigation_widgets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">CommandPaletteWidget</span><span class="p">,</span>
-    <span class="n">ListMarkupWidget</span><span class="p">,</span>
-    <span class="n">TabsMarkupWidget</span><span class="p">,</span>
-    <span class="n">TreeMarkupWidget</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.table_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.builtin_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_default_registry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.app.bsml_render_mixin</span><span class="w"> </span><span class="kn">import</span> <span class="n">BsmlRenderMixin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.events.ui_event</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIEvent</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.markup_error</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkupError</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.markup_parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_markup</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.ui_node</span><span class="w"> </span><span class="kn">import</span> <span class="n">UINode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.registry.component_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">ComponentRegistry</span>
 
 <span class="n">EventHandler</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">UIEvent</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
@@ -130,7 +105,7 @@
 
 <div class="viewcode-block" id="BraveApp">
 <a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">BraveApp</span><span class="p">(</span><span class="n">App</span><span class="p">[</span><span class="kc">None</span><span class="p">]):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BraveApp</span><span class="p">(</span><span class="n">BsmlRenderMixin</span><span class="p">,</span> <span class="n">App</span><span class="p">[</span><span class="kc">None</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""Build an interactive Textual application from markup and Textual CSS."""</span>
 
     <span class="n">markup</span> <span class="o">=</span> <span class="s2">"&lt;p&gt;BRAVE TUI SDK&lt;/p&gt;"</span>
@@ -138,900 +113,72 @@
     <span class="n">TITLE</span> <span class="o">=</span> <span class="s2">"BRAVE TUI"</span>
     <span class="n">CSS</span> <span class="o">=</span> <span class="n">BASE_CSS</span>
     <span class="n">COMPONENTS</span> <span class="o">=</span> <span class="n">create_default_registry</span><span class="p">()</span>
-    <span class="n">_CONTROL_TAGS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-        <span class="p">{</span>
-            <span class="s2">"input"</span><span class="p">,</span>
-            <span class="s2">"textarea"</span><span class="p">,</span>
-            <span class="s2">"checkbox"</span><span class="p">,</span>
-            <span class="s2">"switch"</span><span class="p">,</span>
-            <span class="s2">"select"</span><span class="p">,</span>
-            <span class="s2">"radio-group"</span><span class="p">,</span>
-            <span class="s2">"date-picker"</span><span class="p">,</span>
-            <span class="s2">"time-picker"</span><span class="p">,</span>
-            <span class="s2">"calendar-picker"</span><span class="p">,</span>
-        <span class="p">}</span>
-    <span class="p">)</span>
-    <span class="n">_CHANGE_EVENT_TAGS</span> <span class="o">=</span> <span class="n">_CONTROL_TAGS</span> <span class="o">|</span> <span class="nb">frozenset</span><span class="p">(</span>
-        <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"data-grid"</span><span class="p">,</span> <span class="s2">"ul"</span><span class="p">,</span> <span class="s2">"ol"</span><span class="p">,</span> <span class="s2">"menu"</span><span class="p">,</span> <span class="s2">"tree-view"</span><span class="p">,</span> <span class="s2">"command-palette"</span><span class="p">,</span> <span class="s2">"tabs"</span><span class="p">}</span>
-    <span class="p">)</span>
-    <span class="n">_FOCUSABLE_LABEL_TARGET_TAGS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-        <span class="p">{</span>
-            <span class="s2">"input"</span><span class="p">,</span>
-            <span class="s2">"textarea"</span><span class="p">,</span>
-            <span class="s2">"button"</span><span class="p">,</span>
-            <span class="s2">"checkbox"</span><span class="p">,</span>
-            <span class="s2">"switch"</span><span class="p">,</span>
-            <span class="s2">"select"</span><span class="p">,</span>
-            <span class="s2">"radio-group"</span><span class="p">,</span>
-            <span class="s2">"radio"</span><span class="p">,</span>
-            <span class="s2">"date-picker"</span><span class="p">,</span>
-            <span class="s2">"time-picker"</span><span class="p">,</span>
-            <span class="s2">"calendar-picker"</span><span class="p">,</span>
-        <span class="p">}</span>
-    <span class="p">)</span>
-    <span class="n">_EVENT_ATTR_KEYS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-        <span class="p">{</span>
-            <span class="s2">"onclick"</span><span class="p">,</span>
-            <span class="s2">"ondblclick"</span><span class="p">,</span>
-            <span class="s2">"oninput"</span><span class="p">,</span>
-            <span class="s2">"onchange"</span><span class="p">,</span>
-            <span class="s2">"onfocus"</span><span class="p">,</span>
-            <span class="s2">"onkeydown"</span><span class="p">,</span>
-            <span class="s2">"onkeyup"</span><span class="p">,</span>
-            <span class="s2">"onsubmit"</span><span class="p">,</span>
-            <span class="s2">"onreset"</span><span class="p">,</span>
-            <span class="s2">"oninvalid"</span><span class="p">,</span>
-            <span class="s2">"onmouseover"</span><span class="p">,</span>
-            <span class="s2">"onmouseout"</span><span class="p">,</span>
-            <span class="s2">"onmouseenter"</span><span class="p">,</span>
-            <span class="s2">"onmouseleave"</span><span class="p">,</span>
-            <span class="s2">"onload"</span><span class="p">,</span>
-            <span class="s2">"onscroll"</span><span class="p">,</span>
-            <span class="s2">"on-row-select"</span><span class="p">,</span>
-            <span class="s2">"on-sort"</span><span class="p">,</span>
-        <span class="p">}</span>
-    <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">event_handlers</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">EventHandler</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">registry</span><span class="p">:</span> <span class="n">ComponentRegistry</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create the app and load its BSML markup.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            event_handlers: Optional mapping from event names to handler callables.</span>
+<span class="sd">                Copied into a new dict so later changes to the input do not</span>
+<span class="sd">                affect the app.</span>
+<span class="sd">            registry: Optional component registry. The app uses a copy of this</span>
+<span class="sd">                registry. If omitted, the app copies ``COMPONENTS``.</span>
+<span class="sd">            **kwargs: Extra keyword arguments passed to ``textual.app.App``.</span>
+
+<span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">registry</span> <span class="o">=</span> <span class="p">(</span><span class="n">registry</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">COMPONENTS</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">event_handlers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">event_handlers</span> <span class="ow">or</span> <span class="p">{})</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">UINode</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Widget</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_widget_key</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">UINode</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_parent_by_node_key</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_event_bindings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_event_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_change_event_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_row_select_event_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_sort_event_by_id</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_initial_control_values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_feedback_by_control_key</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Static</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_tree</span> <span class="o">=</span> <span class="n">parse_markup</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">markup</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">registry</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_index_nodes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_values</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_structure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_label_targets</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_bsml</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">markup</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">CSS</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">BASE_CSS</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">css</span><span class="si">}</span><span class="s2">"</span>
 
+<div class="viewcode-block" id="BraveApp.on_mount">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp.on_mount">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">on_mount</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_capture_initial_control_values</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_control_feedback</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">element_id</span><span class="p">,</span> <span class="n">binding</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_bindings</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="s2">"onload"</span> <span class="ow">in</span> <span class="n">binding</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span>
-                    <span class="n">element_id</span><span class="p">,</span>
-                    <span class="s2">"onload"</span><span class="p">,</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"load"</span><span class="p">}),</span>
-                <span class="p">)</span>
+<span class="w">        </span><span class="sd">"""Activate the rendered BSML elements after the app mounts."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_activate_bsml</span><span class="p">()</span></div>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_bool_attr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">default</span>
-        <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"true"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"on"</span><span class="p">}</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_index_nodes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span> <span class="n">parent</span><span class="p">:</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
-                <span class="k">continue</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_parent_by_node_key</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">item</span><span class="p">)]</span> <span class="o">=</span> <span class="n">parent</span>
-            <span class="n">event_keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_EVENT_ATTR_KEYS</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">element_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_id</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Duplicate element id </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_id</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span>
-                <span class="k">if</span> <span class="n">event_keys</span><span class="p">:</span>
-                    <span class="n">binding</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_bindings</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{})</span>
-                    <span class="k">for</span> <span class="n">event_key</span> <span class="ow">in</span> <span class="n">event_keys</span><span class="p">:</span>
-                        <span class="n">event_name</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">event_key</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-                        <span class="k">if</span> <span class="ow">not</span> <span class="n">event_name</span><span class="p">:</span>
-                            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">event_key</span><span class="si">}</span><span class="s2"> event name must not be empty."</span><span class="p">)</span>
-                        <span class="k">if</span> <span class="n">event_key</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"on-row-select"</span><span class="p">,</span> <span class="s2">"on-sort"</span><span class="p">}</span> <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"table"</span><span class="p">:</span>
-                            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                                <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">event_key</span><span class="si">}</span><span class="s2"> attribute is supported only on &lt;table&gt;."</span>
-                            <span class="p">)</span>
-                        <span class="n">binding</span><span class="p">[</span><span class="n">event_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">event_name</span>
-
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_event_by_id</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">binding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"onclick"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_change_event_by_id</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">binding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"onchange"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_row_select_event_by_id</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">binding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"on-row-select"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_sort_event_by_id</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">binding</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"on-sort"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="n">event_keys</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"Elements with events must have an id."</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_index_nodes</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">children</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">item</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_attribute_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
-                <span class="k">continue</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"input"</span><span class="p">:</span>
-                <span class="n">input_type</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">input_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">,</span> <span class="s2">"radio"</span><span class="p">}:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"Unsupported input type </span><span class="si">{</span><span class="n">input_type</span><span class="si">!r}</span><span class="s2">; "</span>
-                        <span class="s2">"use 'text', 'password', or 'radio'."</span>
-                    <span class="p">)</span>
-                <span class="n">password_value</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">password_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">password_value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span>
-                    <span class="s2">"true"</span><span class="p">,</span>
-                    <span class="s2">"false"</span><span class="p">,</span>
-                    <span class="s2">"1"</span><span class="p">,</span>
-                    <span class="s2">"0"</span><span class="p">,</span>
-                    <span class="s2">"yes"</span><span class="p">,</span>
-                    <span class="s2">"no"</span><span class="p">,</span>
-                    <span class="s2">"on"</span><span class="p">,</span>
-                    <span class="s2">"off"</span><span class="p">,</span>
-                <span class="p">}:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                        <span class="s2">"The password attribute must be one of: true, false, 1, 0, "</span>
-                        <span class="s2">"yes, no, on, off."</span>
-                    <span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"calendar-picker"</span><span class="p">:</span>
-                <span class="n">month_value</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"month"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">month_value</span><span class="p">:</span>
-                    <span class="k">try</span><span class="p">:</span>
-                        <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">month_value</span><span class="si">}</span><span class="s2">-01"</span><span class="p">)</span>
-                    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                        <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"calendar-picker month must use YYYY-MM format."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_values</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">children</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_structure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span> <span class="n">parent</span><span class="p">:</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
-                <span class="k">continue</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"option"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"select"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;option&gt; must be a child of &lt;select&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"radio"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"radio-group"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;radio&gt; must be a child of &lt;radio-group&gt;."</span><span class="p">)</span>
-            <span class="n">is_data_row</span> <span class="o">=</span> <span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"data-grid"</span><span class="p">}</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"row"</span> <span class="ow">and</span> <span class="n">is_data_row</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                    <span class="s2">"&lt;row&gt; requires id attribute for stable identity in tables/grids."</span>
-                <span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"cell"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"row"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;cell&gt; must be a child of &lt;row&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"cell"</span><span class="p">:</span>
-                <span class="n">grandparent</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_parent_by_node_key</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">parent</span><span class="p">))</span> <span class="k">if</span> <span class="n">parent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-                <span class="p">)</span>
-                <span class="k">if</span> <span class="n">grandparent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">grandparent</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"data-grid"</span><span class="p">}:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                        <span class="s2">"&lt;cell&gt; must belong to a &lt;row&gt; inside &lt;table&gt; or &lt;data-grid&gt;."</span>
-                    <span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tree-item"</span> <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"tree-view"</span><span class="p">,</span> <span class="s2">"tree-item"</span><span class="p">}</span>
-            <span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;tree-item&gt; must be a child of &lt;tree-view&gt; or &lt;tree-item&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"li"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"ul"</span><span class="p">,</span> <span class="s2">"ol"</span><span class="p">,</span> <span class="s2">"menu"</span><span class="p">}):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;li&gt; must be a child of &lt;ul&gt;, &lt;ol&gt;, or &lt;menu&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tr"</span> <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"thead"</span><span class="p">,</span> <span class="s2">"tbody"</span><span class="p">,</span> <span class="s2">"tfoot"</span><span class="p">}</span>
-            <span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;tr&gt; must be a child of &lt;table&gt;, &lt;thead&gt;, &lt;tbody&gt;, or &lt;tfoot&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"th"</span><span class="p">,</span> <span class="s2">"td"</span><span class="p">}</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"tr"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;th&gt; and &lt;td&gt; must be children of &lt;tr&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"thead"</span><span class="p">,</span> <span class="s2">"tbody"</span><span class="p">,</span> <span class="s2">"tfoot"</span><span class="p">,</span> <span class="s2">"caption"</span><span class="p">,</span> <span class="s2">"colgroup"</span><span class="p">}</span> <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"table"</span>
-            <span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; must be a child of &lt;table&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"col"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"colgroup"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;col&gt; must be a child of &lt;colgroup&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"accordion-item"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"accordion"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;accordion-item&gt; must be a child of &lt;accordion&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"command-option"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"command-palette"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;command-option&gt; must be a child of &lt;command-palette&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tab"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"tabs"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;tab&gt; must be a child of &lt;tabs&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"line"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">parent</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parent</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"log-viewer"</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;line&gt; must be a child of &lt;log-viewer&gt;."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"select"</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"option"</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;select&gt; requires at least one &lt;option&gt; child."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"radio-group"</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"radio"</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;radio-group&gt; requires at least one &lt;radio&gt; child."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"data-grid"</span><span class="p">}:</span>
-                <span class="n">has_contract_columns</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"column"</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">)</span>
-                <span class="n">has_contract_rows</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"row"</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">)</span>
-                <span class="n">has_html_rows</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span>
-                    <span class="ow">and</span> <span class="p">(</span>
-                        <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tr"</span>
-                        <span class="ow">or</span> <span class="p">(</span>
-                            <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"thead"</span><span class="p">,</span> <span class="s2">"tbody"</span><span class="p">,</span> <span class="s2">"tfoot"</span><span class="p">}</span>
-                            <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
-                                <span class="nb">isinstance</span><span class="p">(</span><span class="n">nested</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">nested</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tr"</span>
-                                <span class="k">for</span> <span class="n">nested</span> <span class="ow">in</span> <span class="n">child</span><span class="o">.</span><span class="n">children</span>
-                            <span class="p">)</span>
-                        <span class="p">)</span>
-                    <span class="p">)</span>
-                    <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">)</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_contract_columns</span> <span class="ow">or</span> <span class="n">has_html_rows</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; requires at least one &lt;column&gt; child."</span><span class="p">)</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_contract_rows</span> <span class="ow">or</span> <span class="n">has_html_rows</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; requires at least one &lt;row&gt; child."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tabs"</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
-                    <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">)</span> <span class="ow">and</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"tab"</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">children</span>
-                <span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="s2">"&lt;tabs&gt; requires at least one &lt;tab&gt; child."</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_structure</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">children</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">item</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_label_targets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
-                <span class="k">continue</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"label"</span> <span class="ow">and</span> <span class="s2">"for"</span> <span class="ow">in</span> <span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">:</span>
-                <span class="n">target</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"for"</span><span class="p">])</span>
-                <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"Label target </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'for'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> does not match an element id."</span>
-                    <span class="p">)</span>
-                <span class="k">if</span> <span class="n">target</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_FOCUSABLE_LABEL_TARGET_TAGS</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"Label target </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'for'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> is not a focusable control."</span>
-                    <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_label_targets</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">children</span><span class="p">)</span>
-
-<div class="viewcode-block" id="BraveApp.compose">
-<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp.compose">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">compose</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComposeResult</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree</span><span class="p">:</span>
-            <span class="k">yield from</span> <span class="bp">self</span><span class="o">.</span><span class="n">_render_item</span><span class="p">(</span><span class="n">item</span><span class="p">)</span></div>
-
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_render_item</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Widget</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-                <span class="k">yield</span> <span class="n">Static</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">registry</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">widget</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">factory</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># pragma: no cover - delegated factory failure path</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Factory for &lt;</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; failed: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Widget</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Factory for &lt;</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; must return a Textual Widget, "</span>
-                <span class="sa">f</span><span class="s2">"not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
-            <span class="p">)</span>
-        <span class="n">apply_identity</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_bind_widget_to_node</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CONTROL_TAGS</span><span class="p">:</span>
-            <span class="n">feedback</span> <span class="o">=</span> <span class="n">Static</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">classes</span><span class="o">=</span><span class="s2">"bsml-field-feedback bsml-field-feedback-suggestion"</span><span class="p">)</span>
-            <span class="n">feedback</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_feedback_by_control_key</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">item</span><span class="p">)]</span> <span class="o">=</span> <span class="n">feedback</span>
-            <span class="k">yield</span> <span class="n">widget</span>
-            <span class="k">yield</span> <span class="n">feedback</span>
-            <span class="k">return</span>
-        <span class="k">yield</span> <span class="n">widget</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_bind_widget_to_node</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_widget_key</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">widget</span><span class="p">)]</span> <span class="o">=</span> <span class="n">node</span>
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">element_id</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">element_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">widget</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_node_for_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_widget_key</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">widget</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_find_ancestor_form</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">UINode</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">cursor</span> <span class="o">=</span> <span class="n">node</span>
-        <span class="k">while</span> <span class="n">cursor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">cursor</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"form"</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">cursor</span>
-            <span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parent_by_node_key</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">cursor</span><span class="p">))</span>
-        <span class="k">return</span> <span class="kc">None</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_button_pressed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Button</span><span class="o">.</span><span class="n">Pressed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"button"</span><span class="p">:</span>
-            <span class="n">action</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"button"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"submit"</span><span class="p">,</span> <span class="s2">"reset"</span><span class="p">}:</span>
-                <span class="n">form</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_find_ancestor_form</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">form</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"submit"</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">_submit_form</span><span class="p">(</span><span class="n">form</span><span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">_reset_form</span><span class="p">(</span><span class="n">form</span><span class="p">)</span>
-                    <span class="k">return</span>
-
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onclick"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_input_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Input</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">input</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">input</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-            <span class="n">key_payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span>
-                <span class="n">element_id</span><span class="p">,</span>
-                <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"character"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"input-change"</span><span class="p">},</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeydown"</span><span class="p">,</span> <span class="n">key_payload</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeyup"</span><span class="p">,</span> <span class="n">key_payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_text_area_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">TextArea</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">text_area</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">text_area</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">text_area</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
-            <span class="n">key_payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span>
-                <span class="n">element_id</span><span class="p">,</span>
-                <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"character"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"input-change"</span><span class="p">},</span>
-            <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeydown"</span><span class="p">,</span> <span class="n">key_payload</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeyup"</span><span class="p">,</span> <span class="n">key_payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_checkbox_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Checkbox</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">checkbox</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">checkbox</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stringify_value</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_switch_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Switch</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">switch</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">switch</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stringify_value</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_select_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">Select</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">select</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">select</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">Select</span><span class="o">.</span><span class="n">BLANK</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stringify_value</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_radio_set_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">RadioSet</span><span class="o">.</span><span class="n">Changed</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_feedback_for_widget</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">radio_set</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">radio_set</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">selected</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">selected</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">plain</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stringify_value</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_table_widget_row_selected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">TableWidget</span><span class="o">.</span><span class="n">RowSelected</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">event_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_row_select_event_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event_name</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"row_id"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">row_id</span><span class="p">},</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">UIEvent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">event_name</span><span class="p">,</span> <span class="n">element_id</span><span class="o">=</span><span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">payload</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_table_widget_sorted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">TableWidget</span><span class="o">.</span><span class="n">Sorted</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">event_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sort_event_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event_name</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
-            <span class="p">{</span><span class="s2">"column_key"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">column_key</span><span class="p">,</span> <span class="s2">"reverse"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">reverse</span><span class="p">)},</span>
-            <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">UIEvent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">event_name</span><span class="p">,</span> <span class="n">element_id</span><span class="o">=</span><span class="n">event</span><span class="o">.</span><span class="n">table_id</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">payload</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_editable_grid_widget_cell_committed</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">EditableGridWidget</span><span class="o">.</span><span class="n">CellCommitted</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">grid_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
-            <span class="p">{</span>
-                <span class="s2">"row_id"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">row_id</span><span class="p">,</span>
-                <span class="s2">"column_key"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">column_key</span><span class="p">,</span>
-                <span class="s2">"value"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-            <span class="p">},</span>
-            <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">grid_id</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_editable_grid_widget_cell_commit_failed</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">EditableGridWidget</span><span class="o">.</span><span class="n">CellCommitFailed</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">grid_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
-            <span class="p">{</span>
-                <span class="s2">"row_id"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">row_id</span><span class="p">,</span>
-                <span class="s2">"column_key"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">column_key</span><span class="p">,</span>
-                <span class="s2">"value"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                <span class="s2">"reason"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">reason</span><span class="p">,</span>
-            <span class="p">},</span>
-            <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">grid_id</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_list_markup_widget_item_selected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">ListMarkupWidget</span><span class="o">.</span><span class="n">ItemSelected</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">list_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">list_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_tree_markup_widget_item_selected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">TreeMarkupWidget</span><span class="o">.</span><span class="n">ItemSelected</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">tree_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">tree_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_command_palette_widget_command_selected</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">CommandPaletteWidget</span><span class="o">.</span><span class="n">CommandSelected</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">palette_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">palette_id</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_tabs_markup_widget_tab_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">TabsMarkupWidget</span><span class="o">.</span><span class="n">TabChanged</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">tabs_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"tab_id"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">tab_id</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">label</span><span class="p">},</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_change_event</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">tabs_id</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_dispatch_change_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"oninput"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onchange"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_dispatch_bound_event</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">element_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">event_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">event_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_bindings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">event_key</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">event_name</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">UIEvent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">event_name</span><span class="p">,</span> <span class="n">element_id</span><span class="o">=</span><span class="n">element_id</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_element_id_from_event_control</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Event</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">control</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"control"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">Widget</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">control</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">return</span> <span class="kc">None</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_tooltip_hint</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">""</span>
-        <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">""</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tooltip"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"help"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_event_payload</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">details</span><span class="p">)</span>
-        <span class="n">tooltip</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_hint</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">tooltip</span><span class="p">:</span>
-            <span class="n">payload</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"tooltip"</span><span class="p">,</span> <span class="n">tooltip</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">payload</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_focus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Focus</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span>
-            <span class="n">element_id</span><span class="p">,</span>
-            <span class="s2">"onfocus"</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"focus"</span><span class="p">}),</span>
-        <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_descendant_focus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">DescendantFocus</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span>
-            <span class="n">element_id</span><span class="p">,</span>
-            <span class="s2">"onfocus"</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"focus"</span><span class="p">}),</span>
-        <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_click</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Click</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">element_id</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">control</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"control"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span>
-            <span class="n">element_id</span><span class="p">,</span>
-            <span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">x</span><span class="p">),</span> <span class="s2">"y"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">y</span><span class="p">),</span> <span class="s2">"button"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">)},</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">Button</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onclick"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"chain"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"ondblclick"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">element_id</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">focused</span><span class="p">,</span> <span class="n">Widget</span><span class="p">):</span>
-            <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">focused</span><span class="o">.</span><span class="n">id</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span>
-            <span class="n">element_id</span><span class="p">,</span>
-            <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="s2">"character"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">character</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">},</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeydown"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-        <span class="c1"># Textual does not expose a dedicated key-release event; emit the same payload.</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onkeyup"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_enter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Enter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"enter"</span><span class="p">})</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onmouseenter"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onmouseover"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_leave</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">Leave</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"trigger"</span><span class="p">:</span> <span class="s2">"leave"</span><span class="p">})</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onmouseleave"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onmouseout"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_dispatch_scroll</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">MouseEvent</span><span class="p">,</span> <span class="n">direction</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">element_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_element_id_from_event_control</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="n">payload</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_event_payload</span><span class="p">(</span>
-            <span class="n">element_id</span><span class="p">,</span>
-            <span class="p">{</span>
-                <span class="s2">"direction"</span><span class="p">:</span> <span class="n">direction</span><span class="p">,</span>
-                <span class="s2">"delta_x"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">delta_x</span><span class="p">),</span>
-                <span class="s2">"delta_y"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">delta_y</span><span class="p">),</span>
-            <span class="p">},</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_bound_event</span><span class="p">(</span><span class="n">element_id</span><span class="p">,</span> <span class="s2">"onscroll"</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_mouse_scroll_up</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">MouseScrollUp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_scroll</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"up"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_mouse_scroll_down</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">MouseScrollDown</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_scroll</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"down"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_mouse_scroll_left</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">MouseScrollLeft</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_scroll</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">on_mouse_scroll_right</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">events</span><span class="o">.</span><span class="n">MouseScrollRight</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_scroll</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_emit_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">UIEvent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">callback</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">event_handlers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">callback</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">handle_event</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">callback</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_collect_form_controls</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">form_node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">UINode</span><span class="p">,</span> <span class="n">Widget</span><span class="p">]]:</span>
-        <span class="n">controls</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">UINode</span><span class="p">,</span> <span class="n">Widget</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span><span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
-                    <span class="k">continue</span>
-                <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CONTROL_TAGS</span><span class="p">:</span>
-                    <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">element_id</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">widget</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="n">controls</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">item</span><span class="p">,</span> <span class="n">widget</span><span class="p">))</span>
-                <span class="n">visit</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">children</span><span class="p">)</span>
-
-        <span class="n">visit</span><span class="p">(</span><span class="n">form_node</span><span class="o">.</span><span class="n">children</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">controls</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_control_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Input</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">widget</span><span class="o">.</span><span class="n">value</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">TextArea</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">widget</span><span class="o">.</span><span class="n">text</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Checkbox</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"input"</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"radio"</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">bool</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Switch</span><span class="p">):</span>
-            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Select</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">Select</span><span class="o">.</span><span class="n">BLANK</span> <span class="k">else</span> <span class="n">widget</span><span class="o">.</span><span class="n">value</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">RadioSet</span><span class="p">):</span>
-            <span class="n">pressed</span> <span class="o">=</span> <span class="n">widget</span><span class="o">.</span><span class="n">pressed_button</span>
-            <span class="k">if</span> <span class="n">pressed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">button</span> <span class="ow">in</span> <span class="n">widget</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">RadioButton</span><span class="p">):</span>
-                    <span class="k">if</span> <span class="n">button</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
-                        <span class="n">pressed</span> <span class="o">=</span> <span class="n">button</span>
-                        <span class="k">break</span>
-            <span class="k">if</span> <span class="n">pressed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pressed</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"value"</span> <span class="ow">in</span> <span class="n">pressed</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">pressed</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
-            <span class="k">return</span> <span class="n">pressed</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">plain</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported control widget </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_set_control_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Input</span><span class="p">):</span>
-            <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">TextArea</span><span class="p">):</span>
-            <span class="n">widget</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Checkbox</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"input"</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"radio"</span><span class="p">:</span>
-                <span class="n">expected</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
-                <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">expected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">==</span> <span class="n">expected</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Switch</span><span class="p">):</span>
-            <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Select</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">value</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-                <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">Select</span><span class="o">.</span><span class="n">BLANK</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">widget</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">value</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">RadioSet</span><span class="p">):</span>
-            <span class="n">selected_button</span><span class="p">:</span> <span class="n">RadioButton</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">for</span> <span class="n">button</span> <span class="ow">in</span> <span class="n">widget</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">RadioButton</span><span class="p">):</span>
-                <span class="n">button_value</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="n">button</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
-                    <span class="k">else</span> <span class="n">button</span><span class="o">.</span><span class="n">label</span><span class="o">.</span><span class="n">plain</span>
-                <span class="p">)</span>
-                <span class="k">if</span> <span class="n">button_value</span> <span class="o">==</span> <span class="n">value</span><span class="p">:</span>
-                    <span class="n">selected_button</span> <span class="o">=</span> <span class="n">button</span>
-                    <span class="k">break</span>
-            <span class="k">for</span> <span class="n">button</span> <span class="ow">in</span> <span class="n">widget</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">RadioButton</span><span class="p">):</span>
-                <span class="n">button</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">selected_button</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">button</span> <span class="ow">is</span> <span class="n">selected_button</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported control widget </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_required</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bool_attr</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"required"</span><span class="p">)):</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"checkbox"</span><span class="p">,</span> <span class="s2">"switch"</span><span class="p">}:</span>
-            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"input"</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"radio"</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">False</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">""</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_control_constraints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">text_value</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"input"</span><span class="p">:</span>
-            <span class="n">min_length</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"minlength"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">min_length</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">min_value</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">min_length</span><span class="p">)</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid minlength value on control"</span>
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text_value</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">min_value</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be at least </span><span class="si">{</span><span class="n">min_value</span><span class="si">}</span><span class="s2"> characters"</span>
-            <span class="n">max_length</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"maxlength"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">max_length</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">max_value</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_length</span><span class="p">)</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid maxlength value on control"</span>
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text_value</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_value</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be at most </span><span class="si">{</span><span class="n">max_value</span><span class="si">}</span><span class="s2"> characters"</span>
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"date-picker"</span><span class="p">,</span> <span class="s2">"calendar-picker"</span><span class="p">}:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">parsed</span> <span class="o">=</span> <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">text_value</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s2">"invalid date format, expected YYYY-MM-DD"</span>
-            <span class="n">min_value</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"min"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">max_value</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">min_value</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">parsed</span> <span class="o">&lt;</span> <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">min_value</span><span class="p">):</span>
-                        <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be on or after </span><span class="si">{</span><span class="n">min_value</span><span class="si">}</span><span class="s2">"</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid minimum date format on control"</span>
-            <span class="k">if</span> <span class="n">max_value</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">parsed</span> <span class="o">&gt;</span> <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">max_value</span><span class="p">):</span>
-                        <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be on or before </span><span class="si">{</span><span class="n">max_value</span><span class="si">}</span><span class="s2">"</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid maximum date format on control"</span>
-            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"calendar-picker"</span><span class="p">:</span>
-                <span class="n">month_value</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"month"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">month_value</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">parsed</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">month_value</span><span class="si">}</span><span class="s2">-"</span><span class="p">):</span>
-                    <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be in month </span><span class="si">{</span><span class="n">month_value</span><span class="si">}</span><span class="s2">"</span>
-            <span class="k">return</span> <span class="kc">None</span>
-
-        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"time-picker"</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">parsed_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">text_value</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s2">"invalid time format, expected HH:MM or HH:MM:SS"</span>
-            <span class="n">min_value</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"min"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">max_value</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">min_value</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">parsed_time</span> <span class="o">&lt;</span> <span class="n">time</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">min_value</span><span class="p">):</span>
-                        <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be at or after </span><span class="si">{</span><span class="n">min_value</span><span class="si">}</span><span class="s2">"</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid minimum time format on control"</span>
-            <span class="k">if</span> <span class="n">max_value</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">parsed_time</span> <span class="o">&gt;</span> <span class="n">time</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">max_value</span><span class="p">):</span>
-                        <span class="k">return</span> <span class="sa">f</span><span class="s2">"must be at or before </span><span class="si">{</span><span class="n">max_value</span><span class="si">}</span><span class="s2">"</span>
-                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="s2">"invalid maximum time format on control"</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">return</span> <span class="kc">None</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_stringify_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">""</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
-            <span class="k">return</span> <span class="s2">"true"</span> <span class="k">if</span> <span class="n">value</span> <span class="k">else</span> <span class="s2">"false"</span>
-        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_capture_initial_control_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">widget_key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_widget_key</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">element_id</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">widget</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CONTROL_TAGS</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_initial_control_values</span><span class="p">[</span><span class="n">widget_key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_control_value</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_default_feedback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
-        <span class="n">warning</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"warning"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">warning</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span><span class="s2">"warning"</span><span class="p">,</span> <span class="n">warning</span><span class="p">)</span>
-        <span class="n">suggestion</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"suggestion"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tooltip"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"help"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">suggestion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span><span class="s2">"suggestion"</span><span class="p">,</span> <span class="n">suggestion</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">(</span><span class="s2">"suggestion"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_set_control_feedback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">severity</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">feedback</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_feedback_by_control_key</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">node</span><span class="p">))</span>
-        <span class="k">if</span> <span class="n">feedback</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">severity_key</span> <span class="o">=</span> <span class="n">severity</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">severity_key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">,</span> <span class="s2">"warning"</span><span class="p">,</span> <span class="s2">"suggestion"</span><span class="p">}:</span>
-            <span class="n">severity_key</span> <span class="o">=</span> <span class="s2">"suggestion"</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">display</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">remove_class</span><span class="p">(</span><span class="s2">"bsml-field-feedback-error"</span><span class="p">)</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">remove_class</span><span class="p">(</span><span class="s2">"bsml-field-feedback-warning"</span><span class="p">)</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">remove_class</span><span class="p">(</span><span class="s2">"bsml-field-feedback-suggestion"</span><span class="p">)</span>
-        <span class="n">feedback</span><span class="o">.</span><span class="n">add_class</span><span class="p">(</span><span class="sa">f</span><span class="s2">"bsml-field-feedback-</span><span class="si">{</span><span class="n">severity_key</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_control_validation_error</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span>
-        <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">show_required</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_control_value</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">show_required</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_required</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-            <span class="k">return</span> <span class="s2">"required"</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_control_constraints</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_refresh_feedback_for_widget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">widget</span><span class="p">:</span> <span class="n">Widget</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">show_required</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_for_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CONTROL_TAGS</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_control_validation_error</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">show_required</span><span class="o">=</span><span class="n">show_required</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
-            <span class="k">return</span>
-        <span class="n">severity</span><span class="p">,</span> <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_feedback</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_initialize_control_feedback</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">widget_key</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_node_by_widget_key</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CONTROL_TAGS</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">element_id</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">widget</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">id</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span> <span class="o">!=</span> <span class="n">widget_key</span><span class="p">:</span>
-                <span class="k">continue</span>
-            <span class="n">severity</span><span class="p">,</span> <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_feedback</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_submit_form</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">form_node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">controls</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collect_form_controls</span><span class="p">(</span><span class="n">form_node</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">control_node</span><span class="p">,</span> <span class="n">widget</span> <span class="ow">in</span> <span class="n">controls</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_control_value</span><span class="p">(</span><span class="n">control_node</span><span class="p">,</span> <span class="n">widget</span><span class="p">)</span>
-            <span class="n">validation_error</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_control_validation_error</span><span class="p">(</span>
-                <span class="n">control_node</span><span class="p">,</span>
-                <span class="n">widget</span><span class="p">,</span>
-                <span class="n">show_required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="k">if</span> <span class="n">validation_error</span><span class="p">:</span>
-                <span class="n">key</span> <span class="o">=</span> <span class="n">control_node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">control_node</span><span class="o">.</span><span class="n">element_id</span> <span class="ow">or</span> <span class="n">control_node</span><span class="o">.</span><span class="n">tag</span>
-                <span class="n">errors</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">validation_error</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">control_node</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="n">validation_error</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">severity</span><span class="p">,</span> <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_feedback</span><span class="p">(</span><span class="n">control_node</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">control_node</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
-            <span class="n">field_name</span> <span class="o">=</span> <span class="n">control_node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">field_name</span><span class="p">:</span>
-                <span class="n">values</span><span class="p">[</span><span class="n">field_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-
-        <span class="n">form_id</span> <span class="o">=</span> <span class="n">form_node</span><span class="o">.</span><span class="n">element_id</span>
-        <span class="k">if</span> <span class="n">errors</span><span class="p">:</span>
-            <span class="n">invalid_event_name</span> <span class="o">=</span> <span class="n">form_node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"oninvalid"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">invalid_event_name</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span>
-                    <span class="n">UIEvent</span><span class="p">(</span>
-                        <span class="n">name</span><span class="o">=</span><span class="n">invalid_event_name</span><span class="p">,</span>
-                        <span class="n">element_id</span><span class="o">=</span><span class="n">form_id</span><span class="p">,</span>
-                        <span class="n">value</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"errors"</span><span class="p">:</span> <span class="n">errors</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="n">values</span><span class="p">},</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-                    <span class="p">)</span>
-                <span class="p">)</span>
-            <span class="k">return</span>
-
-        <span class="n">submit_event_name</span> <span class="o">=</span> <span class="n">form_node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"onsubmit"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">submit_event_name</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span>
-                <span class="n">UIEvent</span><span class="p">(</span>
-                    <span class="n">name</span><span class="o">=</span><span class="n">submit_event_name</span><span class="p">,</span>
-                    <span class="n">element_id</span><span class="o">=</span><span class="n">form_id</span><span class="p">,</span>
-                    <span class="n">value</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_reset_form</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">form_node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">control_node</span><span class="p">,</span> <span class="n">widget</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collect_form_controls</span><span class="p">(</span><span class="n">form_node</span><span class="p">):</span>
-            <span class="n">initial</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_initial_control_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">widget</span><span class="p">))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_value</span><span class="p">(</span><span class="n">control_node</span><span class="p">,</span> <span class="n">widget</span><span class="p">,</span> <span class="n">initial</span><span class="p">)</span>
-            <span class="n">severity</span><span class="p">,</span> <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_feedback</span><span class="p">(</span><span class="n">control_node</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_set_control_feedback</span><span class="p">(</span><span class="n">control_node</span><span class="p">,</span> <span class="n">severity</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
-
-        <span class="n">reset_event_name</span> <span class="o">=</span> <span class="n">form_node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"onreset"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">reset_event_name</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">UIEvent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">reset_event_name</span><span class="p">,</span> <span class="n">element_id</span><span class="o">=</span><span class="n">form_node</span><span class="o">.</span><span class="n">element_id</span><span class="p">))</span>
-
+<div class="viewcode-block" id="BraveApp.handle_event">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp.handle_event">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">handle_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">UIEvent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">del</span> <span class="n">event</span>
+<span class="w">        </span><span class="sd">"""Ignore a UI event. Subclasses override this to handle events.</span>
 
+<span class="sd">        Args:</span>
+<span class="sd">            event: The UI event raised by a BSML element.</span>
+
+<span class="sd">        """</span>
+        <span class="k">del</span> <span class="n">event</span></div>
+
+
+<div class="viewcode-block" id="BraveApp.set_text">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp.set_text">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set the text of a rendered element.</span>
+
+<span class="sd">        The update method depends on the widget type. ``Static`` uses</span>
+<span class="sd">        ``update``. ``Input`` and ``TextArea`` set their text value. ``Button``</span>
+<span class="sd">        and ``Checkbox`` set their label.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            element_id: The ``id`` of the rendered element to update.</span>
+<span class="sd">            value: The new text.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``value`` is not a string.</span>
+<span class="sd">            KeyError: If no rendered element has ``element_id``.</span>
+<span class="sd">            ValueError: If the element type does not support text updates.</span>
+
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"value must be a string"</span><span class="p">)</span>
-        <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widget_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span>
+        <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">widget_by_id</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">widget</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No rendered element with id </span><span class="si">{</span><span class="n">element_id</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Static</span><span class="p">):</span>
@@ -1045,12 +192,20 @@
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">Checkbox</span><span class="p">):</span>
             <span class="n">widget</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Element </span><span class="si">{</span><span class="n">element_id</span><span class="si">!r}</span><span class="s2"> does not support text updates."</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Element </span><span class="si">{</span><span class="n">element_id</span><span class="si">!r}</span><span class="s2"> does not support text updates."</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="BraveApp.set_footer_message">
 <a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BraveApp.set_footer_message">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_footer_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Optional helper hook for host shells embedding this app."""</span>
+<span class="w">        </span><span class="sd">"""Set the footer message for host shells embedding this app.</span>
+
+<span class="sd">        Does nothing if the app is not mounted or has no ``#footer`` element.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            text: The message to show in the footer.</span>
+
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_mounted</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">query_one</span><span class="p">(</span><span class="s2">"#footer"</span><span class="p">)</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
@@ -1070,7 +225,7 @@
       &#169;.
       
       |
-      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.1.3</a>
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
       
     </div>

@@ -2,9 +2,8 @@
 
 import json
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -13,55 +12,17 @@ from brave.core.config.models import Config
 from brave.core.extensions.manifest import ExtensionManifest
 from brave.core.extensions.registry import ExtensionRegistry
 from brave.engine import Engine
-from http_client import HttpClient
-from http_connection_error import HttpConnectionError
-from http_timeout_error import HttpTimeoutError
+from doubles.extensions.http_client.echo_handler import EchoHandler
+from http_client.http_client_http_client import HttpClient
+from http_client.http_client_http_connection_error import HttpConnectionError
+from http_client.http_client_http_timeout_error import HttpTimeoutError
 
 PLUGIN_DIR = Path(__file__).resolve().parents[3] / "extensions" / "http-client"
 
 
-class _EchoHandler(BaseHTTPRequestHandler):
-    """Returns JSON describing the request; special paths for error cases."""
-
-    def log_message(self, *args) -> None:  # silence test noise
-        pass
-
-    def _respond(self) -> None:
-        parsed = urlparse(self.path)
-        if parsed.path == "/fail":
-            body = b'{"error": "not found"}'
-            self.send_response(404)
-        elif parsed.path == "/slow":
-            import time
-
-            time.sleep(1.0)
-            body = json.dumps({"path": parsed.path}).encode("utf-8")
-            self.send_response(200)
-        else:
-            length = int(self.headers.get("Content-Length", 0)) or 0
-            raw = self.rfile.read(length) if length else b""
-            body = json.dumps(
-                {
-                    "method": self.command,
-                    "path": parsed.path,
-                    "query": parse_qs(parsed.query),
-                    "content_type": self.headers.get("Content-Type"),
-                    "body": raw.decode("utf-8") or None,
-                }
-            ).encode("utf-8")
-            self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(body)
-
-    do_GET = _respond  # type: ignore[assignment]
-    do_POST = _respond  # type: ignore[assignment]
-    do_PUT = _respond  # type: ignore[assignment]
-
-
 @pytest.fixture(scope="module")
 def server():
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _EchoHandler)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), EchoHandler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -113,7 +74,7 @@ def test_connection_failure_raises_http_connection_error():
 def test_http_client_default_enables_ssl_verification():
     client = HttpClient()
     assert client.verify_ssl is True
-    assert client._ssl_context.check_hostname is True  # noqa: SLF001 - verify context contract
+    assert client._ssl_context.check_hostname is True
 
 
 def test_extension_registers_http_client_service(server, tmp_path):

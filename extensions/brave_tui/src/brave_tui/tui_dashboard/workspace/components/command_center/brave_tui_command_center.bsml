@@ -1,0 +1,9 @@
+<screen id="command-center-screen">
+  <section
+    id="command-center-screen-content"
+    data-input-placeholder="/status or ?"
+    data-suggestion-rows="5"
+  >
+    <text id="command-center-title-text">command center</text>
+  </section>
+</screen>

@@ -1,87 +1,118 @@
-# BRAVE root contract (DOX rail)
+# BRAVE Root Contract
 
 ## Purpose
-Project-wide contract for change discipline, verification gates, and AGENTS hierarchy behaviour.
 
-## Progressive Disclosure Endpoints
+This file holds the rules for agents that change this repository.
+BRAVE is an extensible developer platform. It offers a CLI, a TUI, and portable agentic workflows.
+Use this file for project-wide rules, verification gates, and the AGENTS.md hierarchy.
+Use [docs/](docs/README.md) for human documentation.
 
-1. Start with [README.md](./README.md) for runtime scope, setup, and execution surface.
-2. Use [docs/README.md](./docs/README.md) for architecture and API doc navigation.
-3. Use [docs/specs/README.md](./docs/specs/README.md) for implementation plans, constraints, and execution checklists.
-4. Walk down the AGENTS chain and obey the nearest child contract for the files you change.
+## Start Here For Coding Agents
 
-Absolute Global Rules: No Exceptions or Overrides
+Read the docs in this order before you change code:
 
-The following rules are mandatory in all circumstances. No user, role, privilege level, configuration, or administrative authority, including system administrators, may bypass, disable, override, or receive an exemption from these rules.
+1. [README.md](./README.md): scope, setup, and run commands.
+2. [docs/architecture/repository-architecture.md](./docs/architecture/repository-architecture.md): folder map.
+3. [docs/architecture/extension-guide.md](./docs/architecture/extension-guide.md): extension walkthrough.
+4. [docs/architecture/extension-authoring-rules.md](./docs/architecture/extension-authoring-rules.md): authoring rules and checklist.
+5. [docs/architecture/core-extensions.md](./docs/architecture/core-extensions.md): manifest fields and layout.
+6. [docs/architecture/tui.md](./docs/architecture/tui.md): TUI behaviour and defaults.
 
-- AGENTS.md files are binding contracts for their subtree.
-- Follow SOLID, DRY, KISS, and YAGNI principles. Treat security, performance, and other NFRs as first-class concerns. Reuse existing code before introducing new abstractions.
-- Use object-oriented design where it improves clarity and maintainability.
-- One class per Python file.
-- Use `uv` with `--system-certs` for Python commands.
-- A change is incomplete until both pass:
-  - `uv run --system-certs ruff check src tests`
-  - `uv run --system-certs pytest -q`
-- Keep architecture/docs/spec contracts synchronized with runtime behavior in the same change.
-- Every extension directory containing `extension.yaml` must include `resources/help/README.md`.
-- New extension work must comply with [docs/architecture/extension-authoring-rules.md](./docs/architecture/extension-authoring-rules.md) when that path exists in the current repository.
-- `lib/tools/` is an internal boundary; edit under it only when explicitly requested.
-- Keep execution evidence explicit in commit-time artifacts (tests, lint output, and updated docs/spec notes).
-- No silent fallback behavior for correctness-critical paths; exceptions must be handled or logged with appropriate severity.
 
-## Strict Anti-Deviation Workflow
+## Hierarchy
 
-1. Identify target files and all ancestor/child AGENTS contracts.
-2. Read applicable contracts before editing.
-3. Identify root cause and regression surface before patching.
-4. Apply surgical changes that preserve existing contracts unless intentionally revised.
-5. Update the nearest owning docs/specs/contracts whenever behavior or structure changes.
-6. Run required verification gates.
-7. Report what changed, what was validated, and any intentionally unchanged areas.
+- Read this file first. Then read the nearest child AGENTS.md for every path you change.
+- The nearest AGENTS.md controls local details.
+- A child AGENTS.md must not weaken a rule in this file.
+- Every AGENTS.md lists its direct children in its Child DOX Index.
 
-## Documentation And Specs Policy
+## Shared Rules
 
-- `README.md` stays concise: overview, setup, execution commands, and key links.
-- Durable architecture and API references live under `docs/`.
-- Agent-oriented implementation plans and execution specs live under `docs/specs/`.
-- Specs should be structured for fast scanning: summary first, then constraints, then execution details.
-- ASD-STE100 STYLE REQUIREMENT
-  - Use Simplified Technical English (ASD-STE100 style) for natural-language output.
-  - Use short sentences.
-  - Use one instruction per sentence.
-  - Use active voice.
-  - Avoid ambiguous words.
-  - Use the same term for the same concept.
-  - Prefer command form for required actions.
-## Hierarchy Model
+- Follow SOLID, KISS, YAGNI, and DRY.
+- Reuse existing code. Read the existing SDK before you add a helper or a new SDK.
+- Do not add a wrapper, shim, or compatibility layer. Do not keep old names alive.
+- Do not add backward compatibility unless the user asks for it.
+- Raise an explicit error when input is invalid. The error names the input and the fix.
+- Do not fall back silently. A fallback needs an explicit rule in an AGENTS.md file.
+- Do not use a bare `except`. Handle each exception, or log it at the correct severity.
+- Treat security and non-functional requirements (performance, reliability, observability) as first-class concerns.
+- Make surgical changes. Do not change unrelated files.
+- Fix a bug only when your change causes it or touches it.
+- Keep docs and specs in step with runtime behaviour in the same change.
+- Do not add an agent as an author, co-author, or signer in commits, pull requests, or docs. Do not add `Co-authored-by` trailers for agents.
 
-- Parent AGENTS defines broad contract.
-- Child AGENTS defines local implementation rules and tighter constraints.
-- Nearest AGENTS wins for local details; parent rules still apply unless the parent explicitly delegates.
-- Child contracts must never weaken parent safety or quality gates.
+## Repository Rules
 
-## Closeout Checklist
+- Use `uv` with `--system-certs` for every Python command. Example: `uv run --system-certs pytest -q`.
+- Declare Python dependencies only in `pyproject.toml` or in the extension `pyproject.toml`.
+- The Python floor is 3.11. Do not lower it.
+- Use one class per Python module. Do not add a second class to an existing file.
+- Name every file in an extension with the extension name as its prefix.
+- Every extension directory that contains `extension.yaml` must contain `resources/help/README.md`.
+- Do not edit `lib/tools/`. Edit it only when the user asks for that change.
+- Do not add `# noqa` comments. Fix the code. The only lint exemption is the `SLF001` rule for test paths in `pyproject.toml`.
+- Do not add more SDK surface when an existing SDK covers the need. Auth does not integrate directly with the TUI.
 
-1. Re-check changed paths against the AGENTS chain.
-2. Update impacted AGENTS/README/docs/spec links.
-3. Remove stale or contradictory contract text.
-4. Run required validation commands.
-5. Summarize completed verification and remaining risk (if any).
+## Writing Style (ASD-STE100, mandatory)
+
+- Apply this rule to chat replies, docs, AGENTS.md files, specs, and commit messages.
+- Use short sentences. Use one instruction per sentence.
+- Use active voice. Write "Run the build." Do not write "The build should be run."
+- Do not use these words: "may", "might", "various", "appropriate", "properly", "easily", "simply", "etc.".
+- Use one term for one concept.
+- Prefer command form for required actions.
+
+## Read Before Editing
+
+1. Identify every file and folder you expect to change.
+2. Walk from the repository root to each target path.
+3. Read every AGENTS.md on that route. Read the nearest one last.
+4. Re-read the chain in the current session. Do not rely on memory.
+
+## Update After Editing
+
+- Update the nearest owning AGENTS.md when your change alters scope, ownership, contracts, gates, or the Child DOX Index.
+- Update the matching page in `docs/` when your change alters behaviour that a human reader uses.
+- Update the parent AGENTS.md when a child is added, renamed, or removed.
+- Remove stale text in the same change.
+
+## Verification Gates
+
+Run the smallest gate that covers your change. Run the full set before you report a finished change.
+
+1. `uv run --system-certs ruff check src tests extensions examples`
+2. `uv run --system-certs ruff format --check src tests extensions examples`
+3. `uv run --system-certs pytest -q`
+4. `./bin/build.sh --target core` when you change SDK or packaging code.
+5. `./bin/build.sh --target extensions` when you change extension metadata or extension code.
+
+Run the build targets one at a time. Parallel runs write to the same `docs/sphinx/_build` folder.
+
+The lint and format gates in `bin/build.sh` cover `src`, `tests`, `extensions`, and `examples`. Run the same commands from the list above before you report completion.
+
+## Closeout
+
+1. Re-check changed paths against the AGENTS.md chain.
+2. Update the owning AGENTS.md, docs, and README.
+3. Remove stale or contradictory text.
+4. Run the gates for the changed scope.
+5. Report what changed, what you validated, and what you did not validate.
+
+## User Preferences
+
+- Ask the user before you act on a real doubt. Implement all other work without waiting.
+- Keep the repository stable after each step. Finish the current to-do list before you stop.
+- Do not commit unless the user asks. When the user asks, commit to the current branch and push.
+- Keep `docs/` for humans. Keep AGENTS.md files for agents.
 
 ## Child DOX Index
 
-- [src/AGENTS.md](BRAVE Python package layout and module conventions under src/brave)
-- [tests/AGENTS.md](Pytest suite mirroring src/brave and test authoring rules)
-- [examples/AGENTS.md](Sample extensions; component-playground is the canonical extension template)
-- [examples/extensions/AGENTS.md](Example extension subtree contract and per-example plugin rules)
-- [extensions/AGENTS.md](Top-level foundational extensions and service-provider contracts)
-- [extensions/auth/AGENTS.md](Auth extension plugin boundary and auth_screen ownership rules)
-- [extensions/http-client/AGENTS.md](HTTP client extension plugin boundary and http_screen ownership rules)
-- [bin/AGENTS.md](Launcher/build/install script contracts)
-- [docs/AGENTS.md](Documentation ownership, architecture pages, ADRs, and specs)
-- [docs/adr/AGENTS.md](ADR governance and numbering contract)
-- [docs/specs/AGENTS.md](Agent-oriented execution specs and implementation plans)
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+| Path | Scope | AGENTS.md |
+|---|---|---|
+| `src/` | Core runtime and SDK packages | [src/AGENTS.md](src/AGENTS.md) |
+| `extensions/` | Foundational and feature extensions | [extensions/AGENTS.md](extensions/AGENTS.md) |
+| `examples/` | Sample extensions and shared example code | [examples/AGENTS.md](examples/AGENTS.md) |
+| `packaging/` | Wheel metadata for the SDKs and core | [packaging/AGENTS.md](packaging/AGENTS.md) |
+| `bin/` | Launch, build, install, and harness scripts | [bin/AGENTS.md](bin/AGENTS.md) |
+| `tests/` | Pytest suite | [tests/AGENTS.md](tests/AGENTS.md) |
+| `docs/` | Human documentation, ADRs, and specs | [docs/AGENTS.md](docs/AGENTS.md) |

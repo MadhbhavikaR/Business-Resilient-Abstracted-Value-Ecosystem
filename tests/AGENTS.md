@@ -1,25 +1,21 @@
-# tests/ — test suite
+# DOX: tests
 
 ## Purpose
-Pytest suite mirroring `src/brave` exactly (e.g. `src/brave/core/bus/bus.py` to `tests/core/bus/test_bus.py`).
-
-## Ownership
-- One test module per source module; package-level behavior may use a single `test_<package>.py`.
+Pytest suite for the core, the SDKs, the bin scripts, and the foundational extensions.
 
 ## Local Contracts
-- No `__init__.py` files; pytest runs with importlib import mode and `pythonpath = ["src"]` (configured in pyproject).
-- Tests must not share mutable state between test functions.
-- Assert on contracts documented in `docs/` and `docs/specs/`, not on implementation details.
-
-## Work Guidance
-- Add tests for every new source module in the same task that adds the module.
+- Group tests by owning package. Mirror the layout of `src/brave/core/` under `tests/core/`.
+- Do not add `__init__.py` files under `tests/`.
+- Use `tests/bin/` for shell scripts. Use fake executables in place of real runtimes.
+- Assert documented contracts. Do not assert on private helper output.
+- Do not share mutable state between tests. Use fixtures.
+- Use fake objects for the TUI runtime, the context, and capability callers. Do not call a live host in unit tests.
+- Name each new file `test_<topic>.py`.
+- Keep one class per Python file. Put test helper classes (fakes, stubs, test apps) in `tests/doubles/<area>/<class_snake>.py`. Import them as `doubles.<area>.<module>`. `tests/conftest.py` adds `tests/` to `sys.path`.
+- Extension tests use their own `fakes/` folder. That folder follows the same one-class-per-file rule.
+- SLF001 (private access) is ignored in test paths by the `[tool.ruff.lint.per-file-ignores]` policy in `pyproject.toml`. This covers `tests/**` and `extensions/**/tests/**`.
+- `# noqa` comments are forbidden in test paths. Fix the code instead. Do not add a per-file ignore unless this file gives the reason.
 
 ## Verification
-- `uv run --system-certs pytest -q` — the whole suite green is the gate.
-
-## Child DOX Index
-Not yet populated.
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+- `uv run --system-certs pytest -q`
+- `uv run --system-certs ruff check src tests extensions examples`

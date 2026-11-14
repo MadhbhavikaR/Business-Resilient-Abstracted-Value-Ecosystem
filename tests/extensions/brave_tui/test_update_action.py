@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_runtime_pkg.update_action import UpdateAction
+from brave_tui.tui_runtime_pkg.brave_tui_update_action import UpdateAction
 
 
 class TestUpdateAction:

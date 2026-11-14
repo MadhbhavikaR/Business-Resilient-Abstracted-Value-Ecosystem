@@ -1,61 +1,90 @@
-# Core Config
+# Core configuration
 
-Configuration is a set of named layers merged into one flat, dotted-key `Config` with per-key source tracking. Code lives in `src/brave/core/config/` with tests mirrored under `tests/core/config/`.
+This page explains how BRAVE reads settings. It explains the layers, the key names, and the rules that an extension must follow.
 
-## Components
+## Summary
 
-| Module | Class / function | Responsibility |
+- A setting has a dotted key, for example `extensions.greeter.greeting`.
+- A value comes from one of five layers. A higher layer wins.
+- Each extension reads its own settings under `extensions.<name>`.
+- The host records the source of each value. Use `source_of` to read it.
+
+## The five layers
+
+Lowest priority first:
+
+| Order | Layer | Where it comes from |
 | --- | --- | --- |
-| `models.py` | `Config` | Frozen mapping of dotted key -> value plus key -> source layer; `get`, `has`, `keys`, `source_of`, `section(prefix)`, `as_dict()` |
-| `file.py` | `load_config_file(path)`, `flatten_mapping(data, prefix)` | Parse YAML/JSON config files into `(layer name = file stem, flat dotted mapping)` |
-| `env.py` | `env_layer(prefix="BRAVE", environ=None)` | Environment variables as a string-valued layer |
-| `resolver.py` | `resolve_config(layers)` | Merge named layers left-to-right (later wins) into a `Config` |
-| `validation.py` | `validate_config(config, schema)` | Required/type/allowed rules per dotted key; all violations collected in one error |
+| 1 | Extension defaults | The `config.yaml` file in each extension folder. |
+| 2 | Config files from the command line | Each `--config FILE` option of `brave exec`. |
+| 3 | Home config | The file `config.yaml` in the BRAVE home folder. |
+| 4 | Environment variables | Variables that start with `BRAVE_`. |
+| 5 | Command line overrides | Overrides given at run time by the host. |
 
-Core errors live in `src/brave/core/exceptions/`: `ConfigError` (base), `ConfigValidationError`.
+The BRAVE home folder is the value of `BRAVE_HOME`. When `BRAVE_HOME` is not set, the folder is `~/.brave`.
 
-## Standardized layer model
+## Key names
 
-Layer precedence (low to high) as assembled by `BootstrapCompositionRoot.build_config(...)`:
+- Keys use dots to separate levels. Example: `core.log.level`.
+- A key in a config file uses nested mappings. The host joins the names with dots.
+- An environment variable uses the form `BRAVE_<LEVEL>__<LEVEL>__<NAME>`.
+- Each `__` in the variable name starts a new level.
+- Each `_` inside one level becomes a dot.
 
-| # | Layer name | Source | Notes |
-| --- | --- | --- | --- |
-| 1 | `ext:<plugin>` | the plugin's own optional `config.yaml`/`.yml`/`.json`, shipped in its directory | keys namespaced under `extensions.<name>.`; lowest precedence, never modified at runtime |
-| 2 | `file:<stem>` | global central config files passed in order (e.g. `base.yaml` then `local.yaml`) | later file wins; layer name is the file stem, so stems must be unique |
-| 3 | `home` | user-home config at `<brave_home>/config.yaml` (`$BRAVE_HOME`, else `~/.brave`) | loaded only when that file exists; pass `home_path=None` to skip — see [Core Secrets](./core-secrets.md) for resolution and permissions |
-| 4 | `env` | environment variables | always last, so it wins for ops/runtime overrides |
+The rules give these results. Each line shows a variable and the key it sets:
 
-Rules:
-
-- **Flat dotted keys** everywhere; nested YAML is flattened at load time. Every key records which layer won it (`config.source_of(key)`), making any override auditable.
-- **Global platform keys stay at the root**: `db.host`, `log.level`, `general.log.file.enabled`, ...
-- **User-home layer** (`home`): resolved from `$BRAVE_HOME`, else `~/.brave`; an absent file contributes nothing to the merge — see [Core Secrets](./core-secrets.md).
-- **Plugin-specific keys are always namespaced** under `extensions.<plugin_name>.`; higher layers may override them (central file section or env variable). Plugins read their slice with `config.section("extensions.<name>")`.
-- **Environment naming**: `<PREFIX>_<REST>` where `<REST>` splits on double underscores into path segments and single underscores inside a segment become dots — `BRAVE_DB__HOST` -> `db.host`, `BRAVE_LOG_LEVEL` -> `log.level`, `BRAVE_EXTENSIONS__COMPONENT-PLAYGROUND__TIMES` -> `extensions.component-playground.times`. Values stay raw strings; variables are sorted for determinism.
-- **Validation is uniform**: `validate_config(config, schema)` rules (`required`, `type`, `allowed`) apply to any dotted key, including namespaced plugin keys; all problems are reported together in one `ConfigValidationError`.
-
-## Usage
-
-```python
-from brave.bootstrap import BootstrapCompositionRoot
-from brave.core.config import validate_config
-
-registry = BootstrapCompositionRoot.build_extension_registry(["examples/extensions"])
-config = BootstrapCompositionRoot.build_config(
-    ["base.yaml", "local.yaml"],        # later file wins
-    environ=os.environ,                 # env always wins
-    extensions=registry,                # plugin defaults are the floor
-    # home_path defaults to auto -> the user-home layer (~/.brave/config.yaml); pass None to skip it
-)
-validate_config(config, {"db.host": {"required": True, "type": str}})
+```text
+BRAVE_CORE_LOG_LEVEL=debug                  -> core.log.level = debug
+BRAVE_EXTENSIONS__GREETER__GREETING=Hi      -> extensions.greeter.greeting = Hi
 ```
 
-## Framework-level keys
+Use lower case in config files. Use upper case in environment variables.
 
-- `log.level`: console/root logger level (`debug|info|warning|error|critical`).
-- `general.log.file.enabled`: enable framework-wide rotating file logging.
-- `general.log.file.path`: target file path (default `~/.brave/logs/brave.log`).
-- `general.log.file.level`: file log level (defaults to `log.level`).
-- `general.log.file.max_mb`: maximum file size before rotation (default `50`).
-- `general.master_login.timeout_minutes`: master-key session timeout in minutes before TUI re-locks (default `15`).
-- `general.master_login.warn_before_minutes`: warning lead time in minutes before timeout warning prompts (default `2`).
+## Config files for overrides
+
+An override file sets values for named extensions. Use this form:
+
+```yaml
+extensions:
+  greeter:
+    greeting: Hi
+```
+
+Pass the file with the `--config` option:
+
+```bash
+brave exec --extension ./greeter --config my-override.yaml greet --who Ada
+```
+
+## How an extension reads its settings
+
+The engine calls `on_initialize` with the settings of the extension. The settings are the section `extensions.<name>`.
+
+Read a value with a default in your code:
+
+```python
+def on_initialize(self, config=None) -> None:
+    self._greeting = (config or {}).get("greeting", "Hello")
+```
+
+The `config` object has these methods:
+
+| Method | Purpose |
+| --- | --- |
+| `get(key, default=None)` | Return the value of one key, or `default` when the key is not set. |
+| `has(key)` | Return `True` when the key is set. |
+| `keys()` | Return all keys as a tuple. |
+| `section(prefix)` | Return the keys under one prefix as a dictionary. |
+| `source_of(key)` | Return the name of the layer that set the key, or `None`. |
+| `as_dict()` | Return all values as a dictionary. |
+
+The `run` hook gets an `EngineContext`. Its `config` field is the complete config object. Use `section("extensions.<name>")` for your own keys.
+
+## Validation
+
+The package `brave.core.config` contains a schema validator named `validate_config`. The runtime does not call it for extension settings. Do not rely on it to check settings. Check your own values in `on_initialize` and raise an error when a value is wrong.
+
+## Not verified on a live host
+
+- The order of the layers was read in code. The layer order was not checked with a live home config file.
+- The variable form for the home config file was not run on a live host.

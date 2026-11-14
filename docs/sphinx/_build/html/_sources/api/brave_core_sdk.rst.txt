@@ -24,3 +24,7 @@ brave_core_sdk
 .. automodule:: brave_core_sdk.workflow
    :members:
    :show-inheritance:
+
+.. automodule:: brave_core_sdk.extension_cli.extension_command_router
+   :members:
+   :show-inheritance:

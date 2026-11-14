@@ -6,11 +6,12 @@ from __future__ import annotations
 class TuiSdkNotifications:
     """Notification helper methods exposed to extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -31,6 +32,7 @@ class TuiSdkNotifications:
 
         Returns:
             str: Notification id.
+
         """
         return self._runtime.push_notification(
             severity=severity,
@@ -48,6 +50,7 @@ class TuiSdkNotifications:
 
         Returns:
             bool: ``True`` if the notification state changed.
+
         """
         changed = self._runtime.notifications.mark_read(notification_id)
         if changed:
@@ -59,6 +62,7 @@ class TuiSdkNotifications:
 
         Returns:
             bool: ``True`` if the notification state changed.
+
         """
         changed = self._runtime.notifications.mark_unread(notification_id)
         if changed:

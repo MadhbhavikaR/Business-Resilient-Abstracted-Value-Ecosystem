@@ -18,7 +18,7 @@ import pytest
 
 def _add_plugin_dirs() -> None:
     root = Path(__file__).resolve().parents[2] / "extensions"
-    for name in ("http-client", "auth", "brave_tui"):
+    for name in ("http-client", "terminal", "auth", "brave_tui"):
         entry = str(root / name / "src")
         if entry not in sys.path:
             sys.path.insert(0, entry)

@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from http_request_composer import HttpRequestComposer
+from http_client.http_client_http_request_composer import HttpRequestComposer
 
 
 def test_compose_rejects_multiple_body_inputs() -> None:

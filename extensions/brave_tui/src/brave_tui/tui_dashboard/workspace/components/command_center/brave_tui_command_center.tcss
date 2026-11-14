@@ -1,0 +1,19 @@
+#command-center {
+  dock: bottom;
+  border: round #6fc7ff;
+  padding: 0 1;
+  width: 100%;
+}
+
+#command-center-title {
+  color: #88dfff;
+  text-style: bold;
+}
+
+#command-input {
+  width: 100%;
+}
+
+#command-suggestions {
+  color: #88bfe8;
+}

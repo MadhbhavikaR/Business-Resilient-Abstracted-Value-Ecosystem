@@ -1,17 +1,14 @@
 # DOX: examples/extensions/component-playground
 
 ## Purpose
-Component showcase example for BRAVE extension authoring patterns.
+Shows the CLI, TUI, and settings patterns of a BRAVE extension.
 
 ## Local Contracts
-- Keep runtime screen contracts in `src/playground_screen/` (`playground.bsml`, `playground.tcss`, controller/model/cli modules).
-- Keep per-section BSML fragments in `src/playground_screen/components/`.
-- Keep `extension.yaml` entry point mapped to an importable module in `src/`.
-- Keep help docs in `resources/help/` aligned with command and screen behavior.
+- Keep the screen in `src/component_playground/playground_screen/`: `playground.tcss` and `playground_controller.py`.
+- Keep the BSML fragments for each section in `src/component_playground/playground_screen/components/`.
+- Keep the CLI wrapper in `src/component_playground/component_playground_cli.py`.
+- Keep the entry point in `src/component_playground/component_playground.py`.
+- Keep all Python code in the one package `src/component_playground/`. Keep imports package-qualified, for example `from component_playground.services.snippet_catalog import SnippetCatalog`.
 
 ## Verification
 - `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py -k component_playground`
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.

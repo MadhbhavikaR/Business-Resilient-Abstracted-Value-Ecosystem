@@ -1,0 +1,6 @@
+<progress
+  id="progress-bar-region"
+  total="100"
+  value="35"
+  show-percentage="true"
+/>

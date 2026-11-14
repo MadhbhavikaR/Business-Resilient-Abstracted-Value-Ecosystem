@@ -1,6 +1,6 @@
 """Tests for surface descriptor module."""
 
-from tui_surfaces.surface_descriptor import (
+from brave_tui_sdk.surface_descriptor import (
     LIFETIME_MODAL,
     LIFETIME_OVERLAY,
     LIFETIME_PERSISTENT,

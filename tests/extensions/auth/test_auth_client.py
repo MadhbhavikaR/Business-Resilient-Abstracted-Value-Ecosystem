@@ -5,23 +5,30 @@ import time
 
 import pytest
 
+from auth.auth_client import OAuthClient
+from auth.auth_record import TokenRecord
+from auth.auth_ui_port import AuthUiPort
 from brave.core.secrets.secret_store import SecretStore
-from http_client import HttpClient
-from auth_client import OAuthClient
-from auth_record import TokenRecord
+from doubles.extensions.auth.fake_device_flow_client import FakeDeviceFlowClient
+from doubles.extensions.auth.recording_http import RecordingHttp
+from doubles.extensions.auth.response import Response
+from http_client.http_client_http_client import HttpClient
 
 KEY = b"auth-client-test-master-key"
+
+
+def _headless_ui() -> AuthUiPort:
+    return AuthUiPort(lambda: None)
 
 
 def _client(tmp_path, token_url, store_file="secrets.enc", section=None):
     if section is None:
         section = {
-            "providers": {
-                "a": {"flow": "client_credentials", "token_url": token_url, "client_id": "id-a"}
-            }
+            "providers": {"a": {"flow": "client_credentials", "token_url": token_url, "client_id": "id-a"}}
         }
     store = SecretStore(path=tmp_path / store_file, master_key=KEY)
-    return OAuthClient(HttpClient(base_url="", timeout=5), store, section), store
+    client = OAuthClient(HttpClient(base_url="", timeout=5), store, section, ui=_headless_ui())
+    return client, store
 
 
 def _seed(store, access_token="old", refresh_token=None, expires_in_seconds=-10):
@@ -144,405 +151,23 @@ def test_missing_secret_raises(auth_server, tmp_path, monkeypatch):
         client.get_access_token("a")
 
 
-def test_device_code_flow_cancel_updates_footer_and_closes_popup(tmp_path, monkeypatch):
-    class AppStub:
-        def __init__(self):
-            self.messages = []
-            self.popup_opened = False
-            self.popup_closed = False
-            self.thread_dispatch_calls = 0
-
-        def call_from_thread(self, callback, *args, **kwargs):  # noqa: ANN001
-            self.thread_dispatch_calls += 1
-            return callback(*args, **kwargs)
-
-        def set_footer_message(self, text):
-            self.messages.append(str(text))
-
-        def open_auth_device_popup(self, _title, _message, cancel_event):
-            self.popup_opened = True
-            cancel_event.set()
-
-        def close_auth_device_popup(self):
-            self.popup_closed = True
-
-    section = {
-        "providers": {
-            "m": {
-                "flow": "device_code",
-                "client_id": "id-m",
-                "tenant_id": "tenant-m",
-                "scope": "openid profile email",
-            }
-        }
-    }
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    client = OAuthClient(HttpClient(base_url="", timeout=5), store, section)
-    app = AppStub()
-
-    class FakeDeviceFlowClient:
-        def __init__(self, _provider_config):
-            pass
-
-        def initiate_flow(self):
-            return {"message": "use code ABCD-1234", "app": object(), "interval": 0.0}
-
-        def acquire_token(self, _state, timeout=1800.0, is_cancelled=None):
-            del timeout
-            if callable(is_cancelled) and is_cancelled():
-                raise InterruptedError("device code flow cancelled by user")
-            return {"access_token": "dt-1", "expires_in": 3600}
-
-    monkeypatch.setattr("auth_client.DeviceFlowClient", FakeDeviceFlowClient)
-
-    with pytest.raises(ValueError, match="cancelled by user"):
-        client.get_access_token("m", app=app)
-
-    assert app.popup_opened is True
-    assert app.popup_closed is True
-    assert app.thread_dispatch_calls >= 2
-    assert "auth flow cancelled" in app.messages
-
-
-def test_configured_basic_auth_popup_is_saved_and_used(auth_server, tmp_path):
-    class AppStub:
-        def __init__(self):
-            self.thread_dispatch_calls = 0
-
-        def call_from_thread(self, callback, *args, **kwargs):  # noqa: ANN001
-            self.thread_dispatch_calls += 1
-            return callback(*args, **kwargs)
-
-        def open_auth_credentials_popup(
-            self,
-            provider,
-            default_auth_type,
-            message,
-            result_holder,
-            done_event,
-        ):
-            del provider, default_auth_type, message
-            result_holder.clear()
-            result_holder["auth_type"] = "basic"
-            result_holder["username"] = "alice"
-            result_holder["password"] = "secret"
-            done_event.set()
-
-        def set_footer_message(self, _text):
-            return None
-
-    section = {"providers": {"a": {"flow": "basic"}}}
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    client = OAuthClient(HttpClient(base_url="", timeout=5), store, section)
-
-    app = AppStub()
-    response = client.request("a", "GET", f"{auth_server['url']}/resource", app=app)
-
-    assert response.json["auth"].startswith("Basic ")
-    assert store.get("auth.a.auth_type") == "basic"
-    assert store.get("auth.a.basic.username") == "alice"
-    assert app.thread_dispatch_calls >= 1
-
-
-def test_device_popup_cancel_adds_recovery_notification(tmp_path, monkeypatch):
-    notifications: list[tuple[str, str, str, str]] = []
-
-    class _RuntimeStub:
-        def open_auth_device_popup(self, _title, _message, cancel_event):
-            cancel_event.set()
-
-        def close_auth_device_popup(self):
-            return None
-
-        def push_notification(self, severity, source, text, action_command=None):  # noqa: ANN001
-            notifications.append((severity, source, text, str(action_command or "")))
-
-    class AppStub:
-        def __init__(self):
-            self.messages = []
-            self.runtime = _RuntimeStub()
-
-        def call_from_thread(self, callback, *args, **kwargs):  # noqa: ANN001
-            return callback(*args, **kwargs)
-
-        def set_footer_message(self, text):
-            self.messages.append(str(text))
-
-        def open_auth_device_popup(self, _title, _message, _cancel_event):
-            raise AssertionError("runtime popup host should handle device popup callbacks")
-
-        def close_auth_device_popup(self):
-            raise AssertionError("runtime popup host should handle popup close")
-
-    section = {
-        "providers": {
-            "m": {
-                "flow": "device_code",
-                "client_id": "id-m",
-                "tenant_id": "tenant-m",
-                "scope": "openid profile email",
-            }
-        }
-    }
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    client = OAuthClient(HttpClient(base_url="", timeout=5), store, section)
-    app = AppStub()
-
-    class FakeDeviceFlowClient:
-        def __init__(self, _provider_config):
-            pass
-
-        def initiate_flow(self):
-            return {"message": "use code ABCD-1234", "app": object(), "interval": 0.0}
-
-        def acquire_token(self, _state, timeout=1800.0, is_cancelled=None):
-            del timeout
-            if callable(is_cancelled) and is_cancelled():
-                raise InterruptedError("device code flow cancelled by user")
-            return {"access_token": "dt-1", "expires_in": 3600}
-
-    monkeypatch.setattr("auth_client.DeviceFlowClient", FakeDeviceFlowClient)
-
-    with pytest.raises(ValueError, match="cancelled by user"):
-        client.get_access_token("m", app=app)
-
-    assert notifications == [
-        (
-            "warning",
-            "auth",
-            "auth device flow cancelled; choose /login to restart sign-in",
-            "/login m",
-        )
-    ]
-
-
-def test_401_reprompts_and_retries_with_updated_bearer(tmp_path):
-    class _Response:
-        def __init__(self, status, payload=None):
-            self.status = status
-            self.text = ""
-            self.json = payload or {}
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-
-        def request(self, method, target, **kwargs):
-            snapshot = dict(kwargs)
-            snapshot["headers"] = dict(kwargs.get("headers") or {})
-            self.calls.append((method, target, snapshot))
-            if len(self.calls) == 1:
-                return _Response(401, {"ok": False})
-            return _Response(200, {"ok": True})
-
-    class AppStub:
-        def __init__(self):
-            self.messages = []
-            self._first = True
-
-        def set_footer_message(self, text):
-            self.messages.append(str(text))
-
-        def open_auth_credentials_popup(
-            self,
-            provider,
-            default_auth_type,
-            message,
-            result_holder,
-            done_event,
-        ):
-            del provider, default_auth_type, message
-            result_holder.clear()
-            result_holder["auth_type"] = "authorization_header"
-            result_holder["authorization_header"] = "Bearer popup-token"
-            done_event.set()
-
-    http = _HttpStub()
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    store.set("auth.a.auth_type", "authorization_header")
-    store.set("auth.a.authorization_header.value", "Bearer stored-token")
-    client = OAuthClient(http, store, {"providers": {"a": {"flow": "authorization_header"}}})
-
-    response = client.request("a", "GET", "https://example/resource", app=AppStub())
-
-    assert response.status == 200
-    assert len(http.calls) == 2
-    first_auth = http.calls[0][2]["headers"]["Authorization"]
-    second_auth = http.calls[1][2]["headers"]["Authorization"]
-    assert first_auth == "Bearer stored-token"
-    assert second_auth == "Bearer popup-token"
-
-
-def test_personal_access_token_flow_uses_bearer_header(tmp_path):
-    class _Response:
-        def __init__(self):
-            self.status = 200
-            self.text = ""
-            self.json = {"ok": True}
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-
-        def request(self, method, target, **kwargs):
-            self.calls.append((method, target, dict(kwargs)))
-            return _Response()
-
-    http = _HttpStub()
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    store.set("auth.a.auth_type", "personal_access_token")
-    store.set("auth.a.personal_access_token.token", "ghp-test-token")
-    client = OAuthClient(http, store, {"providers": {"a": {"flow": "personal_access_token"}}})
-
-    response = client.request("a", "GET", "https://example/resource")
-
-    assert response.status == 200
-    assert http.calls[0][2]["headers"]["Authorization"] == "Bearer ghp-test-token"
-
-
-
-def test_authorization_header_popup_cancelled_raises_cancelled_error(tmp_path):
-    class _AppStub:
-        def __init__(self) -> None:
-            self.messages: list[str] = []
-            self.runtime = self
-            self.notifications: list[dict[str, str]] = []
-
-        def set_footer_message(self, text: str) -> None:
-            self.messages.append(str(text))
-
-        def push_notification(self, **kwargs):  # noqa: ANN003
-            self.notifications.append({key: str(value) for key, value in kwargs.items()})
-
-        def open_auth_credentials_popup(
-            self,
-            provider,  # noqa: ANN001
-            default_auth_type,  # noqa: ANN001
-            message,  # noqa: ANN001
-            result_holder,  # noqa: ANN001
-            done_event,  # noqa: ANN001
-        ) -> None:
-            del provider, default_auth_type, message
-            result_holder.clear()
-            result_holder["cancelled"] = "true"
-            done_event.set()
-
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    client = OAuthClient(
-        HttpClient(base_url="", timeout=5),
-        store,
-        {"providers": {"a": {"flow": "authorization_header"}}},
+def test_device_code_endpoint_flow_polls_until_token(tmp_path, capsys):
+    http = RecordingHttp(
+        [
+            Response(
+                200,
+                {
+                    "device_code": "dc-1",
+                    "user_code": "ABCD-EFGH",
+                    "verification_uri": "https://github.com/login/device",
+                    "interval": 0,
+                    "expires_in": 10,
+                },
+            ),
+            Response(400, {"error": "authorization_pending"}),
+            Response(200, {"access_token": "gho-token", "expires_in": 3600}),
+        ]
     )
-    app = _AppStub()
-
-    with pytest.raises(ValueError, match="auth configuration cancelled"):
-        client.get_access_token("a", app=app)
-
-    assert "auth configuration popup cancelled" in app.messages
-    assert app.notifications and app.notifications[0]["action_command"] == "/login a"
-
-def test_device_code_endpoint_flow_polls_until_token(tmp_path):
-    class _Response:
-        def __init__(self, status: int, payload: dict[str, object]):
-            self.status = status
-            self.text = ""
-            self.json = payload
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-            self.poll_count = 0
-
-        def request(self, method, target, **kwargs):
-            self.calls.append((method, target, dict(kwargs)))
-            if target.endswith("/device/code"):
-                return _Response(
-                    200,
-                    {
-                        "device_code": "dc-1",
-                        "user_code": "ABCD-EFGH",
-                        "verification_uri": "https://github.com/login/device",
-                        "interval": 0,
-                        "expires_in": 10,
-                    },
-                )
-            self.poll_count += 1
-            if self.poll_count == 1:
-                return _Response(200, {"error": "authorization_pending"})
-            return _Response(200, {"access_token": "gho-token", "expires_in": 3600})
-
-    section = {
-        "providers": {
-            "copilot": {
-                "flow": "device_code",
-                "client_id": "id-a",
-                "scope": "read:user",
-                "device_code_url": "https://github.com/login/device/code",
-                "token_url": "https://github.com/login/oauth/access_token",
-            }
-        }
-    }
-    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
-    client = OAuthClient(_HttpStub(), store, section)
-
-    token = client.get_access_token("copilot")
-
-    assert token == "gho-token"
-    assert "gho-token" in store.get("auth.copilot.token")
-
-
-def test_device_code_endpoint_flow_keeps_popup_open_on_http_400_pending(tmp_path):
-    class _Response:
-        def __init__(self, status: int, payload: dict[str, object]):
-            self.status = status
-            self.text = str(payload)
-            self.json = payload
-
-    class _AppStub:
-        def __init__(self) -> None:
-            self.popup_open = False
-            self.popup_events: list[str] = []
-
-        def call_from_thread(self, callback, *args, **kwargs):  # noqa: ANN001
-            return callback(*args, **kwargs)
-
-        def open_auth_device_popup(self, *_args, **_kwargs):
-            self.popup_open = True
-            self.popup_events.append("open")
-
-        def close_auth_device_popup(self):
-            self.popup_open = False
-            self.popup_events.append("close")
-
-        def set_footer_message(self, _text: str) -> None:
-            return
-
-    app = _AppStub()
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-            self.poll_count = 0
-
-        def request(self, method, target, **kwargs):
-            self.calls.append((method, target, dict(kwargs)))
-            if target.endswith("/device/code"):
-                return _Response(
-                    200,
-                    {
-                        "device_code": "dc-1",
-                        "user_code": "ABCD-EFGH",
-                        "verification_uri": "https://github.com/login/device",
-                        "interval": 0,
-                        "expires_in": 10,
-                    },
-                )
-            self.poll_count += 1
-            assert app.popup_open is True
-            if self.poll_count == 1:
-                return _Response(400, {"error": "authorization_pending"})
-            return _Response(200, {"access_token": "gho-token", "expires_in": 3600})
-
     section = {
         "providers": {
             "copilot": {
@@ -556,50 +181,137 @@ def test_device_code_endpoint_flow_keeps_popup_open_on_http_400_pending(tmp_path
     }
     store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
     store.set("auth.copilot.auth_type", "device_code")
-    client = OAuthClient(_HttpStub(), store, section)
+    client = OAuthClient(http, store, section, ui=_headless_ui())
 
-    token = client.get_access_token("copilot", app=app)
+    token = client.get_access_token("copilot")
 
     assert token == "gho-token"
-    assert app.popup_events == ["open", "close"]
+    assert len(http.calls) == 3
+    assert "ABCD-EFGH" in capsys.readouterr().out
+
+
+def test_device_code_flow_prints_code_when_headless(tmp_path, monkeypatch, capsys):
+    section = {
+        "providers": {
+            "m": {
+                "flow": "device_code",
+                "client_id": "id-m",
+                "tenant_id": "tenant-m",
+                "scope": "openid profile email",
+            }
+        }
+    }
+    store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
+    client = OAuthClient(HttpClient(base_url="", timeout=5), store, section, ui=_headless_ui())
+    monkeypatch.setattr("auth.auth_client.DeviceFlowClient", FakeDeviceFlowClient)
+
+    assert client.get_access_token("m") == "dt-1"
+    assert "use code ABCD-1234" in capsys.readouterr().out
 
 
 def test_unknown_or_incomplete_provider_raises(tmp_path):
     store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
     http_client = HttpClient(base_url="", timeout=5)
+    ui = _headless_ui()
 
     with pytest.raises(ValueError, match="unknown auth provider"):
-        OAuthClient(http_client, store, {"providers": {}}).get_access_token("nope")
+        OAuthClient(http_client, store, {"providers": {}}, ui=ui).get_access_token("nope")
     section = {"providers": {"b": {"token_url": "https://t/token"}}}  # missing client_id
     with pytest.raises(ValueError, match="client_id"):
-        OAuthClient(http_client, store, section).get_access_token("b")
+        OAuthClient(http_client, store, section, ui=ui).get_access_token("b")
     with pytest.raises(ValueError):
-        OAuthClient(http_client, store, {"providers": 5})
+        OAuthClient(http_client, store, {"providers": 5}, ui=ui)
 
+
+def test_unknown_stored_auth_type_raises_instead_of_falling_back(tmp_path):
+    client, store = _client(tmp_path, "https://t/token")
+    store.set("auth.a.auth_type", "not_a_real_type")
+
+    with pytest.raises(ValueError, match="unknown stored auth_type 'not_a_real_type'"):
+        client.get_access_token("a")
+
+
+def test_missing_basic_credentials_raise_with_fix_line(tmp_path):
+    store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
+    client = OAuthClient(
+        HttpClient(base_url="", timeout=5),
+        store,
+        {"providers": {"a": {"flow": "basic"}}},
+        ui=_headless_ui(),
+    )
+
+    with pytest.raises(ValueError, match="fix: store auth.a.basic.username"):
+        client.request("a", "GET", "https://example/resource")
+
+
+def test_missing_personal_access_token_raises_with_fix_line(tmp_path):
+    store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
+    client = OAuthClient(
+        HttpClient(base_url="", timeout=5),
+        store,
+        {"providers": {"a": {"flow": "personal_access_token"}}},
+        ui=_headless_ui(),
+    )
+
+    with pytest.raises(ValueError, match="fix: store auth.a.personal_access_token.token"):
+        client.request("a", "GET", "https://example/resource")
+
+
+def test_missing_authorization_header_raises_with_fix_line(tmp_path):
+    store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
+    client = OAuthClient(
+        HttpClient(base_url="", timeout=5),
+        store,
+        {"providers": {"a": {"flow": "authorization_header"}}},
+        ui=_headless_ui(),
+    )
+
+    with pytest.raises(ValueError, match="fix: store auth.a.authorization_header.value"):
+        client.request("a", "GET", "https://example/resource")
+
+
+def test_stored_basic_credentials_produce_basic_header(auth_server, tmp_path):
+    store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
+    store.set("auth.a.basic.username", "alice")
+    store.set("auth.a.basic.password", "secret")
+    client = OAuthClient(
+        HttpClient(base_url="", timeout=5),
+        store,
+        {"providers": {"a": {"flow": "basic"}}},
+        ui=_headless_ui(),
+    )
+
+    response = client.request("a", "GET", f"{auth_server['url']}/resource")
+
+    assert response.json["auth"].startswith("Basic ")
+
+
+def test_unauthorized_response_is_returned_without_retry(tmp_path):
+    http = RecordingHttp([Response(401, {"ok": False})])
+    store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
+    store.set("auth.a.authorization_header.value", "Bearer stale-token")
+    client = OAuthClient(
+        http,
+        store,
+        {"providers": {"a": {"flow": "authorization_header"}}},
+        ui=_headless_ui(),
+    )
+
+    response = client.request("a", "GET", "https://example/resource")
+
+    assert response.status == 401
+    assert len(http.calls) == 1
 
 
 def test_environment_mode_prefers_explicit_authorization_header_env(tmp_path, monkeypatch):
-    class _Response:
-        def __init__(self):
-            self.status = 200
-            self.text = ""
-            self.json = {"ok": True}
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-
-        def request(self, method, target, **kwargs):
-            self.calls.append((method, target, dict(kwargs)))
-            return _Response()
-
+    http = RecordingHttp([Response(200, {"ok": True})])
     monkeypatch.setenv("BRAVE_AUTH__ENVP__AUTHORIZATION_HEADER", "Custom Auth Header")
-    http = _HttpStub()
     store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
     client = OAuthClient(
         http,
         store,
         {"providers": {"envp": {"flow": "environment"}}},
+        ui=_headless_ui(),
     )
 
     response = client.request("envp", "GET", "https://example/resource")
@@ -609,27 +321,14 @@ def test_environment_mode_prefers_explicit_authorization_header_env(tmp_path, mo
 
 
 def test_environment_mode_formats_token_env_as_bearer_header(tmp_path, monkeypatch):
-    class _Response:
-        def __init__(self):
-            self.status = 200
-            self.text = ""
-            self.json = {"ok": True}
-
-    class _HttpStub:
-        def __init__(self):
-            self.calls = []
-
-        def request(self, method, target, **kwargs):
-            self.calls.append((method, target, dict(kwargs)))
-            return _Response()
-
+    http = RecordingHttp([Response(200, {"ok": True})])
     monkeypatch.setenv("BRAVE_AUTH__ENVT__TOKEN", "token-from-env")
-    http = _HttpStub()
     store = SecretStore(path=tmp_path / "secrets.enc", master_key=KEY)
     client = OAuthClient(
         http,
         store,
         {"providers": {"envt": {"flow": "environment"}}},
+        ui=_headless_ui(),
     )
 
     response = client.request("envt", "GET", "https://example/resource")
@@ -640,10 +339,9 @@ def test_environment_mode_formats_token_env_as_bearer_header(tmp_path, monkeypat
 
 def test_provider_level_flow_overrides_env_profile_flow(tmp_path):
     store = SecretStore(path=tmp_path / "s.enc", master_key=KEY)
-    store.set("auth.lcap.authorization_header.value", "Bearer provider-flow-token")
-    http_client = HttpClient(base_url="", timeout=5)
+    store.set("auth.lcap.authorization_header.value", "provider-flow-token")
     client = OAuthClient(
-        http_client,
+        HttpClient(base_url="", timeout=5),
         store,
         {
             "providers": {
@@ -661,6 +359,7 @@ def test_provider_level_flow_overrides_env_profile_flow(tmp_path):
                 }
             }
         },
+        ui=_headless_ui(),
     )
 
     token = client.get_access_token("lcap", env="pre")

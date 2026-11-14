@@ -1,0 +1,31 @@
+<screen id="logs-screen">
+  <section
+    id="logs-screen-content"
+    data-cursor-type="row"
+    data-sort-order="timestamp_desc,timestamp_asc,level_asc,logger_asc"
+    data-key-dismiss="b"
+    data-key-escape="escape"
+    data-key-search="/"
+    data-key-sort="s"
+    data-key-toggle-detail="d"
+    data-key-next-page="n"
+    data-key-prev-page="p"
+    data-sort-specs="timestamp_desc:timestamp:desc,timestamp_asc:timestamp:asc,level_asc:level:asc,logger_asc:logger:asc"
+  >
+    <text id="logs-breadcrumb-primary">Logs</text>
+    <text id="logs-breadcrumb-secondary">BRAVE Runtime</text>
+    <text id="logs-title">BRAVE Runtime Activity</text>
+    <text id="logs-hint">Search: / | Sort: S | D detail toggle | N/P pages | Arrow keys rows | Esc/B back.</text>
+    <text id="logs-search-placeholder">Search logs</text>
+    <text id="logs-column-timestamp">Timestamp</text>
+    <text id="logs-column-level">Level</text>
+    <text id="logs-column-logger">Logger</text>
+    <text id="logs-column-message">Message</text>
+    <text id="logs-empty-row-message">No runtime activity captured yet</text>
+    <text id="logs-empty-message">No runtime activity captured yet</text>
+    <text id="logs-empty-detail-message">No detailed file logs captured yet</text>
+    <text id="logs-source-runtime">runtime activity</text>
+    <text id="logs-source-detail">file logs</text>
+    <text id="logs-page-message">Showing {count} {source} entrie(s), sort={sort}</text>
+  </section>
+</screen>

@@ -1,0 +1,4 @@
+<div class="workflow-dsl-demo-screen-root">
+  <h1>Workflow DSL Demo</h1>
+  <p>This extension reads per-component BSML files from src/workflow_dsl_demo/workflow_screen/components for screen section text.</p>
+</div>

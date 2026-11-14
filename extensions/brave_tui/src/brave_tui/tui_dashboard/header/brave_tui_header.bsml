@@ -1,0 +1,6 @@
+<header id="header-screen">
+  <text id="region-manifest-header-main">overflow=scroll_both;sizing=fill_slot</text>
+  <text id="header-brand">◥◣ BRAVE ◢◤</text>
+  <text id="header-subtitle">Business Resilient Abstracted Value Ecosystem</text>
+  <text id="header-notification-prefix">🔔</text>
+</header>

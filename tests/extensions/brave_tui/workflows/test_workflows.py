@@ -2,20 +2,13 @@
 
 import asyncio
 
-from tui_events.event_bus import EventBus
-from tui_workflows.capability_result import CapabilityResult
-from tui_workflows.runtime import WorkflowRuntime
-from tui_workflows.step_def import StepDef
-from tui_workflows.workflow import STATE_CANCELLED, STATE_COMPLETED, STATE_FAILED
-from tui_workflows.workflow_definition import WorkflowDefinition
-
-
-class FakeApp:
-    def __init__(self) -> None:
-        self.locked_mode = False
-
-    def set_locked_mode(self, value: bool) -> None:
-        self.locked_mode = bool(value)
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_workflows.brave_tui_capability_result import CapabilityResult
+from brave_tui.tui_workflows.brave_tui_runtime import WorkflowRuntime
+from brave_tui_sdk.step_def import StepDef
+from brave_tui.tui_workflows.brave_tui_workflow import STATE_CANCELLED, STATE_COMPLETED, STATE_FAILED
+from brave_tui_sdk.workflow_definition import WorkflowDefinition
+from doubles.extensions.brave_tui.workflows.fake_app import FakeApp
 
 
 def test_workflow_completes_and_emits_events():
@@ -50,13 +43,51 @@ def test_workflow_completes_and_emits_events():
             app=app,
         )
         assert workflow.status == STATE_COMPLETED
-        assert app.locked_mode is False
+        assert app.calls == [
+            "started",
+            "step:auth",
+            "step:provision",
+            "finished",
+        ]
 
     asyncio.run(_run())
     assert "workflow.started" in events
     assert "step.entered" in events
     assert "step.completed" in events
     assert "workflow.completed" in events
+
+
+def test_workflow_cancel_request_stops_before_first_step():
+    bus = EventBus()
+    runtime = WorkflowRuntime(bus)
+    definition = WorkflowDefinition(
+        id="product.create",
+        command="/product create",
+        steps=(StepDef(id="auth", capability="auth.login", owner_extension="auth"),),
+    )
+    invoked: list[str] = []
+
+    def invoker(request):
+        invoked.append(request.step_id)
+        return CapabilityResult(
+            execution_id=request.execution_id,
+            status="completed",
+            output={},
+        )
+
+    async def _run():
+        app = FakeApp(cancel=True)
+        workflow = await runtime.run_definition(
+            definition,
+            context={},
+            capability_invoker=invoker,
+            app=app,
+        )
+        assert workflow.status == STATE_CANCELLED
+        assert app.calls == ["started", "finished"]
+
+    asyncio.run(_run())
+    assert invoked == []
 
 
 def test_workflow_handles_input_required_and_failure():

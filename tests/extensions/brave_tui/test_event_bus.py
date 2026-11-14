@@ -4,8 +4,8 @@ import asyncio
 
 import pytest
 
-from tui_events.event_bus import EventBus
-from tui_events.event_envelope import EventEnvelope
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_events.brave_tui_event_envelope import EventEnvelope
 
 
 def test_publish_calls_sync_and_async_subscribers_in_registration_order():

@@ -1,9 +1,12 @@
 name: inter-extension-communication-demo
 description: Demonstrates direct extension-to-extension communication through shared capabilities.
 version: "1.0.0"
-entry_point: inter_extension_communication_demo_ext:InterExtensionCommunicationDemoExtension
+sdk: ">=0.1,<0.2"
+entry_point: inter_extension_communication_demo.inter_extension_communication_demo_ext:InterExtensionCommunicationDemoExtension
+import_paths:
+  - ../../shared/src
 dependencies:
-  - component-playground==3.0.0
+  - component-playground==3.1.0
 capabilities:
   - inter.demo.write
   - inter.demo.path

@@ -4,10 +4,10 @@ import asyncio
 
 import pytest
 
-from tui_events.event_bus import EventBus
-from tui_workflows.capability_result import CapabilityResult
-from tui_workflows.runtime import WorkflowRuntime
-from tui_workflows.workflow import Workflow
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_workflows.brave_tui_capability_result import CapabilityResult
+from brave_tui.tui_workflows.brave_tui_runtime import WorkflowRuntime
+from brave_tui.tui_workflows.brave_tui_workflow import Workflow
 
 
 class TestWorkflowRuntime:

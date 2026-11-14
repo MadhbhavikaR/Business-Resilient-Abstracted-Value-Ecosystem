@@ -1,0 +1,7 @@
+name: agents-harness-pi
+description: Adds the pi RPC harness for agents.invoke.pi.
+version: "1.0.0"
+sdk: ">=0.1,<0.2"
+entry_point: agents_harness_pi.agents_harness_pi_extension:PiHarnessExtension
+capabilities:
+  - agents.invoke.pi

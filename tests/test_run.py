@@ -10,7 +10,10 @@ import pytest
 
 from brave.core.secrets import SessionSecretStore
 from brave.engine.logging_setup import _HANDLER_MARKER
-from brave.run import AppRunner
+from brave.app_runner import AppRunner
+from doubles.root.fake_engine import FakeEngine
+from doubles.root.fake_extension import FakeExtension
+from doubles.root.timeout_lock import TimeoutLock
 
 
 @pytest.fixture(autouse=True)
@@ -92,9 +95,7 @@ def test_main_applies_config_file_overrides(tmp_path, runner):
     config_file.write_text("extensions.hello-world.times: 5\n")
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        runner.main(
-            [_hello_world(tmp_path), "--config", str(config_file), "--master-key-mode", "managed"]
-        )
+        runner.main([_hello_world(tmp_path), "--config", str(config_file), "--master-key-mode", "managed"])
     lines = [line for line in buffer.getvalue().splitlines() if line]
     assert len(lines) == 5
 
@@ -158,6 +159,13 @@ def test_run_platform_env_mode_requires_env_key(tmp_path, runner):
         runner.run_platform([_hello_world(tmp_path)], environ={}, master_key_mode="env")
 
 
+def test_auto_mode_headless_without_key_fails_with_fix_hint(tmp_path, runner, monkeypatch):
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False, raising=False)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: False, raising=False)
+    with pytest.raises(ValueError, match="fix:.*BRAVE_MASTER_KEY"):
+        runner.run_platform([_hello_world(tmp_path)], environ={}, master_key_mode="auto")
+
+
 def _boom_extension(tmp_path):
     directory = tmp_path / "extensions" / "boom-world"
     directory.mkdir(parents=True)
@@ -192,12 +200,12 @@ def test_main_returns_1_and_logs_failure_to_stderr(tmp_path, runner):
 
 def test_main_add_writes_source_once(monkeypatch, runner, brave_home_dir):
     monkeypatch.setattr(
-        "brave.run.BootstrapCompositionRoot.build_extension_registry",
+        "brave.app_runner.BootstrapCompositionRoot.build_extension_registry",
         lambda sources: object(),
     )
 
-    first = runner._main_add(["local:extensions/auth"])  # noqa: SLF001 - CLI behavior contract
-    second = runner._main_add(["local:extensions/auth"])  # noqa: SLF001 - CLI behavior contract
+    first = runner._main_add(["local:extensions/auth"])
+    second = runner._main_add(["local:extensions/auth"])
 
     assert first == 0
     assert second == 0
@@ -208,22 +216,15 @@ def test_main_add_writes_source_once(monkeypatch, runner, brave_home_dir):
 
 def test_main_add_returns_1_when_lock_times_out(monkeypatch, runner):
     monkeypatch.setattr(
-        "brave.run.BootstrapCompositionRoot.build_extension_registry",
+        "brave.app_runner.BootstrapCompositionRoot.build_extension_registry",
         lambda sources: object(),
     )
 
-    class _TimeoutLock:
-        def __enter__(self):
-            raise TimeoutError("lock busy")
-
-        def __exit__(self, exc_type, exc, tb):
-            return None
-
-    monkeypatch.setattr(runner, "_acquire_lockfile", lambda *args, **kwargs: _TimeoutLock())
+    monkeypatch.setattr(runner, "_acquire_lockfile", lambda *args, **kwargs: TimeoutLock())
 
     stderr = io.StringIO()
     with redirect_stderr(stderr):
-        code = runner._main_add(["local:extensions/auth"])  # noqa: SLF001 - behavior contract
+        code = runner._main_add(["local:extensions/auth"])
 
     assert code == 1
     assert "failed to record extension source" in stderr.getvalue()
@@ -238,3 +239,51 @@ def test_acquire_lockfile_clears_stale_lock(tmp_path):
 
     with AppRunner._acquire_lockfile(lock_path, timeout_seconds=0.1, stale_after_seconds=1.0):
         assert lock_path.exists()
+
+
+def test_live_cli_commands_reflects_current_extensions():
+    """Commands added after startup appear on the next call."""
+    from brave.app_runner import _live_cli_commands
+    from brave_core_sdk import CliCommand
+
+    alpha = CliCommand(name="alpha", summary="Alpha", handler=lambda inputs: None)
+    beta = CliCommand(name="beta", summary="Beta", handler=lambda inputs: None)
+    engine = FakeEngine({"one": FakeExtension((beta,))})
+
+    assert [c.name for c in _live_cli_commands(engine)] == ["beta"]
+
+    engine.extensions["two"] = FakeExtension((alpha,))
+
+    assert [c.name for c in _live_cli_commands(engine)] == ["alpha", "beta"]
+
+
+def test_managed_key_mode_warns_at_start(tmp_path):
+    """Managed-key mode prints a warning that recommends the master password."""
+    stderr = io.StringIO()
+    with redirect_stderr(stderr):
+        engine = AppRunner().start_platform(
+            [],
+            environ={"BRAVE_HOME": str(tmp_path)},
+            master_key_mode="managed",
+        )
+    try:
+        assert "master key mode 'managed'" in stderr.getvalue()
+        assert "Recommended: use the master password" in stderr.getvalue()
+    finally:
+        engine.stop()
+
+
+def test_prompt_mode_does_not_warn_managed_key(tmp_path, monkeypatch):
+    """Other master-key modes never print the managed-key warning."""
+    monkeypatch.setenv("BRAVE_MASTER_KEY", "test-master-key")
+    stderr = io.StringIO()
+    with redirect_stderr(stderr):
+        engine = AppRunner().start_platform(
+            [],
+            environ={"BRAVE_HOME": str(tmp_path), "BRAVE_MASTER_KEY": "test-master-key"},
+            master_key_mode="env",
+        )
+    try:
+        assert "master key mode 'managed'" not in stderr.getvalue()
+    finally:
+        engine.stop()

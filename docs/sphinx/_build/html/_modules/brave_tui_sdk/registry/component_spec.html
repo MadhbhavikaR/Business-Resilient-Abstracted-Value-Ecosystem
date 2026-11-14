@@ -83,13 +83,16 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">textual.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Widget</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.ui_node</span><span class="w"> </span><span class="kn">import</span> <span class="n">UINode</span>
 
 <span class="n">ComponentFactory</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">UINode</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span> <span class="n">Widget</span><span class="p">]</span>
+<span class="n">AttributeEnumContracts</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span>
+<span class="n">AttributeTypeContracts</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
+<span class="n">ComponentValidationSchema</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="ComponentSpec">
@@ -102,7 +105,27 @@
     <span class="n">factory</span><span class="p">:</span> <span class="n">ComponentFactory</span>
     <span class="n">void</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">container</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="n">allowed_attributes</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span></div>
+    <span class="n">allowed_attributes</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
+    <span class="n">allowed_parents</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
+    <span class="n">required_ancestor_tags</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
+    <span class="n">attribute_enum_contracts</span><span class="p">:</span> <span class="n">AttributeEnumContracts</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">attribute_type_contracts</span><span class="p">:</span> <span class="n">AttributeTypeContracts</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ComponentSpec.schema">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.ComponentSpec.schema">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">schema</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ComponentValidationSchema</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Expose the full validation schema contract for this component."""</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"tag"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tag</span><span class="p">,</span>
+            <span class="s2">"void"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">void</span><span class="p">,</span>
+            <span class="s2">"container"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">container</span><span class="p">,</span>
+            <span class="s2">"allowed_attributes"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_attributes</span><span class="p">,</span>
+            <span class="s2">"allowed_parents"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_parents</span><span class="p">,</span>
+            <span class="s2">"required_ancestor_tags"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">required_ancestor_tags</span><span class="p">,</span>
+            <span class="s2">"attribute_enum_contracts"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">attribute_enum_contracts</span><span class="p">,</span>
+            <span class="s2">"attribute_type_contracts"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">attribute_type_contracts</span><span class="p">,</span>
+        <span class="p">}</span></div>
+</div>
 
 </pre></div>
 

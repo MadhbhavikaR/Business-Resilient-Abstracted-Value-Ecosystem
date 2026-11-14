@@ -17,10 +17,28 @@ class ServerlessWorkflowCatalog:
     _SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "serverless-workflow-0.8.json"
 
     def __init__(self, definitions: dict[str, ServerlessWorkflowDefinition]) -> None:
+        """Index validated definitions by workflow id.
+
+        Args:
+            definitions: Mapping from workflow id to its validated definition.
+
+        """
         self._definitions = dict(definitions)
 
     @classmethod
     def load_from_directory(cls, directory: Path) -> "ServerlessWorkflowCatalog":
+        """Load and validate every YAML workflow in a directory.
+
+        Args:
+            directory: Directory that contains ``*.yml`` or ``*.yaml`` workflow files.
+
+        Returns:
+            A catalog indexed by workflow id.
+
+        Raises:
+            ValueError: If the directory is missing, empty, a workflow has no id, or ids collide.
+
+        """
         if not directory.exists() or not directory.is_dir():
             raise ValueError(f"workflow directory does not exist: {directory}")
         cls._prepare_validator_schema()
@@ -43,9 +61,11 @@ class ServerlessWorkflowCatalog:
         return cls(definitions=definitions)
 
     def get(self, workflow_id: str) -> ServerlessWorkflowDefinition | None:
+        """Return the definition for a workflow id, or ``None`` when unknown."""
         return self._definitions.get(workflow_id)
 
     def ids(self) -> tuple[str, ...]:
+        """Return all workflow ids in sorted order."""
         return tuple(sorted(self._definitions))
 
     @classmethod

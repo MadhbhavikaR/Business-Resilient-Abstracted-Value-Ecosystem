@@ -54,9 +54,7 @@ class OutputSerializer:
         try:
             created_at = datetime.fromisoformat(envelope["created_at"])
         except (TypeError, ValueError) as exc:
-            raise SerializationError(
-                f"invalid created_at value: {envelope['created_at']!r}"
-            ) from exc
+            raise SerializationError(f"invalid created_at value: {envelope['created_at']!r}") from exc
         try:
             return Output(
                 type_name=envelope["type_name"],

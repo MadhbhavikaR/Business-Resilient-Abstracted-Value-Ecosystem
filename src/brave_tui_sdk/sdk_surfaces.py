@@ -8,11 +8,12 @@ from brave_tui_sdk.surface_descriptor import SurfaceDescriptor
 class TuiSdkSurfaces:
     """Methods for mounting and unmounting workspace surfaces."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -28,6 +29,7 @@ class TuiSdkSurfaces:
             descriptor: Surface metadata (id, title, slot, lifetime).
             host: Widget/controller object rendered for the surface.
             workflow_id: Optional workflow scope for lifecycle cleanup.
+
         """
         self._runtime.surfaces.mount(descriptor, host, workflow_id=workflow_id)
 

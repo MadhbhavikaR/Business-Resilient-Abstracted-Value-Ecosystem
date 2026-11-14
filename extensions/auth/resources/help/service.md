@@ -81,8 +81,8 @@ Store the token under:
 
 The auth extension publishes runtime popup screen contracts for each auth mode:
 
-- Device flow popup (`auth-device-popup`) using [`auth.bsml`](../../src/auth_screen/auth.bsml) / [`auth.tcss`](../../src/auth_screen/auth.tcss)
-- Mode popup family (`auth-mode-screens`) using [`auth_mode_forms.bsml`](../../src/auth_screen/auth_mode_forms.bsml) / [`auth_mode_forms.tcss`](../../src/auth_screen/auth_mode_forms.tcss)
+- Device flow popup (`auth-device-popup`) using the device popup BSML and TCSS under `src/`
+- Mode popup family (`auth-mode-screens`) using one BSML and TCSS pair per mode folder under `src/`
   - basic
   - personal_access_token
   - authorization_header

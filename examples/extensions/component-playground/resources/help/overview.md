@@ -23,6 +23,6 @@ Interactive demo forms use framework-provided validation and inline feedback:
 - warnings are shown in **yellow** below the field
 - suggestions/tooltips are shown in **green** below the field
 
-Developers can define validation in field schema (`required`, `regex`, `pattern`,
-`min`, `max`) and/or provide a popup validator. The runtime executes validation
+Developers can define validation with BSML attributes (`required`, `pattern`,
+`minlength`, `maxlength`, `min`, `max`) and/or provide a popup validator. The runtime executes validation
 automatically on field changes and submit.

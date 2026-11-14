@@ -1,0 +1,5 @@
+<div class="inter-extension-communication-demo-screen-root">
+  <h1>Inter-Extension Communication Demo</h1>
+  <p>Main screen composition is sourced from one-component-per-file BSML assets under src/inter_extension_communication_demo/inter_demo_screen/components.</p>
+  <p>Use /inter-extension-demo:screen to render the BSML-linked workspace view.</p>
+</div>

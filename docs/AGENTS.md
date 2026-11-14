@@ -1,36 +1,25 @@
 # DOX: docs
 
 ## Purpose
-Durable documentation boundary for architecture contracts, ADRs, SDK API reference sources, and agent-oriented execution specs.
-
-## Ownership
-Shared ownership with the code they describe: any task that changes a module contract updates its page in the same commit.
+Human documentation for BRAVE. Agents edit these files only when a task changes behavior, structure, or a public name.
 
 ## Local Contracts
-- Page shape: H1 title, one-line scope sentence, Components table (`Module | Class / function | Responsibility`), then behavior sections.
-- Module paths, class/function names and config keys must match `src/brave` exactly; no long-form examples here (those live in `examples/`).
-- `docs/architecture/extension-authoring-rules.md` is the mandatory policy baseline for new extension work.
-- `docs/sphinx/` is the canonical API doc source tree for Sphinx autodoc.
-- API docs must derive from source type hints and Google-style docstrings.
-- ADR files must live under `docs/adr` and follow `adr-NNNN-[title-slug].md` naming with zero-padded sequential IDs.
-- `docs/specs/` owns implementation plans and execution specs; keep them progressive-disclosure friendly (summary -> constraints -> deep detail).
-- The coding-rule entrypoint for agent sessions is `docs/architecture/agent-coding-framework.md`, which links to `docs/specs/agent-coding-execution-rules.md`.
-
-## Work Guidance
-Add a new page when a new durable component lands under `src/brave`; keep tables current whenever exports change (`__all__` is the source of truth).
-Keep language direct and operational, with concrete examples and explicit contracts.
-For ADRs, keep decision language explicit, include trade-offs, and preserve sequence integrity when assigning new ADR numbers.
-
-## Verification
-- Names cross-check against the src tree: `rg -n "<name>" src`.
-- Every README link into docs resolves to an existing file.
-- Regenerate SDK API docs after SDK changes:
-	- `uv run --system-certs sphinx-build -b html docs/sphinx docs/sphinx/_build/html`
+- Write for humans. Do not write agent rules here. Agent rules belong in `AGENTS.md`.
+- Start each page with one H1 title and one line that gives its scope.
+- Use the exact names from `src/`. Do not use a short or old name.
+- Write each page in ASD-STE100 style. Use short sentences, active voice, one instruction per sentence, and the same term for the same concept.
+- Keep `README.md` short. Put detail in `docs/`.
+- Put architecture pages in `docs/architecture/`.
+- Put decisions in `docs/adr/`. See [adr/AGENTS.md](./adr/AGENTS.md).
+- Put execution plans in `docs/specs/`. See [specs/AGENTS.md](./specs/AGENTS.md).
+- Keep `docs/sphinx/` as the Sphinx source. Do not edit `docs/sphinx/_build` by hand.
+- `docs/sphinx/_build` is tracked in git. Each docs change must commit the regenerated `_build` output with the source change.
+- Check links after each change.
 
 ## Child DOX Index
-- [docs/adr/AGENTS.md](ADR lifecycle, formatting, and numbering contract for architectural decisions)
-- [docs/specs/AGENTS.md](Agent-oriented implementation plans, execution constraints, and progressive-disclosure spec structure)
+- [adr](./adr/AGENTS.md): decision records.
+- [specs](./specs/AGENTS.md): execution specs.
 
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+## Verification
+- Check each relative link in the changed page.
+- Run `./bin/build.sh --target core` when you change `docs/sphinx/`, then commit the regenerated `docs/sphinx/_build` with the change.

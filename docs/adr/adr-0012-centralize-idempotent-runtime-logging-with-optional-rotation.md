@@ -68,7 +68,7 @@ Adopt centralized logging configuration with:
 
 - **IMP-001**: Keep centralized setup in [logging_setup.py](../../src/brave/engine/logging_setup.py).
 - **IMP-002**: Preserve log-level validation and boolean/numeric config coercions.
-- **IMP-003**: Maintain engine initialization call site in [Engine.__init__](../../src/brave/engine/engine.py:49).
+- **IMP-003**: Maintain engine initialization call site in [Engine.__init__](../../src/brave/engine/engine.py).
 
 ## References
 

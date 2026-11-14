@@ -5,6 +5,7 @@ specVersion: "0.8"
 description: Composite onboarding over component-playground + inter-extension demo capabilities.
 metadata:
   brave.inputs: '{"developer":"Extension developer","track":"full","snippet_key":"workspace-page"}'
+  brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer","description":"Developer label shown in the report"},"track":{"type":"string","enum":["full","ui","integration"],"default":"full","description":"Walkthrough track"},"snippet_key":{"type":"string","default":"workspace-page","description":"Component playground snippet to preview"}},"required":[]}'
 start: FetchSnippet
 states:
   - name: FetchSnippet

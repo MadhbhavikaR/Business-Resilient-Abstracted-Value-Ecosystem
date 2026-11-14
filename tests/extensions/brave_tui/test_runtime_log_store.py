@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from tui_runtime_pkg.runtime_log_store import RuntimeLogStore
+from brave_tui.tui_runtime_pkg.brave_tui_runtime_log_store import RuntimeLogStore
 
 
 def test_runtime_log_store_records_explicit_runtime_entries_only() -> None:

@@ -8,7 +8,10 @@ OUTPUT_DIR="$ROOT_DIR/output"
 TARGET="all"
 SDK_PROJECT_DIR="$ROOT_DIR/packaging/brave-core-sdk"
 TUI_SDK_PROJECT_DIR="$ROOT_DIR/packaging/brave-tui-sdk"
+TUI_DEVTOOLS_SDK_PROJECT_DIR="$ROOT_DIR/packaging/brave-tui-devtools-sdk"
+AGENTS_SDK_PROJECT_DIR="$ROOT_DIR/packaging/brave-agents-sdk"
 CORE_PROJECT_DIR="$ROOT_DIR/packaging/brave-core"
+STAGE_ROOT=""
 
 run_uv() {
   uv --system-certs "$@"
@@ -24,12 +27,12 @@ Usage: ./bin/build.sh [--target all|extensions|core] [--output-dir PATH] [--exte
 
 Builds BRAVE distributables from one entrypoint:
 - target=extensions: sync metadata and build one wheel per foundational/example extension
-- target=core: build brave-core-sdk, brave-tui-sdk, and brave-core wheels
+- target=core: build brave-core-sdk, brave-tui-sdk, brave-tui-devtools-sdk, brave-agents-sdk, and brave-core wheels
 - target=all: run both extension and core build flows (default)
 
 Before building, this script runs required checks:
-- uv --system-certs run ruff check src tests extensions
-- uv --system-certs run ruff format --check src tests extensions
+- uv --system-certs run ruff check src tests extensions examples
+- uv --system-certs run ruff format --check src tests extensions examples
 - uv --system-certs run pytest -q
 
 Build also regenerates API docs using Sphinx autodoc before build targets.
@@ -91,17 +94,15 @@ regenerate_extension_authoring_docs() {
 
 validate_sdk_docstrings() {
   echo "Checking SDK docstrings with Ruff pydocstyle rules"
-  if ! run_uv_run ruff check src/brave_core_sdk src/brave_tui_sdk --select D; then
-    echo "warning: SDK docstring checks failed; continuing build (non-release gate)." >&2
-  fi
+  run_uv_run ruff check src/brave_core_sdk src/brave_tui_sdk src/brave_tui_devtools_sdk --select D
 }
 
 run_prerequisites() {
   echo "Running prerequisite lint checks"
-  run_uv_run ruff check src tests extensions
+  run_uv_run ruff check src tests extensions examples
 
   echo "Running prerequisite format checks"
-  run_uv_run ruff format --check src tests extensions
+  run_uv_run ruff format --check src tests extensions examples
 
   echo "Running prerequisite test suite"
   run_uv_run pytest -q
@@ -213,9 +214,11 @@ import tempfile
 from brave.core.extensions.manifest import ExtensionManifest
 from brave_tui_sdk.app.builtin_components import create_default_registry
 from brave_tui_sdk.parser.bsml_schema_validator import BsmlSchemaValidator
+from brave_tui_sdk.parser.markup_error import MarkupError
 
 DEPENDENCIES_BY_EXTENSION: dict[str, list[str]] = {
   "http-client": [],
+  "terminal": ["pyte>=0.8.2"],
   "auth": ["msal>=1.28,<3"],
   "brave_tui": ["textual>=8.2.8"],
 }
@@ -235,6 +238,22 @@ def _module_names(extension_dir: Path) -> list[str]:
   return modules
 
 
+def _copy_agent_docs(source_dir: Path, target_dir: Path) -> None:
+  target_dir.mkdir(parents=True, exist_ok=True)
+  agents_file = source_dir / "AGENTS.md"
+  if agents_file.is_file():
+    shutil.copy2(agents_file, target_dir / "AGENTS.md")
+  docs_dir = source_dir / "docs"
+  if docs_dir.is_dir():
+    shutil.copytree(docs_dir, target_dir / "docs", ignore=_skip_sphinx_build)
+
+
+def _skip_sphinx_build(directory: str, names: list[str]) -> set[str]:
+  if Path(directory).name == "sphinx" and "_build" in names:
+    return {"_build"}
+  return set()
+
+
 def _write_meta_package(stage_dir: Path, extension_name: str) -> str:
   package_name = f"brave_ext_meta_{_slug(extension_name).replace('-', '_')}"
   package_dir = stage_dir / package_name
@@ -246,7 +265,9 @@ def _write_meta_package(stage_dir: Path, extension_name: str) -> str:
   shutil.copy2(manifest_file, package_dir / "extension.yaml")
   if config_file.is_file():
     shutil.copy2(config_file, package_dir / "config.yaml")
+  _copy_agent_docs(stage_dir, package_dir / "agent_docs")
   return package_name
+
 
 
 def _ensure_resources_package(stage_dir: Path) -> None:
@@ -280,7 +301,7 @@ def _build_pyproject(
     f"name = \"{dist_name}\"\n"
     f"version = \"{manifest.version}\"\n"
     f"description = \"BRAVE extension wheel: {manifest.name}\"\n"
-    "requires-python = \">=3.10\"\n"
+    "requires-python = \">=3.11\"\n"
     f"dependencies = {_format_toml_list(dependencies)}\n\n"
     "[tool.setuptools]\n"
     f"py-modules = {_format_toml_list(module_names)}\n\n"
@@ -288,7 +309,7 @@ def _build_pyproject(
     "where = [\".\"]\n"
     f"include = {_format_toml_list(include_patterns)}\n\n"
     "[tool.setuptools.package-data]\n"
-    "\"*\" = [\"*.yaml\", \"*.yml\", \"*.json\", \"*.tcss\", \"*.md\", \"help/*.md\", \"screens/*.bsml\", \"screens/*.tcss\"]\n"
+    "\"*\" = [\"*.yaml\", \"*.yml\", \"*.json\", \"*.tcss\", \"*.md\", \"help/*.md\", \"screens/*.bsml\", \"screens/*.tcss\", \"agent_docs/**/*\"]\n"
   )
   (stage_dir / "pyproject.toml").write_text(pyproject, encoding="utf-8")
 
@@ -339,7 +360,7 @@ def _validate_bsml_schema(stage_dir: Path) -> None:
     markup = bsml_file.read_text(encoding="utf-8")
     try:
       validator.validate_document(markup, source=relative)
-    except Exception as exc:  # noqa: BLE001 - explicit packaging gate with clear failure.
+    except MarkupError as exc:
       raise SystemExit(f"BSML schema validation failed in {stage_dir.name}/{relative}: {exc}") from exc
 
 
@@ -409,31 +430,55 @@ if __name__ == "__main__":
 PY
 }
 
+stage_agent_docs() {
+  local target="$1"
+  rm -rf "$target"
+  mkdir -p "$target"
+  (cd "$ROOT_DIR" && tar -cf - --exclude=docs/sphinx/_build AGENTS.md docs) | (cd "$target" && tar -xf -)
+}
+
+cleanup_stage_root() {
+  if [[ -n "$STAGE_ROOT" ]]; then
+    rm -rf "$STAGE_ROOT"
+  fi
+}
+
+build_staged_wheel() {
+  local project_dir="$1"
+  local package_name="$2"
+  local source_dir="$3"
+  local stage_dir="$STAGE_ROOT/$(basename "$project_dir")"
+
+  mkdir -p "$stage_dir/src"
+  cp "$project_dir/pyproject.toml" "$project_dir/README.md" "$stage_dir/"
+  cp -R "$source_dir" "$stage_dir/src/$package_name"
+  if [[ "$package_name" == "brave" ]]; then
+    stage_agent_docs "$stage_dir/src/brave/agent_docs"
+  fi
+
+  echo "Building wheel from: $project_dir"
+  run_uv build --wheel "$stage_dir" --out-dir "$OUTPUT_DIR"
+}
+
 build_core_wheels() {
   mkdir -p "$OUTPUT_DIR"
 
-  stage_core_sources
+  STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/brave-core-wheels.XXXXXX")"
+  trap cleanup_stage_root EXIT
 
-  echo "Building sdk wheel from: $SDK_PROJECT_DIR"
-  run_uv build --wheel "$SDK_PROJECT_DIR" --out-dir "$OUTPUT_DIR"
-
-  echo "Building tui sdk wheel from: $TUI_SDK_PROJECT_DIR"
-  run_uv build --wheel "$TUI_SDK_PROJECT_DIR" --out-dir "$OUTPUT_DIR"
-
-  echo "Building core wheel from: $CORE_PROJECT_DIR"
-  run_uv build --wheel "$CORE_PROJECT_DIR" --out-dir "$OUTPUT_DIR"
+  build_staged_wheel "$SDK_PROJECT_DIR" brave_core_sdk "$ROOT_DIR/src/brave_core_sdk"
+  build_staged_wheel "$TUI_SDK_PROJECT_DIR" brave_tui_sdk "$ROOT_DIR/src/brave_tui_sdk"
+  build_staged_wheel "$TUI_DEVTOOLS_SDK_PROJECT_DIR" brave_tui_devtools_sdk "$ROOT_DIR/src/brave_tui_devtools_sdk"
+  build_staged_wheel "$AGENTS_SDK_PROJECT_DIR" brave_agents_sdk "$ROOT_DIR/src/brave_agents_sdk"
+  build_staged_wheel "$CORE_PROJECT_DIR" brave "$ROOT_DIR/src/brave"
 
   echo "Built core/sdk wheels:"
-  ls -1 "$OUTPUT_DIR"/brave_core_sdk-*.whl "$OUTPUT_DIR"/brave_tui_sdk-*.whl "$OUTPUT_DIR"/brave_core-*.whl
-}
-
-stage_core_sources() {
-
-  rm -rf "$SDK_PROJECT_DIR/src" "$TUI_SDK_PROJECT_DIR/src" "$CORE_PROJECT_DIR/src"
-  mkdir -p "$SDK_PROJECT_DIR/src" "$TUI_SDK_PROJECT_DIR/src" "$CORE_PROJECT_DIR/src"
-  cp -R "$ROOT_DIR/src/brave_core_sdk" "$SDK_PROJECT_DIR/src/brave_core_sdk"
-  cp -R "$ROOT_DIR/src/brave_tui_sdk" "$TUI_SDK_PROJECT_DIR/src/brave_tui_sdk"
-  cp -R "$ROOT_DIR/src/brave" "$CORE_PROJECT_DIR/src/brave"
+  ls -1 \
+    "$OUTPUT_DIR"/brave_core_sdk-*.whl \
+    "$OUTPUT_DIR"/brave_tui_sdk-*.whl \
+    "$OUTPUT_DIR"/brave_tui_devtools_sdk-*.whl \
+    "$OUTPUT_DIR"/brave_agents_sdk-*.whl \
+    "$OUTPUT_DIR"/brave_core-*.whl
 }
 
 run_extensions_target() {

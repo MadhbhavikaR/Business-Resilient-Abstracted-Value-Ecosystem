@@ -2,7 +2,7 @@
 
 import pytest
 
-from tui_shell.commands import CommandRegistry
+from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
 
 
 def test_register_rejects_collisions():

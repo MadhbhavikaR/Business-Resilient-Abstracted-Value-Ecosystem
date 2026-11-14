@@ -1,0 +1,44 @@
+#brave-tui-login-page-viewport {
+  align: center middle;
+  width: 100%;
+  height: 100%;
+  background: $background;
+  padding: 0;
+  overflow: hidden;
+}
+
+#brave-tui-login-page-panel {
+  width: 64;
+  max-width: 100%;
+  height: auto;
+  border: round #6fc7ff;
+  background: $surface;
+  padding: 0 1;
+}
+
+#brave-tui-login-page-breadcrumb {
+  color: #88bfe8;
+}
+
+#brave-tui-login-page-title {
+  text-style: bold;
+  color: #88dfff;
+  margin: 0;
+}
+
+#brave-tui-login-page-warning {
+  color: $warning;
+  margin: 0;
+}
+
+#brave-tui-login-page-key {
+  margin: 0;
+}
+
+#brave-tui-login-page-confirm {
+  margin: 0;
+}
+
+#brave-tui-login-page-message {
+  color: $error;
+}

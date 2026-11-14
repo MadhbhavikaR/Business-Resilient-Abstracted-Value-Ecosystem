@@ -2,13 +2,13 @@
 
 import pytest
 
-from tui_surfaces.surface_descriptor import (
+from brave_tui_sdk.surface_descriptor import (
     LIFETIME_MODAL,
     LIFETIME_PERSISTENT,
     LIFETIME_STEP,
     SurfaceDescriptor,
 )
-from tui_surfaces.surface_manager import SurfaceManager
+from brave_tui.tui_surfaces.brave_tui_surface_manager import SurfaceManager
 
 
 class TestSurfaceManager:

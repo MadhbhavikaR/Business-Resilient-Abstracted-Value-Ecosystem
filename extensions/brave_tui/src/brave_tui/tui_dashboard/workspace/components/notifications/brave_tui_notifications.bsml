@@ -1,0 +1,51 @@
+<screen id="notifications-screen">
+  <section
+    id="notifications-screen-content"
+    data-cursor-type="row"
+    data-sort-order="received_desc,received_asc,source_asc,severity_asc,read_asc"
+    data-key-dismiss="b"
+    data-key-escape="escape"
+    data-key-search="/"
+    data-key-sort="s"
+    data-key-next-page="n"
+    data-key-prev-page="p"
+    data-key-toggle-read="r"
+    data-key-left="left"
+    data-key-right="right"
+    data-key-enter="enter,return"
+    data-key-cell-mode="f2"
+    data-column-read-index="3"
+    data-column-action-index="4"
+    data-sort-specs="received_desc:created_at_epoch:desc,received_asc:created_at_epoch:asc,source_asc:source:asc,severity_asc:severity:asc,read_asc:read:asc"
+  >
+    <text id="notifications-breadcrumb-primary">Notifications</text>
+    <text id="notifications-breadcrumb-secondary">Center</text>
+    <text id="notifications-title">Notification Center</text>
+    <text id="notifications-hint">Up/Down row select, Enter/F2 toggles cell mode, Left/Right pick editable field, Enter activates field, Esc exits mode, / search, S sort, N/P pages.</text>
+    <text id="notifications-search-placeholder">Search notifications</text>
+    <text id="notifications-column-received-at">Received At</text>
+    <text id="notifications-column-notification">Notification</text>
+    <text id="notifications-column-source">Source</text>
+    <text id="notifications-column-read">Read</text>
+    <text id="notifications-column-action">Action</text>
+    <text id="notifications-empty-row">No notifications</text>
+    <text id="notifications-empty-message">No notifications to show</text>
+    <text id="notifications-page-message">Showing {count} notification(s), sort={sort}</text>
+    <text id="notifications-row-mode">row mode</text>
+    <text id="notifications-cell-mode">cell mode</text>
+    <text id="notifications-no-editable-fields">selected row has no editable fields</text>
+    <text id="notifications-read-only-cell">selected cell is read-only</text>
+    <text id="notifications-marked-state">Marked notification as {state}</text>
+    <text id="notifications-state-read">read</text>
+    <text id="notifications-state-unread">unread</text>
+    <text id="notifications-no-action-command">No action command for selected notification</text>
+    <text id="notifications-action-command-invalid">Action command must start with '/'</text>
+    <text id="notifications-action-requested">Action requested: {command}</text>
+    <text id="notifications-read-yes">yes</text>
+    <text id="notifications-read-no">no</text>
+    <text id="notifications-source-unknown">unknown</text>
+    <text id="notification-store-valid-severities">info,success,warning,error</text>
+    <text id="notification-store-source-unknown">unknown</text>
+    <text id="notification-store-text-empty">(empty)</text>
+  </section>
+</screen>

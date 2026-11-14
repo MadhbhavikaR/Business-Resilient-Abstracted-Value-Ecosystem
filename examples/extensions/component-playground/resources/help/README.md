@@ -25,5 +25,13 @@ Reference manual for the `component-playground` SDK showcase extension.
 Screen composition:
 
 - Page copy and markdown templates are sourced from
-  `src/playground_screen/components/*.bsml`.
+  `src/component_playground/playground_screen/components/*.bsml`.
 - Python code wires commands, runtime state, and event handling.
+
+## Command line
+
+```shell
+brave exec --extension ./examples/extensions/component-playground component-playground:components
+```
+
+Lists the component types the playground documents. Add `--json` for a machine-readable envelope.

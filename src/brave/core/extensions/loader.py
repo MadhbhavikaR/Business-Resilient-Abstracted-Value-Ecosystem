@@ -10,6 +10,7 @@ from types import ModuleType
 
 from brave.core.exceptions.extension_load_error import ExtensionLoadError
 from brave.core.extensions.contract import ExtensionContract
+from brave.core.extensions.managed_venv import ManagedExtensionVenv
 from brave.core.extensions.manifest import ExtensionManifest
 
 log: logging.Logger = logging.getLogger(__name__)
@@ -25,13 +26,20 @@ class ExtensionLoader:
             )
 
         module_name, _, attribute = manifest.entry_point.partition(":")
+        ManagedExtensionVenv().activate()
         self._ensure_importable(manifest)
         try:
             module: ModuleType = importlib.import_module(module_name)
         except ImportError as exc:
-            raise ExtensionLoadError(
-                f"cannot import entry point module '{module_name}': {exc}"
-            ) from exc
+            missing = getattr(exc, "name", None)
+            if missing and missing.split(".")[0] != module_name.split(".")[0]:
+                raise ExtensionLoadError(
+                    f"cannot import entry point module '{module_name}': missing module "
+                    f"'{missing}' for extension '{manifest.name}'. Install the package that "
+                    "provides it, add it to [project] dependencies in the extension's "
+                    "pyproject.toml, then reinstall the extension."
+                ) from exc
+            raise ExtensionLoadError(f"cannot import entry point module '{module_name}': {exc}") from exc
 
         try:
             target: object = getattr(module, attribute)
@@ -87,10 +95,24 @@ class ExtensionLoader:
                         candidates.append(parent)
                     break
 
-        for candidate in reversed(candidates):
+        for candidate in reversed(candidates + self._declared_import_roots(manifest, manifest_dir)):
             entry = str(candidate)
             if entry not in sys.path:
                 sys.path.insert(0, entry)
+
+    @staticmethod
+    def _declared_import_roots(manifest: ExtensionManifest, manifest_dir: Path) -> list[Path]:
+        roots: list[Path] = []
+        for declared in manifest.import_paths:
+            if Path(declared).is_absolute():
+                raise ExtensionLoadError(f"import_paths for '{manifest.name}' must be relative: {declared}")
+            root = (manifest_dir / declared).resolve()
+            if not root.is_dir():
+                raise ExtensionLoadError(
+                    f"import_paths entry for '{manifest.name}' is not a directory: {declared}"
+                )
+            roots.append(root)
+        return roots
 
 
 load_extension = ExtensionLoader()

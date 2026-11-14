@@ -1,0 +1,24 @@
+# Default values for the terminal extension.
+ttl_seconds: 10
+block_timeout_seconds: 60
+show_bang_in_terminal: true
+shell: ""
+output_preview_lines: 10
+output_file_ttl_seconds: 600
+interactive_commands: ["pi"]
+persist_shell_state: true
+colour_output: true
+
+settings_schema:
+  descriptions:
+    exact:
+      ttl_seconds: "Seconds that a !<command> output stays on the terminal.output bus channel before it is purged."
+      block_timeout_seconds: "Seconds a !!<command> may run before it is killed and the command center unlocks."
+      show_bang_in_terminal: "Whether !<command> output is also shown in the terminal window under the workspace."
+      shell: "Shell that runs commands, with optional arguments (for example 'bash -l' or 'pwsh'). Empty uses the platform default: /bin/sh on POSIX, PowerShell on Windows."
+      output_preview_lines: "Output lines shown in the terminal window before a long output collapses. Press ctrl+o to show all lines."
+      output_file_ttl_seconds: "Seconds that the full output file of a truncated command is kept on disk before it is deleted."
+      interactive_commands: "Program names that !!<command> runs in a live terminal in the output panel (for example pi). Press ctrl+q to exit. Empty list disables live terminals."
+      persist_shell_state: "Keep the working directory and exported variables between !<command> runs (POSIX shells only). Set false for a new process per command."
+      colour_output: "Ask child programs for colour output by setting FORCE_COLOR and CLICOLOR_FORCE. The output panel renders ANSI colour codes."
+    regex: {}

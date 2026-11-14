@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>brave_core_sdk.blocking_gate &#8212; BRAVE API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=2ae08173" />
+    <link rel="stylesheet" type="text/css" href="../../_static/brave.css?v=267db459" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">BRAVE API Docs</a></h1>
+
+
+
+<p class="blurb">Business Resilient Abstracted Value Ecosystem</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api_reference.html">API Reference</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">Module code</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Source code for brave_core_sdk.blocking_gate</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Gate that holds blocking events open until a provider resolves them."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_core_sdk.blocking_event</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockingEvent</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_core_sdk.output</span><span class="w"> </span><span class="kn">import</span> <span class="n">Output</span>
+
+<span class="n">BLOCKING_REQUESTED</span> <span class="o">=</span> <span class="s2">"blocking.requested"</span>
+<span class="n">BLOCKING_RESOLVED</span> <span class="o">=</span> <span class="s2">"blocking.resolved"</span>
+<span class="n">BLOCKING_CHANNEL</span> <span class="o">=</span> <span class="s2">"blocking.events"</span>
+<span class="n">BLOCKING_GATE_SERVICE</span> <span class="o">=</span> <span class="s2">"blocking.gate"</span>
+<span class="n">SECRETS_LOCKED_KIND</span> <span class="o">=</span> <span class="s2">"secrets.locked"</span>
+
+
+<div class="viewcode-block" id="BlockingGate">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BlockingGate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Tracks open blocking events and publishes their lifecycle.</span>
+
+<span class="sd">    The gate publishes ``blocking.requested`` and ``blocking.resolved`` outputs</span>
+<span class="sd">    through the publisher. Any extension can block editing. Only the extension</span>
+<span class="sd">    that owns the condition resolves it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        publish: Callable that delivers an :class:`Output` to the bus channel.</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">publish</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Output</span><span class="p">],</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Store the publish callable and start with no open events."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_publish</span> <span class="o">=</span> <span class="n">publish</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BlockingEvent</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+<div class="viewcode-block" id="BlockingGate.block">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate.block">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockingEvent</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Open a blocking event and publish it."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">kind</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"kind must be a non-empty string. fix: name the blocking condition"</span><span class="p">)</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="n">BlockingEvent</span><span class="p">(</span><span class="n">event_id</span><span class="o">=</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">[</span><span class="n">event</span><span class="o">.</span><span class="n">event_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">event</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_publish</span><span class="p">(</span><span class="n">_output</span><span class="p">(</span><span class="n">BLOCKING_REQUESTED</span><span class="p">,</span> <span class="n">event</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">event</span></div>
+
+
+<div class="viewcode-block" id="BlockingGate.resolve">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate.resolve">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Close one event. Return False when it was not open."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="n">event</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">event_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">event</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_publish</span><span class="p">(</span><span class="n">_output</span><span class="p">(</span><span class="n">BLOCKING_RESOLVED</span><span class="p">,</span> <span class="n">event</span><span class="p">))</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="BlockingGate.resolve_kind">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate.resolve_kind">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve_kind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Close every open event of one kind and return how many closed."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">event_id</span> <span class="k">for</span> <span class="n">event_id</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="p">]</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">event_id</span> <span class="ow">in</span> <span class="n">ids</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">event_id</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="BlockingGate.is_blocked">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate.is_blocked">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_blocked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return True when an event is open, optionally only of one kind."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">first_open</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="BlockingGate.first_open">
+<a class="viewcode-back" href="../../api/brave_core_sdk.html#brave_core_sdk.BlockingGate.first_open">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">first_open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockingEvent</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the oldest open event, optionally of one kind."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">event</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">event</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_output</span><span class="p">(</span><span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">BlockingEvent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Output</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">Output</span><span class="p">(</span>
+        <span class="n">type_name</span><span class="o">=</span><span class="n">type_name</span><span class="p">,</span>
+        <span class="n">payload</span><span class="o">=</span><span class="p">{</span><span class="s2">"event_id"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">event_id</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">reason</span><span class="p">},</span>
+        <span class="n">producer</span><span class="o">=</span><span class="s2">"blocking.gate"</span><span class="p">,</span>
+    <span class="p">)</span>
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

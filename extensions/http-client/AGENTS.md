@@ -1,17 +1,18 @@
 # DOX: extensions/http-client
 
 ## Purpose
-HTTP service-provider extension used by auth and other peer extensions.
+HTTP client service, CLI commands, and the HTTP screen.
+
+## Ownership
+- `src/http_client/services/`: the HTTP client service.
+- `src/http_client/http_screen/`: the screen. Files are `http_client_http.bsml`, `.tcss`, `_controller.py`, `_model.py`, and `_cli.py`.
+- `src/http_client/`: connection, redirect, request, and response types. Each class is in its own file.
 
 ## Local Contracts
-- Keep manifest metadata in [extension.yaml](./extension.yaml) and defaults in [config.yaml](./config.yaml).
-- Keep runtime screen contracts in `src/http_screen/` (`http.bsml`, `http.tcss`, `http_cli.py`, `http_controller.py`, `http_model.py`).
-- Keep request/response and redirect behaviors encapsulated in typed modules under `src/`.
-- Keep shared provider wiring under `src/services/`.
+- Keep redirects bounded. Use the bounded redirect handler. Do not follow redirects without a limit.
+- Raise `RuntimeError` with a `fix:` line for a failed request. Raise `ValueError` for bad input.
+- Keep the screen state in `_model.py`. Keep the controller free of direct HTTP calls.
 
 ## Verification
 - `uv run --system-certs pytest -q tests/extensions/http_client`
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+- `brave-core-sdk extension validate extensions/http-client`

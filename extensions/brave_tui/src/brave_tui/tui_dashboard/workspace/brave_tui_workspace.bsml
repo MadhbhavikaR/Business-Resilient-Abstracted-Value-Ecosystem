@@ -1,0 +1,66 @@
+<workspace id="workspace-screen">
+  <screen id="workspace-screen-content">
+    <text id="region-manifest-workspace-main">overflow=scroll_both;sizing=fill_slot</text>
+    <text id="region-manifest-workspace-sidebar">overflow=scroll_both;sizing=fill_slot</text>
+    <text id="region-manifest-workspace-modal">overflow=scroll_both;sizing=fill_slot</text>
+    <text id="workspace-title-default">WORKSPACE</text>
+    <text id="workspace-tree-root-default">workspace</text>
+    <text id="workspace-tree-json-root-default">attributes</text>
+    <text id="workspace-state-read">read</text>
+    <text id="workspace-state-unread">unread</text>
+    <text id="workspace-notification-marked-state">notification marked {state}</text>
+    <text id="workspace-help-opened">help opened</text>
+    <text id="workspace-secrets-service-unavailable">secrets service unavailable</text>
+    <text id="workspace-command-unknown">unknown command: {command}</text>
+    <text id="workspace-command-blocked-locked">blocked in locked mode: {command}</text>
+    <text id="workspace-help-title">BRAVE TUI Help</text>
+    <text id="workspace-help-heading-commands">## Commands</text>
+    <text id="workspace-command-no-description">No description</text>
+    <text id="workspace-manual-missing">manual missing for {command}; extension must register man_page</text>
+    <text id="workspace-manual-opened">manual opened: {command}</text>
+    <text id="workspace-command-manual-title">{command} manual</text>
+    <text id="workspace-suggestion-help-label">Help</text>
+    <text id="workspace-suggestion-detailed-help">Detailed command help</text>
+    <text id="workspace-nav-previous-label">Previous</text>
+    <text id="workspace-nav-next-label">Next</text>
+    <text id="workspace-layout-node-invalid">Invalid layout node.</text>
+    <text id="workspace-layout-node-unsupported">Unsupported layout node type: {node_type}</text>
+    <text id="workspace-layout-bsml-invalid">Invalid BSML layout: {error}</text>
+    <text id="workspace-layout-button-default">Run</text>
+    <text id="workspace-layout-collapsible-default">Section</text>
+    <text id="workspace-preview-unavailable">Rendered preview unavailable.</text>
+    <text id="workspace-preview-table-summary-editable">Editable grid preview</text>
+    <text id="workspace-preview-table-summary-readonly">Read-only table preview</text>
+    <text id="workspace-preview-tab-default-title">Tab {index}</text>
+    <text id="workspace-preview-tab-default-body">Overview content</text>
+    <text id="workspace-preview-tab-count-meta">{count} tab(s)</text>
+    <text id="workspace-preview-tree-root-default">root</text>
+    <text id="workspace-preview-tree-branch-default">group</text>
+    <text id="workspace-preview-tree-items-default">alpha,beta</text>
+    <text id="workspace-preview-accordion-primary-title">Primary</text>
+    <text id="workspace-preview-accordion-primary-details">Primary details</text>
+    <text id="workspace-preview-accordion-secondary-title">Secondary</text>
+    <text id="workspace-preview-accordion-secondary-details">Secondary details</text>
+    <text id="workspace-preview-command-palette-options-default">/status,/help</text>
+    <text id="workspace-preview-command-palette-meta">Type to filter, Enter to run</text>
+    <text id="workspace-preview-dialog-title-default">{kind} Title</text>
+    <text id="workspace-preview-dialog-body-default">Body content preview</text>
+    <text id="workspace-preview-dialog-actions-default">Cancel,Confirm</text>
+    <text id="workspace-preview-dialog-actions-prefix">Actions:</text>
+    <text id="workspace-preview-spinner-frame-default">⠋</text>
+    <text id="workspace-preview-spinner-text-default">Loading</text>
+    <text id="workspace-preview-kind-badge-prefix">[badge]</text>
+    <text id="workspace-preview-kind-status-prefix">[status]</text>
+    <text id="workspace-preview-kind-alert-prefix">[alert]</text>
+    <text id="workspace-preview-kind-toast-prefix">[toast]</text>
+    <text id="workspace-preview-kind-notification-prefix">[notification]</text>
+    <text id="workspace-preview-kind-generic-prefix">[info]</text>
+    <text id="workspace-preview-value-default">Preview</text>
+    <text id="workspace-preview-progress-default-value">42</text>
+    <text id="workspace-preview-progress-default-size">24</text>
+    <text id="workspace-preview-progress-width-meta">width={size}</text>
+    <text id="workspace-preview-log-lines-default">INFO ready</text>
+    <text id="workspace-preview-sparkline-data-default">1,3,2,5</text>
+    <text id="workspace-preview-list-items-default">item-1,item-2</text>
+  </screen>
+</workspace>

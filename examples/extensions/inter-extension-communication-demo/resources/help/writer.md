@@ -22,6 +22,6 @@ Service:
 Screen composition:
 
 - Workspace page labels and markdown templates are sourced from
-  `src/inter_demo_screen/components/*.bsml`.
+  `src/inter_extension_communication_demo/inter_demo_screen/components/*.bsml`.
 - Python code is responsible for wiring commands, loading runtime values, and
   binding those values into BSML templates.

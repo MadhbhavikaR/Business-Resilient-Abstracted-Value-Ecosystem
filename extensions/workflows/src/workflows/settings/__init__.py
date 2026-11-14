@@ -1,0 +1,1 @@
+"""Validated extension settings."""

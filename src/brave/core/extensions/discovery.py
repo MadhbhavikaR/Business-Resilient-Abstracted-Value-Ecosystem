@@ -26,8 +26,7 @@ class ExtensionDiscovery:
                 manifest = ExtensionManifest.from_file(source)
                 if manifest.name in seen:
                     raise InvalidManifestError(
-                        f"duplicate extension name '{manifest.name}' "
-                        f"({seen[manifest.name]} and {source})"
+                        f"duplicate extension name '{manifest.name}' ({seen[manifest.name]} and {source})"
                     )
                 seen[manifest.name] = source
                 manifests.append(manifest)

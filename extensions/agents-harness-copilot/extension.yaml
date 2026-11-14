@@ -1,0 +1,7 @@
+name: agents-harness-copilot
+description: Adds the GitHub Copilot CLI harness for agents.invoke.copilot.
+version: "1.0.0"
+sdk: ">=0.1,<0.2"
+entry_point: agents_harness_copilot.agents_harness_copilot_extension:CopilotHarnessExtension
+capabilities:
+  - agents.invoke.copilot

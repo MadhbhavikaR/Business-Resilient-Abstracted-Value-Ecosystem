@@ -67,8 +67,8 @@ Standardize engine startup as:
 ## Implementation Notes
 
 - **IMP-001**: Preserve startup ordering and cycle checks in [engine.py](../../src/brave/engine/engine.py) (`_resolve_start_order`).
-- **IMP-002**: Keep rollback cleanup behavior in [Engine._rollback_start_failure](../../src/brave/engine/engine.py:131).
-- **IMP-003**: Maintain reverse-order stop behavior in [Engine.stop](../../src/brave/engine/engine.py:202).
+- **IMP-002**: Keep rollback cleanup behavior in [Engine._rollback_start_failure](../../src/brave/engine/engine.py).
+- **IMP-003**: Maintain reverse-order stop behavior in [Engine.stop](../../src/brave/engine/engine.py).
 
 ## References
 

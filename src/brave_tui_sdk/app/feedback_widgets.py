@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import textwrap
 
-from textual.widgets import LoadingIndicator, Log, ProgressBar, Sparkline, Static
+from textual.widgets import LoadingIndicator, Log, Markdown, ProgressBar, Sparkline, Static
 
 from brave_tui_sdk.parser.ui_node import UINode
 
@@ -14,14 +15,17 @@ class FeedbackWidgetFactory:
 
     _FALSEY = {"0", "false", "off"}
     _TRUTHY = {"1", "true", "yes", "on"}
+    # Without an explicit total, value is read as a percentage of 100.
+    _DEFAULT_PROGRESS_TOTAL = 100.0
 
     @classmethod
     def build_progress_widget(cls, node: UINode) -> ProgressBar:
         """Build a native progress bar from markup attributes."""
         total_raw = node.attrs.get("total", "").strip()
-        total = float(total_raw) if total_raw else None
+        total = float(total_raw) if total_raw else cls._DEFAULT_PROGRESS_TOTAL
         widget = ProgressBar(
             total=total,
+            show_bar=True,
             show_percentage=not cls._is_falsey(node.attrs.get("show-percentage")),
             show_eta=not cls._is_falsey(node.attrs.get("show-eta")),
         )
@@ -75,10 +79,23 @@ class FeedbackWidgetFactory:
                 parsed = json.loads(data_attr)
                 if isinstance(parsed, list):
                     values = [float(item) for item in parsed]
-            except Exception:  # noqa: BLE001
+            except (TypeError, ValueError):
                 tokens = [token.strip() for token in data_attr.split(",") if token.strip()]
                 values = [float(token) for token in tokens]
         return Sparkline(data=values)
+
+    @classmethod
+    def build_markdown_widget(cls, node: UINode) -> Markdown:
+        """Build a markdown view from the ``text`` attribute or child text.
+
+        Child text is dedented so indented markup source renders as Markdown.
+        """
+        text_attr = node.attrs.get("text")
+        if text_attr is not None:
+            source = text_attr
+        else:
+            source = textwrap.dedent("".join(part for part in node.children if isinstance(part, str)))
+        return Markdown(source.strip())
 
     @staticmethod
     def _node_text(node: UINode) -> str:
@@ -102,3 +119,4 @@ build_badge_widget = FeedbackWidgetFactory.build_badge_widget
 build_alert_widget = FeedbackWidgetFactory.build_alert_widget
 build_log_viewer_widget = FeedbackWidgetFactory.build_log_viewer_widget
 build_sparkline_widget = FeedbackWidgetFactory.build_sparkline_widget
+build_markdown_widget = FeedbackWidgetFactory.build_markdown_widget

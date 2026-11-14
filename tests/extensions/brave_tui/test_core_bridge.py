@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from tui_runtime_pkg.core_bridge import RuntimeCoreBridge
+import pytest
+
+from brave_tui.tui_runtime_pkg.brave_tui_core_bridge import RuntimeCoreBridge
 
 
 class TestRuntimeCoreBridge:
     """Verify bridge delegation to bootstrap composition root."""
 
-    def test_build_extension_registry_delegates(self, monkeypatch) -> None:  # noqa: ANN001
+    def test_build_extension_registry_delegates(self, monkeypatch: pytest.MonkeyPatch) -> None:
         sentinel = object()
 
         def _fake_builder(sources: list[str]):
@@ -16,7 +18,7 @@ class TestRuntimeCoreBridge:
             return sentinel
 
         monkeypatch.setattr(
-            "tui_runtime_pkg.core_bridge.BootstrapCompositionRoot.build_extension_registry",
+            "brave_tui.tui_runtime_pkg.brave_tui_core_bridge.BootstrapCompositionRoot.build_extension_registry",
             _fake_builder,
         )
 
@@ -24,14 +26,14 @@ class TestRuntimeCoreBridge:
 
         assert bridge.build_extension_registry(["extensions/brave_tui"]) is sentinel
 
-    def test_create_bus_delegates(self, monkeypatch) -> None:  # noqa: ANN001
+    def test_create_bus_delegates(self, monkeypatch: pytest.MonkeyPatch) -> None:
         sentinel = object()
 
         def _fake_create_bus():
             return sentinel
 
         monkeypatch.setattr(
-            "tui_runtime_pkg.core_bridge.BootstrapCompositionRoot.create_bus",
+            "brave_tui.tui_runtime_pkg.brave_tui_core_bridge.BootstrapCompositionRoot.create_bus",
             _fake_create_bus,
         )
 

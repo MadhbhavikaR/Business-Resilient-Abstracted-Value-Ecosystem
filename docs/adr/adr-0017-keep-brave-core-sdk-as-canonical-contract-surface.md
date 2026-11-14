@@ -19,7 +19,7 @@ Proposed | **Accepted** | Rejected | Superseded | Deprecated
 BRAVE extension authors need a stable import surface independent of core runtime internals. Direct imports from internal `brave.core.*` modules increase coupling and make internal refactors harder. Current project structure establishes:
 
 - canonical public contracts in `brave_core_sdk`,
-- compatibility re-export shims from selected `brave.core.*` modules,
+- re-export shims from `brave.core.*` modules (the `brave.core.workflow` shim was removed),
 - architecture docs instructing external extension repositories to import from SDK package.
 
 This boundary decision should be explicitly accepted.
@@ -29,10 +29,8 @@ This boundary decision should be explicitly accepted.
 Treat `brave_core_sdk` as the canonical contract package for extension/public integration:
 
 - public contract evolution occurs first in SDK package modules,
-- core runtime may re-export select symbols for compatibility,
+- core runtime does not re-export SDK symbols. Do not add re-export shims or compatibility aliases,
 - new external extension guidance must prefer SDK imports over internal core paths.
-
-Compatibility exports are transitional stability aids, not a license to couple to internal runtime implementation modules.
 
 ## Consequences
 
@@ -45,7 +43,7 @@ Compatibility exports are transitional stability aids, not a license to couple t
 ### Negative
 
 - **NEG-001**: Dual surfaces (SDK canonical + core compatibility exports) require discipline to avoid drift.
-- **NEG-002**: Contract changes may require synchronized updates across SDK docs and compatibility wrappers.
+- **NEG-002**: Contract changes require synchronized updates across SDK docs and code.
 - **NEG-003**: Long-lived compatibility shims can delay full migration if not periodically reviewed.
 
 ## Alternatives Considered

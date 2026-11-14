@@ -6,7 +6,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, TextIO
 
 LEVELS = {
     "debug": 10,
@@ -25,7 +25,7 @@ _DEFAULT_FILE_PATH = "~/.brave/logs/brave.log"
 class LoggingConfigurator:
     """Install BRAVE stream/file handlers on root logger idempotently."""
 
-    def __call__(self, config: Any | None = None, *, stream=None) -> logging.Handler:
+    def __call__(self, config: Any | None = None, *, stream: TextIO | None = None) -> logging.Handler:
         level_name = "info" if config is None else str(config.get("log.level", "") or "info")
         level = self._level_from_name(level_name)
         root = logging.getLogger()
@@ -61,9 +61,7 @@ class LoggingConfigurator:
         enabled = self._bool_value(self._config_value(config, "general.log.file.enabled", False))
         level_name = str(self._config_value(config, "general.log.file.level", "") or "").strip()
         level = default_level if not level_name else self._level_from_name(level_name)
-        path_raw = str(
-            self._config_value(config, "general.log.file.path", _DEFAULT_FILE_PATH) or ""
-        ).strip()
+        path_raw = str(self._config_value(config, "general.log.file.path", _DEFAULT_FILE_PATH) or "").strip()
         max_mb_raw = self._config_value(config, "general.log.file.max_mb", 50)
         max_mb = self._int_at_least_one(max_mb_raw)
 

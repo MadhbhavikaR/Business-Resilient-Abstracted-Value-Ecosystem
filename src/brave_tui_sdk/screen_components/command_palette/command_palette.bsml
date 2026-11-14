@@ -1,0 +1,3 @@
+<command-palette id="command-palette-region">
+  <command-option label="Status" value="/status" />
+</command-palette>

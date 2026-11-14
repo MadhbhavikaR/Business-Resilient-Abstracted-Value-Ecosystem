@@ -10,6 +10,8 @@ from textual.widgets import Checkbox, Input, RadioButton, RadioSet, Select, Stat
 from brave_tui_sdk.app.brave_app import BraveApp
 from brave_tui_sdk.events.ui_event import UIEvent
 
+from doubles.brave_tui_sdk.html_input_app import HtmlInputApp
+
 
 class _StageOneFormApp(BraveApp):
     markup = """
@@ -25,10 +27,10 @@ class _StageOneFormApp(BraveApp):
         <radio id="plan-basic" value="basic" checked>Basic</radio>
         <radio id="plan-pro" value="pro">Pro</radio>
       </radio-group>
-      <select id="region" name="region" onchange="region.changed" required>
-        <option value="us" selected>US</option>
-        <option value="eu">EU</option>
-      </select>
+      <dropdown id="region" name="region" onchange="region.changed" required>
+        <dropdown-option value="us" selected>US</dropdown-option>
+        <dropdown-option value="eu">EU</dropdown-option>
+      </dropdown>
       <switch id="updates" name="updates" onchange="updates.changed" value="true" />
       <input id="nickname" name="nickname" value="pilot" onchange="nickname.changed" />
       <textarea id="notes" name="notes" onchange="notes.changed">hello</textarea>
@@ -180,14 +182,14 @@ def test_stage1_bsml_feedback_attributes_map_to_tooltips() -> None:
             warning="Changing this can break references"
             suggestion="Use lowercase letters"
           />
-          <select
+          <dropdown
             id="region"
             name="region"
             help="Pick the nearest data plane"
           >
-            <option value="us" selected>US</option>
-            <option value="eu">EU</option>
-          </select>
+            <dropdown-option value="us" selected>US</dropdown-option>
+            <dropdown-option value="eu">EU</dropdown-option>
+          </dropdown>
         </div>
         """
 
@@ -315,7 +317,7 @@ def test_stage1_date_time_and_calendar_picker_contracts() -> None:
             }
 
             app.set_text("start-time", "22:59")
-            app._submit_form(app._node_by_id["schedule-form"])  # noqa: SLF001 - validation contract check
+            app._submit_form(app._node_by_id["schedule-form"])
             await pilot.pause()
             invalid_events = [event for event in app.events if event.name == "schedule.invalid"]
             assert invalid_events
@@ -326,34 +328,8 @@ def test_stage1_date_time_and_calendar_picker_contracts() -> None:
 
 
 def test_stage1_html_input_length_and_visibility_attributes() -> None:
-    class _HtmlInputApp(BraveApp):
-        markup = """
-        <div>
-          <p id="term" class="term" hide>Hidden helper text</p>
-          <form id="name-form" onsubmit="name.submit" oninvalid="name.invalid">
-            <input
-              type="text"
-              id="name"
-              name="name"
-              required
-              minlength="4"
-              maxlength="8"
-              size="10"
-            />
-            <button id="save" type="submit" value="Save"></button>
-          </form>
-        </div>
-        """
-
-        def __init__(self) -> None:
-            super().__init__()
-            self.events: list[UIEvent] = []
-
-        def handle_event(self, event: UIEvent) -> None:
-            self.events.append(event)
-
     async def _scenario() -> None:
-        app = _HtmlInputApp()
+        app = HtmlInputApp()
         async with app.run_test() as pilot:
             await pilot.pause()
             term = app.query_one("#term", Static)
@@ -369,21 +345,21 @@ def test_stage1_html_input_length_and_visibility_attributes() -> None:
 
             name_input = app.query_one("#name", Input)
             name_input.value = "abc"
-            app._submit_form(app._node_by_id["name-form"])  # noqa: SLF001 - validation contract check
+            app._submit_form(app._node_by_id["name-form"])
             await pilot.pause()
             invalid = [event for event in app.events if event.name == "name.invalid"]
             payload = json.loads(str(invalid[-1].value))
             assert payload["errors"]["name"] == "must be at least 4 characters"
 
             name_input.value = "abcdefgh9"
-            app._submit_form(app._node_by_id["name-form"])  # noqa: SLF001 - validation contract check
+            app._submit_form(app._node_by_id["name-form"])
             await pilot.pause()
             invalid = [event for event in app.events if event.name == "name.invalid"]
             payload = json.loads(str(invalid[-1].value))
             assert payload["errors"]["name"] == "must be at most 8 characters"
 
             name_input.value = "captain"
-            app._submit_form(app._node_by_id["name-form"])  # noqa: SLF001 - validation contract check
+            app._submit_form(app._node_by_id["name-form"])
             await pilot.pause()
             submits = [event for event in app.events if event.name == "name.submit"]
             assert submits

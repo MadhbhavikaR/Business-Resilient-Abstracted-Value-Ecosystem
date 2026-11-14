@@ -1,6 +1,6 @@
 """Tests for breadcrumb segment selected message module."""
 
-from tui_breadcrumbs.breadcrumb_segment_selected import BreadcrumbSegmentSelected
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_model import BreadcrumbSegmentSelected
 
 
 class TestBreadcrumbSegmentSelected:

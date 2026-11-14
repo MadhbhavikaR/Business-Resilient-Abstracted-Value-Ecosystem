@@ -28,7 +28,5 @@ class ExtensionStartOrderResolver:
                     del pending[index]
                     break
             else:
-                raise ValueError(
-                    "circular dependency among extensions: " + ", ".join(sorted(pending))
-                )
+                raise ValueError("circular dependency among extensions: " + ", ".join(sorted(pending)))
         return ordered

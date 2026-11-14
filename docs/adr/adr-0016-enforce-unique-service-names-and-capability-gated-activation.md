@@ -67,7 +67,7 @@ Adopt strict service/capability coordination:
 ## Implementation Notes
 
 - **IMP-001**: Preserve uniqueness and retrieval semantics in [services.py](../../src/brave/engine/services.py).
-- **IMP-002**: Keep pre-activation capability checks in [Engine.start](../../src/brave/engine/engine.py:77).
+- **IMP-002**: Keep pre-activation capability checks in [Engine.start](../../src/brave/engine/engine.py).
 - **IMP-003**: Maintain rollback behavior to remove partially registered services on startup failure.
 
 ## References

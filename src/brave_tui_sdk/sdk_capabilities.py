@@ -10,11 +10,12 @@ CapabilityHandler = Callable[[dict[str, object]], dict[str, object]]
 class TuiSdkCapabilities:
     """Capability methods used by cooperating extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -25,6 +26,7 @@ class TuiSdkCapabilities:
             extension_id: Owner extension name.
             capability: Capability key, for example ``"auth.token"``.
             handler: Function that receives a payload and returns a payload.
+
         """
         self._runtime.register_capability(extension_id, capability, handler)
 
@@ -37,5 +39,6 @@ class TuiSdkCapabilities:
 
         Returns:
             dict[str, object]: Handler response payload.
+
         """
         return self._runtime.invoke_capability(capability, payload)

@@ -20,11 +20,13 @@ from brave.core.extensions.registry import ExtensionRegistry
 from brave.engine.context import EngineContext
 from brave.engine.extension_start_order_resolver import ExtensionStartOrderResolver
 from brave.engine.logging_setup import configure_logging
+from brave.engine.owner_scoped_service import OwnerScopedService
 from brave.engine.services import ServiceRegistry
+from brave_core_sdk.blocking_gate import BLOCKING_CHANNEL, BLOCKING_GATE_SERVICE, BlockingGate
 
 RESULTS_CHANNEL = "results"
 
-_log = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 
 
 class Engine:
@@ -55,6 +57,12 @@ class Engine:
         self._bus = Bus()
         self._lifecycle = ExtensionLifecycle()
         self._services = services if services is not None else ServiceRegistry()
+        self._bus.create_channel(BLOCKING_CHANNEL)
+        if BLOCKING_GATE_SERVICE not in self._services:
+            self._services.add(
+                BLOCKING_GATE_SERVICE,
+                BlockingGate(lambda output: self._bus.publish(BLOCKING_CHANNEL, output)),
+            )
         self._extensions: dict[str, ExtensionContract] = {}
 
     @property
@@ -76,6 +84,11 @@ class Engine:
     def lifecycle(self) -> ExtensionLifecycle:
         """The lifecycle tracking started extensions."""
         return self._lifecycle
+
+    @property
+    def extensions(self) -> dict[str, ExtensionContract]:
+        """Started extensions by name, in start order. A copy is returned."""
+        return dict(self._extensions)
 
     def start(self, registry: ExtensionRegistry) -> None:
         """Load, initialize and activate every extension in dependency order.
@@ -119,21 +132,22 @@ class Engine:
                     name=name,
                     config=self._config,
                     bus=self._bus,
-                    services=self._services,
+                    services=self._services.bound_to(name),
                 )
-                for service_name, instance in dict(
-                    extension.provide_services(context) or {}
-                ).items():
-                    self._services.add(service_name, instance)
+                for service_name, instance in dict(extension.provide_services(context) or {}).items():
+                    if isinstance(instance, OwnerScopedService):
+                        self._services.add_owner_scoped(service_name, instance.factory)
+                    else:
+                        self._services.add(service_name, instance)
                     services_added_in_attempt.append(service_name)
                 self._extensions[name] = extension
-            _log.info("engine start complete (%d extension(s))", len(order))
-        except Exception:  # noqa: BLE001 - engine runtime boundary
+            _logger.info("engine start complete (%d extension(s))", len(order))
+        except Exception:
             self._rollback_start_failure(
                 started_extensions=started_in_attempt,
                 services_added=services_added_in_attempt,
             )
-            _log.exception("engine start failed")
+            _logger.exception("engine start failed")
             raise
 
     def _rollback_start_failure(
@@ -141,11 +155,10 @@ class Engine:
         started_extensions: list[ExtensionContract],
         services_added: list[str],
     ) -> None:
-        services_map = getattr(self._services, "_services", None)
-        if isinstance(services_map, dict):
-            for service_name in reversed(services_added):
-                services_map.pop(service_name, None)
+        for service_name in reversed(services_added):
+            self._services.remove(service_name)
 
+        first_failure: BaseException | None = None
         for extension in reversed(started_extensions):
             try:
                 state = self._lifecycle.state_of(extension.name)
@@ -155,12 +168,16 @@ class Engine:
             if state in {STATE_ACTIVE, STATE_INITIALIZED}:
                 try:
                     self._lifecycle.stop(extension)
-                except Exception:  # noqa: BLE001 - rollback best-effort logging
-                    _log.exception(
+                except Exception as error:
+                    _logger.exception(
                         "engine startup rollback failed while stopping extension '%s'",
                         extension.name,
                     )
+                    if first_failure is None:
+                        first_failure = error
             self._extensions.pop(extension.name, None)
+        if first_failure is not None:
+            raise first_failure
 
     def _validate_cli_contract(self, extension: ExtensionContract) -> None:
         if extension.name in {"tui", "brave_tui"}:
@@ -168,18 +185,13 @@ class Engine:
 
         contract = extension.cli_contract()
         if not isinstance(contract, CliExtensionContract):
-            raise TypeError(
-                f"extension '{extension.name}' cli_contract must return CliExtensionContract"
-            )
+            raise TypeError(f"extension '{extension.name}' cli_contract must return CliExtensionContract")
         if contract.extension_name != extension.name:
             raise ValueError(
-                f"extension '{extension.name}' cli_contract name mismatch: "
-                f"{contract.extension_name}"
+                f"extension '{extension.name}' cli_contract name mismatch: {contract.extension_name}"
             )
         if contract.strategy != "cli-first":
-            raise ValueError(
-                f"extension '{extension.name}' must declare strategy 'cli-first'"
-            )
+            raise ValueError(f"extension '{extension.name}' must declare strategy 'cli-first'")
 
     def run(self) -> list[Output]:
         """Run each active extension once and publish its outputs."""
@@ -192,19 +204,17 @@ class Engine:
                     name=name,
                     config=self._config,
                     bus=self._bus,
-                    services=self._services,
+                    services=self._services.bound_to(name),
                 )
                 for output in self._extensions[name].run(context) or []:
                     if not isinstance(output, Output):
-                        raise TypeError(
-                            f"extension '{name}' returned a non-Output value: {output!r}"
-                        )
+                        raise TypeError(f"extension '{name}' returned a non-Output value: {output!r}")
                     self._bus.publish(RESULTS_CHANNEL, output)
                     published.append(output)
-            _log.info("engine run complete (%d output(s))", len(published))
+            _logger.info("engine run complete (%d output(s))", len(published))
             return published
-        except Exception:  # noqa: BLE001 - engine runtime boundary
-            _log.exception("engine run failed")
+        except Exception:
+            _logger.exception("engine run failed")
             raise
 
     def stop(self) -> None:
@@ -213,9 +223,9 @@ class Engine:
             for name in reversed(list(self._extensions)):
                 if self._lifecycle.state_of(name) == STATE_ACTIVE:
                     self._lifecycle.stop(self._extensions[name])
-            _log.info("engine stopped")
-        except Exception:  # noqa: BLE001 - engine runtime boundary
-            _log.exception("engine stop failed")
+            _logger.info("engine stopped")
+        except Exception:
+            _logger.exception("engine stop failed")
             raise
 
 

@@ -13,8 +13,10 @@ import sys
 from brave.core.exceptions.extension_not_found_error import ExtensionNotFoundError
 from brave.core.exceptions.invalid_manifest_error import InvalidManifestError
 from brave.core.extensions.discovery import MANIFEST_FILENAMES, discover_extensions
+from brave.core.extensions.managed_venv import ManagedExtensionVenv
 from brave.core.extensions.manifest import ExtensionManifest
 from brave.core.extensions.registry import ExtensionRegistry
+from brave.core.extensions.zip_extractor import ExtensionZipExtractor
 
 _SCHEME_RE = re.compile(r"^(local|git|pypi|zip):(.*)$")
 _INSTALL_COMMAND_TIMEOUT_SECONDS = 300
@@ -47,6 +49,8 @@ class ExtensionSourceResolutionService:
 
         while pending:
             source_ref, base_dir, expected_name, expected_version = pending.popleft()
+            if cls._is_already_resolved(manifests, expected_name, expected_version):
+                continue
             source_key = (f"{base_dir}:{source_ref}", expected_name, expected_version)
             if source_key in seen_sources:
                 continue
@@ -80,6 +84,20 @@ class ExtensionSourceResolutionService:
         cls.validate_registry_dependencies(registry)
         return registry
 
+    @staticmethod
+    def _is_already_resolved(
+        manifests: Mapping[str, ExtensionManifest],
+        expected_name: str | None,
+        expected_version: str | None,
+    ) -> bool:
+        """Return True when a local or earlier source already provides the expected extension."""
+        if expected_name is None:
+            return False
+        resolved = manifests.get(expected_name)
+        if resolved is None:
+            return False
+        return expected_version is None or resolved.version == expected_version
+
     @classmethod
     def _select_discovered_manifests(
         cls,
@@ -93,9 +111,7 @@ class ExtensionSourceResolutionService:
         selected = [manifest for manifest in discovered if manifest.name == expected_name]
         if selected:
             return selected
-        raise InvalidManifestError(
-            f"source '{source_ref}' did not provide extension '{expected_name}'"
-        )
+        raise InvalidManifestError(f"source '{source_ref}' did not provide extension '{expected_name}'")
 
     @classmethod
     def _register_manifest_and_queue_dependencies(
@@ -117,6 +133,7 @@ class ExtensionSourceResolutionService:
                 )
             return
         manifests[manifest.name] = manifest
+        ManagedExtensionVenv().ensure_manifest_dependencies(manifest)
 
         manifest_base = manifest.source_path.parent if manifest.source_path is not None else None
         for dependency in manifest.dependency_specs:
@@ -169,12 +186,7 @@ class ExtensionSourceResolutionService:
             return [cls.resolve_plain_local(payload, base_dir)]
         if scheme == "zip":
             archive = cls.resolve_plain_local(payload, base_dir)
-            return cls.install_and_collect_manifests(
-                install_target=str(archive),
-                package_hint=None,
-                expected_name=expected_name,
-                expected_version=expected_version,
-            )
+            return [ExtensionZipExtractor.extract(archive)]
         if scheme == "pypi":
             package, package_version = cls.split_package_pin(payload)
             if expected_version is not None:
@@ -186,8 +198,7 @@ class ExtensionSourceResolutionService:
                 package_version = expected_version
             if package_version is None:
                 raise InvalidManifestError(
-                    "pypi source must include an exact version pin, for example "
-                    "pypi:my-extension==1.2.3"
+                    "pypi source must include an exact version pin, for example pypi:my-extension==1.2.3"
                 )
             requirement = f"{package}=={package_version}"
             return cls.install_and_collect_manifests(
@@ -252,9 +263,7 @@ class ExtensionSourceResolutionService:
 
         if expected_name is not None:
             manifests = [ExtensionManifest.from_file(path) for path in unique]
-            filtered = [
-                manifest.source_path for manifest in manifests if manifest.name == expected_name
-            ]
+            filtered = [manifest.source_path for manifest in manifests if manifest.name == expected_name]
             if filtered:
                 unique = [path for path in filtered if path is not None]
         if expected_version is not None and expected_name is not None and not unique:
@@ -271,11 +280,7 @@ class ExtensionSourceResolutionService:
         after: dict[str, str],
         package_hint: str | None,
     ) -> set[str]:
-        changed = {
-            name
-            for name, version in after.items()
-            if name not in before or before[name] != version
-        }
+        changed = {name for name, version in after.items() if name not in before or before[name] != version}
         if package_hint:
             changed.add(cls.normalize_dist_name(package_hint))
         return changed
@@ -288,9 +293,7 @@ class ExtensionSourceResolutionService:
         return paths
 
     @classmethod
-    def _fallback_manifest_paths(
-        cls, expected_name: str | None, package_hint: str | None
-    ) -> list[Path]:
+    def _fallback_manifest_paths(cls, expected_name: str | None, package_hint: str | None) -> list[Path]:
         fallback_distributions: set[str] = set()
         if expected_name:
             fallback_distributions.add(cls.normalize_dist_name(expected_name))
@@ -333,7 +336,7 @@ class ExtensionSourceResolutionService:
     @staticmethod
     def run_install_command(command: list[str]) -> subprocess.CompletedProcess[str]:
         """Run one installer command and return the subprocess result."""
-        return subprocess.run(  # noqa: S603 - controlled command vector from resolver installer.
+        return subprocess.run(
             command,
             capture_output=True,
             text=True,
@@ -433,9 +436,7 @@ class ExtensionSourceResolutionService:
                     )
 
 
-build_extension_registry_from_sources = (
-    ExtensionSourceResolutionService.build_extension_registry_from_sources
-)
+build_extension_registry_from_sources = ExtensionSourceResolutionService.build_extension_registry_from_sources
 _resolve_source_paths = ExtensionSourceResolutionService.resolve_source_paths
 _resolve_plain_local = ExtensionSourceResolutionService.resolve_plain_local
 _split_package_pin = ExtensionSourceResolutionService.split_package_pin
@@ -446,9 +447,7 @@ _install_failure_detail = ExtensionSourceResolutionService.install_failure_detai
 _pip_module_missing = ExtensionSourceResolutionService.pip_module_missing
 _distribution_versions = ExtensionSourceResolutionService.distribution_versions
 _manifests_from_distribution = ExtensionSourceResolutionService.manifests_from_distribution
-_manifests_from_all_distributions = (
-    ExtensionSourceResolutionService.manifests_from_all_distributions
-)
+_manifests_from_all_distributions = ExtensionSourceResolutionService.manifests_from_all_distributions
 _normalize_dist_name = ExtensionSourceResolutionService.normalize_dist_name
 _validate_expected_version = ExtensionSourceResolutionService.validate_expected_version
 _validate_registry_dependencies = ExtensionSourceResolutionService.validate_registry_dependencies

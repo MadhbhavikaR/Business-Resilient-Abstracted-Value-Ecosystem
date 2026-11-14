@@ -62,6 +62,14 @@ class SessionSecretStore:
         self._apply_expiry_lock()
         return self._store is not None
 
+    @property
+    def requires_master_key(self) -> bool:
+        """Whether a person must supply the master key.
+
+        ``False`` means the store uses a managed key kept on disk.
+        """
+        return not self._allow_managed_key
+
     def configure_session_timeout(self, timeout_seconds: float | None) -> None:
         if timeout_seconds is None:
             self._timeout_seconds = None
@@ -69,7 +77,7 @@ class SessionSecretStore:
             return
         self._timeout_seconds = max(1.0, float(timeout_seconds))
         if self._store is not None:
-            self._expires_at_epoch = time.time() + self._timeout_seconds
+            self._start_session_clock()
 
     def lock(self) -> None:
         self._store = None
@@ -78,7 +86,11 @@ class SessionSecretStore:
     def extend_session(self) -> None:
         if self._store is None:
             raise InvalidSecretStoreError("secret store is locked")
-        if self._timeout_seconds is None:
+        self._start_session_clock()
+
+    def _start_session_clock(self) -> None:
+        """Start the auto-lock timer. Managed-key stores never auto-lock."""
+        if self._allow_managed_key or self._timeout_seconds is None:
             return
         self._expires_at_epoch = time.time() + self._timeout_seconds
 
@@ -120,6 +132,12 @@ class SessionSecretStore:
     def delete(self, name: str) -> None:
         self._require_store().delete(name)
 
+    def seal(self, plaintext: bytes, aad: bytes) -> bytes:
+        return self._require_store().seal(plaintext, aad)
+
+    def open_sealed(self, blob: bytes, aad: bytes) -> bytes:
+        return self._require_store().open_sealed(blob, aad)
+
     def _unlock_bytes(self, raw: bytes, setup_confirmation: bytes | None) -> None:
         if self._allow_managed_key and self._store is not None:
             return
@@ -128,8 +146,7 @@ class SessionSecretStore:
             if not self._verify_master_key_hash(raw):
                 raise InvalidSecretStoreError("invalid master key")
             self._store = SecretStore(path=self._path, master_key=raw, allow_managed_key=False)
-            if self._timeout_seconds is not None:
-                self._expires_at_epoch = time.time() + self._timeout_seconds
+            self._start_session_clock()
             return
 
         if not self._allow_managed_key:
@@ -139,6 +156,7 @@ class SessionSecretStore:
                 raise ValueError("master key confirmation does not match")
             self._store = SecretStore(path=self._path, master_key=raw, allow_managed_key=False)
             self._write_master_key_hash(raw)
+            self._start_session_clock()
             return
 
         self._store = SecretStore(path=self._path, master_key=raw, allow_managed_key=False)

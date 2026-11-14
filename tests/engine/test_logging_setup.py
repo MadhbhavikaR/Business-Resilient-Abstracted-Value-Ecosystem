@@ -29,9 +29,7 @@ def reset_root_logging():
     root = logging.getLogger()
     original_level = root.level
     for handler in list(root.handlers):
-        if getattr(handler, _HANDLER_MARKER, False) or getattr(
-            handler, _FILE_HANDLER_MARKER, False
-        ):
+        if getattr(handler, _HANDLER_MARKER, False) or getattr(handler, _FILE_HANDLER_MARKER, False):
             root.removeHandler(handler)
             try:
                 handler.close()
@@ -39,9 +37,7 @@ def reset_root_logging():
                 pass
     yield
     for handler in list(root.handlers):
-        if getattr(handler, _HANDLER_MARKER, False) or getattr(
-            handler, _FILE_HANDLER_MARKER, False
-        ):
+        if getattr(handler, _HANDLER_MARKER, False) or getattr(handler, _FILE_HANDLER_MARKER, False):
             root.removeHandler(handler)
             try:
                 handler.close()

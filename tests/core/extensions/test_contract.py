@@ -11,26 +11,7 @@ from brave_core_sdk import CliExtensionContract as SdkCliExtensionContract
 from brave_core_sdk import CliInvocation as SdkCliInvocation
 from brave_core_sdk import ExtensionContract as SdkExtensionContract
 from brave_core_sdk import Output as SdkOutput
-
-
-class EchoExtension(ExtensionContract):
-    def __init__(self, calls):
-        super().__init__(
-            "echo",
-            capabilities=["echo.run"],
-            input_types=("job.request",),
-            output_types=("job.result",),
-        )
-        self.calls = calls
-
-    def on_initialize(self, config=None):
-        self.calls.append(("initialize", config))
-
-    def on_activate(self):
-        self.calls.append(("activate", None))
-
-    def on_stop(self):
-        self.calls.append(("stop", None))
+from doubles.core.extensions.echo_extension import EchoExtension
 
 
 def test_defaults():
@@ -104,7 +85,7 @@ def test_cli_contract_defaults_to_cli_first_for_non_tui_extensions():
     assert contract.strategy == "cli-first"
     assert contract.invocations == (
         CliInvocation(
-            command="brave extension run catalog",
+            command="brave extension run <extension-directory>",
             summary="Run extension entrypoint via BRAVE command runtime.",
         ),
     )

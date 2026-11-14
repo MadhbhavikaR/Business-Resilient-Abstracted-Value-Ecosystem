@@ -1,0 +1,48 @@
+LogsPageScreen {
+  align: left top;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+#logs-page-viewport {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+#logs-page-panel {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: round #6fc7ff;
+  background: #10263a;
+  padding: 0 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#logs-page-breadcrumb {
+  color: #88bfe8;
+}
+#logs-page-title {
+  text-style: bold;
+  color: #88dfff;
+  margin: 0 0 1 0;
+}
+#logs-page-hint,
+#logs-page-search {
+  margin: 0 0 1 0;
+}
+#logs-page-table {
+  border: round #5aa6d6;
+  height: 1fr;
+  max-height: 1fr;
+}
+#logs-page-pagination,
+#logs-page-message {
+  margin: 1 0 0 0;
+}

@@ -1,0 +1,3 @@
+<dialog id="dialog-region" title="Dialog">
+  <p>Dialog content</p>
+</dialog>

@@ -1,0 +1,5 @@
+#tabs-region {
+  width: 1fr;
+  height: auto;
+  max-width: 100%;
+}

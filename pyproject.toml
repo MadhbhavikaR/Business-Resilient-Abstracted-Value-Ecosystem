@@ -6,14 +6,22 @@ readme = "README.md"
 authors = [
     { name = "Prasad Madhbhavikar", email = "connected.madhbhavikar@gmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "cryptography>=50.0.1",
-    "msal>=1.28,<3",
+    "defusedxml>=0.7.1",
+    "jsonschema>=4.4.0",
+    "packaging>=26.3",
     "pydantic>=2.10",
+    "pyte>=0.8.2",
     "pyyaml==6.0",
     "serverlessworkflow.sdk>=1.0.0",
     "textual>=8.2.8",
+]
+
+[project.optional-dependencies]
+auth = [
+    "msal>=1.28,<3",
 ]
 
 [project.scripts]
@@ -21,6 +29,8 @@ brave = "brave.run:main"
 
 [dependency-groups]
 dev = [
+    "github-copilot-sdk>=1.0.31",
+    "textual-dev>=1.8.0",
     "pytest>=8.0",
     "ruff>=0.5.0",
     "sphinx>=8.0",
@@ -32,26 +42,35 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "examples/shared/src"]
 addopts = "--import-mode=importlib"
 
 [tool.ruff]
-line-length = 100
-target-version = "py310"
+line-length = 110
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["SLF001"]
+"extensions/**/tests/**" = ["SLF001"]
 
 # BEGIN AUTO-GENERATED: BRAVE extension wheels
 [tool.brave.extension_wheels]
 extensions_dir = "extensions"
 output_dir = "output"
 extension_paths = [
+    "extensions/agents-harness-copilot",
+    "extensions/agents-harness-pi",
     "extensions/auth",
     "extensions/brave_tui",
     "extensions/http-client",
+    "extensions/terminal",
+    "extensions/workflows",
     "examples/extensions/component-playground",
     "examples/extensions/inter-extension-communication-demo",
+    "examples/extensions/minimal-extension",
     "examples/extensions/workflow-dsl-demo",
 ]
 # END AUTO-GENERATED: BRAVE extension wheels

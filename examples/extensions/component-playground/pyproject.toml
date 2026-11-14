@@ -1,0 +1,8 @@
+[project]
+name = "component-playground"
+version = "3.1.0"
+description = "SDK-first TUI component playground with per-usecase render/code panes."
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.10",
+]

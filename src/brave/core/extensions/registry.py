@@ -53,9 +53,7 @@ class ExtensionRegistry:
 
     def with_capability(self, capability: str) -> tuple[ExtensionManifest, ...]:
         """Manifests providing the given capability, in registration order."""
-        return tuple(
-            manifest for manifest in self._manifests.values() if capability in manifest.capabilities
-        )
+        return tuple(manifest for manifest in self._manifests.values() if capability in manifest.capabilities)
 
     def missing_dependencies(self, name: str) -> tuple[str, ...]:
         """Declared dependencies of an extension that are not registered yet."""

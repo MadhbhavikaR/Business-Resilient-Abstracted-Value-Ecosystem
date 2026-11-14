@@ -1,0 +1,10 @@
+<form id="form-field-component">
+  <label for="form-field-input">Field label</label>
+  <input
+    id="form-field-input"
+    name="form-field-input"
+    type="text"
+    placeholder="Enter value"
+    required="true"
+  />
+</form>

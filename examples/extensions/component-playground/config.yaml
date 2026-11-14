@@ -11,3 +11,4 @@ settings_schema:
       name: "Default persona shown in CLI and TUI walkthrough messages."
       times: "Number of greeting output messages generated in CLI mode."
       snippet: "Default snippet key shown when /component-playground:snippet is run without arguments."
+    regex: {}

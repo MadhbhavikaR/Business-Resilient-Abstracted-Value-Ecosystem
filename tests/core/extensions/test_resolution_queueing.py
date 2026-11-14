@@ -44,3 +44,21 @@ def test_queue_dependency_source_enqueues_unresolved_dependency() -> None:
     )
 
     assert pending == [("local:extensions/auth", None, "auth", "1.0.0")]
+
+
+def test_is_already_resolved_true_for_matching_version() -> None:
+    manifests = {"http-client": _manifest("http-client", "1.0")}
+
+    assert ExtensionSourceResolutionService._is_already_resolved(manifests, "http-client", "1.0")
+
+
+def test_is_already_resolved_false_for_version_mismatch() -> None:
+    manifests = {"http-client": _manifest("http-client", "2.0")}
+
+    assert not ExtensionSourceResolutionService._is_already_resolved(manifests, "http-client", "1.0")
+
+
+def test_is_already_resolved_false_without_expected_name() -> None:
+    manifests = {"http-client": _manifest("http-client", "1.0")}
+
+    assert not ExtensionSourceResolutionService._is_already_resolved(manifests, None, None)

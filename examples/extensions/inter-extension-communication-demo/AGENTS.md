@@ -1,16 +1,15 @@
 # DOX: examples/extensions/inter-extension-communication-demo
 
 ## Purpose
-Example extension for cross-extension capability and service collaboration.
+Shows one extension that calls another extension through a capability.
 
 ## Local Contracts
-- Keep runtime screen contracts in `src/inter_demo_screen/` (`inter_demo.bsml`, `inter_demo.tcss`, controller/model/cli modules).
-- Keep component fragments in `src/inter_demo_screen/components/`.
-- Keep command handlers and service integration deterministic and typed.
+- Keep the Python code in one package: `src/inter_extension_communication_demo/`.
+- Keep the screen in `src/inter_extension_communication_demo/inter_demo_screen/`: `inter_demo.bsml`, `inter_demo.tcss`, and the controller, model, and CLI modules.
+- Keep the shared service code in `src/inter_extension_communication_demo/services/`.
+- Keep the demo modules flat in `src/inter_extension_communication_demo/inter_extension_communication_demo_*.py`. Use one class per file.
+- Call the other extension only through a declared capability. Do not import its code.
+- Keep command handlers typed and deterministic.
 
 ## Verification
 - `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py -k inter_extension`
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.

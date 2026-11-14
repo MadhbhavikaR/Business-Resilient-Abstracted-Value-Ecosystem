@@ -32,7 +32,6 @@ def test_cli_and_hybrid_extensions_use_only_sdks() -> None:
         *example_roots,
     ]
     paths = [file for root in targets for file in _python_files(root)]
-    paths = [path for path in paths if path.name != "auth_popup_screens.py"]
     _assert_no_patterns(
         paths,
         (
@@ -70,5 +69,53 @@ def test_brave_tui_sdk_does_not_depend_on_core_runtime() -> None:
             "import brave.",
             "from tui_",
             "import tui_",
+        ),
+    )
+
+
+def test_agents_sdk_does_not_depend_on_workflows_or_textual() -> None:
+    repo = Path(__file__).resolve().parents[2]
+    paths = _python_files(repo / "src" / "brave_agents_sdk")
+    _assert_no_patterns(
+        paths,
+        (
+            "from brave.",
+            "import brave.",
+            "from workflows",
+            "import workflows",
+            "from textual.",
+            "import textual",
+        ),
+    )
+
+
+def test_workflows_does_not_depend_on_agents_sdk_or_harnesses() -> None:
+    repo = Path(__file__).resolve().parents[2]
+    paths = _python_files(repo / "extensions" / "workflows")
+    _assert_no_patterns(
+        paths,
+        (
+            "brave_agents_sdk",
+            "agents_harness_",
+            "from agents",
+            "import agents",
+        ),
+    )
+
+
+def test_harness_add_ons_do_not_depend_on_workflows() -> None:
+    repo = Path(__file__).resolve().parents[2]
+    add_ons = [
+        repo / "extensions" / "agents-harness-copilot",
+        repo / "extensions" / "agents-harness-pi",
+    ]
+    paths = [file for root in add_ons for file in _python_files(root)]
+    _assert_no_patterns(
+        paths,
+        (
+            "from workflows",
+            "import workflows",
+            "from brave.",
+            "import brave.",
         ),
     )

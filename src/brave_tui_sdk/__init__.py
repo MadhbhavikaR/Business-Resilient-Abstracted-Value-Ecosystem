@@ -1,13 +1,15 @@
 """Public SDK exports for BRAVE TUI extensions and runtime UI contracts."""
 
 from brave_tui_sdk.app.brave_app import BraveApp
+from brave_tui_sdk.bsml_screen_contract import BsmlScreenContract
 from brave_tui_sdk.breadcrumb_state import BreadcrumbState
 from brave_tui_sdk.event_envelope import EventEnvelope
 from brave_tui_sdk.events.ui_event import UIEvent
 from brave_tui_sdk.extension_sdk import TuiExtensionSdk
 from brave_tui_sdk.parser.bsml_schema_validator import BsmlSchemaValidator
 from brave_tui_sdk.parser.markup_error import MarkupError
-from brave_tui_sdk.parser.markup_parser import MarkupParser, parse_markup
+from brave_tui_sdk.parser.markup_parser import MarkupParser
+from brave_tui_sdk.parser.markup_parsing_service import parse_markup
 from brave_tui_sdk.parser.ui_node import UINode
 from brave_tui_sdk.registry.component_registry import ComponentRegistry
 from brave_tui_sdk.registry.component_spec import ComponentSpec
@@ -40,6 +42,7 @@ from brave_tui_sdk.workflow_definition import WorkflowDefinition
 
 __all__ = [
     "BraveApp",
+    "BsmlScreenContract",
     "BsmlSchemaValidator",
     "BreadcrumbState",
     "ComponentRegistry",

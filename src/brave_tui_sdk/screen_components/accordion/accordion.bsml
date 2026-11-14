@@ -1,0 +1,8 @@
+<accordion id="accordion-region">
+  <accordion-item title="Section one" collapsed="false">
+    <p>Primary content</p>
+  </accordion-item>
+  <accordion-item title="Section two" collapsed="true">
+    <p>Secondary content</p>
+  </accordion-item>
+</accordion>

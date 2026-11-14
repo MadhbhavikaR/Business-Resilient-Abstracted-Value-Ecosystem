@@ -10,11 +10,12 @@ from brave_tui_sdk.event_envelope import EventEnvelope
 class TuiSdkEvents:
     """Event bus helper methods for extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -31,6 +32,7 @@ class TuiSdkEvents:
 
         Returns:
             Callable[[], None]: Function that unsubscribes this handler.
+
         """
         return self._runtime.event_bus.subscribe(event_type, handler)
 
@@ -50,6 +52,7 @@ class TuiSdkEvents:
             payload: Optional event payload dictionary.
             workflow_id: Optional workflow correlation id.
             step_id: Optional workflow step correlation id.
+
         """
         await self._runtime.event_bus.publish(
             EventEnvelope.create(

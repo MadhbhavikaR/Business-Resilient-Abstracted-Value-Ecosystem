@@ -17,13 +17,22 @@ class DefaultCliContractPolicy:
     _INTERACTIVE_EXTENSIONS = frozenset({"tui", "brave_tui"})
 
     def build_for_extension(self, extension: ExtensionContract) -> CliExtensionContract:
+        """Return the default CLI contract for an extension.
+
+        Args:
+            extension: Extension whose name and interactivity drive the contract.
+
+        Returns:
+            A CLI contract with one ``brave extension run <extension-directory>`` invocation.
+
+        """
         extension_name = str(extension.name)
         return CliExtensionContract(
             extension_name=extension_name,
             strategy=self._strategy_for(extension_name),
             invocations=(
                 CliInvocation(
-                    command=f"brave extension run {extension_name}",
+                    command="brave extension run <extension-directory>",
                     summary="Run extension entrypoint via BRAVE command runtime.",
                 ),
             ),

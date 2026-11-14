@@ -1,0 +1,4 @@
+#list-region {
+  width: 1fr;
+  max-width: 100%;
+}

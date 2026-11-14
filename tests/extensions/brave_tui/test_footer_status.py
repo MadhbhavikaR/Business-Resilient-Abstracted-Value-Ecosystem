@@ -2,13 +2,13 @@
 
 import asyncio
 
-from tui_shell.commands import CommandRegistry
-from tui_events.event_bus import EventBus
-from tui_models.footer_icon_contribution import FooterIconContribution
-from tui_shell.footer import FooterWidget
-from tui_shell.footer_status_layout import FooterStatusLayout
-from tui_models.status_contribution import StatusContribution
-from tui_shell.tui_app import TuiApp
+from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconContribution
+from brave_tui.tui_dashboard.footer.brave_tui_footer_widget import FooterWidget
+from brave_tui.tui_dashboard.footer.brave_tui_footer_status_layout_service import FooterStatusLayout
+from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_app import TuiApp
 
 
 def test_footer_status_layout_orders_by_priority_and_keeps_hints_visible():

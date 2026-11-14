@@ -1,0 +1,7 @@
+<tui id="tui-root">
+  <header id="tui-header" />
+  <workspace id="tui-workspace">
+    <screen id="tui-workspace-screen" />
+  </workspace>
+  <footer id="tui-footer" />
+</tui>

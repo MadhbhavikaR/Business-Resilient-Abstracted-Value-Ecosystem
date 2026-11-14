@@ -1,40 +1,89 @@
-# Core Secrets
+# Core secrets
 
-Encrypted per-user secret store and user-home directory resolution. Code lives in `src/brave/core/secrets/` with tests mirrored under `tests/core/secrets/`. The resolved home doubles as the root of the user-home config layer — see [Core Config](./core-config.md).
+This page explains how BRAVE stores secret values. It explains the master key, the storage files, the lock state, and how an extension reads a secret.
 
-## Components
+## Summary
 
-| Module | Class / function | Responsibility |
-| --- | --- | --- |
-| `home_path.py` | `BRAVE_HOME_ENV = "BRAVE_HOME"`, `brave_home(environ=None)` | Resolves the user-home directory: `$BRAVE_HOME` when set, else `~/.brave`; pure resolution (no creation side effect) |
-| `secret_store.py` | `SecretStore(path=None, master_key=None, allow_managed_key=True)`; constants `MAGIC`, `SALT_LENGTH`, `NONCE_LENGTH`, `KEY_FILE_SUFFIX`, `PBKDF2_ITERATIONS`, `AAD` | Encrypted name → string store persisted at `<path>` (default `<brave_home>/secrets.enc`) |
-| `session_secret_store.py` | `SessionSecretStore(path=None, master_key=None, allow_managed_key=...)` | Runtime unlockable proxy used for prompt/env login workflows without persisting master key material |
+- BRAVE stores secrets in an encrypted file named `secrets.enc`.
+- A master key unlocks the file. The master key is held only in memory while the store is unlocked.
+- The host provides the store to extensions as the service `secrets.store`.
+- An extension must not store secrets in `config.yaml` or in plain text.
 
-Public API of `SecretStore`: `.path`, `.names` (insertion-ordered tuple), `.get(name)`, `.set(name, value)`, `.delete(name)`, plus `len()` and `in`. `SessionSecretStore` exposes the same value API and adds `unlock(master_key)` for interactive runtime login flows.
+## Where the files are
 
-## File format & key handling
+| File | Purpose |
+| --- | --- |
+| `<BRAVE_HOME>/secrets.enc` | The encrypted secret store. |
+| `<BRAVE_HOME>/<stem>.key` | The key file. It exists only in `managed` mode. |
 
-- Layout: `MAGIC || salt(16) || nonce(12) || ciphertext`, where the ciphertext is AES-256-GCM over a JSON object mapping secret names to string values, sealed with constant AAD.
-- The 32-byte master key derives via PBKDF2-HMAC-SHA256 (480,000 iterations); every save uses fresh random salt and nonce.
-- With no explicit `master_key` and `allow_managed_key=True`, the store manages a sibling `<stem>.key` file next to it: created once with 32 random bytes on first use, then read back so state survives across processes.
-- With `allow_managed_key=False`, callers must provide a master key explicitly (prompt/env/runtime login) and no key sidecar file is written.
+The variable `BRAVE_HOME` sets the folder. When it is not set, the folder is `~/.brave`.
 
-## Permissions & atomicity
+## Master key modes
 
-- The store directory is created (and existing dirs normalized) at mode 700; data and key files exist only after first use, each at mode 600.
-- `set`/`delete` persist on every call via fresh temp file + replace, so readers never observe a torn write.
+Set the mode with the `--master-key-mode` option of `brave exec`, or with the variable `BRAVE_MASTER_KEY_MODE`.
 
-## Bootstrap & engine wiring
+| Mode | How the master key is found |
+| --- | --- |
+| `auto` | The host selects a mode. This is the default. The selection rules were not verified on a live host. |
+| `prompt` | The host asks for the master key in the terminal. |
+| `env` | The host reads the master key from the variable `BRAVE_MASTER_KEY`. |
+| `managed` | The host stores the master key in the key file `<stem>.key`. |
 
-- `BootstrapCompositionRoot.build_secret_store(path=None, master_key=None, environ=None, allow_managed_key=True)` constructs the concrete store (creating `<brave_home>` when needed). Master key resolution order: explicit argument > non-empty `BRAVE_MASTER_KEY` environment variable (UTF-8 encoded) > managed sibling file (only when managed keys are enabled).
-- `run.run_platform(..., master_key_mode="auto")` pre-registers `SessionSecretStore` as service `secrets.store`.
-- `master_key_mode` supports:
-  - `prompt` (interactive prompt)
-  - `env` (`BRAVE_MASTER_KEY` only)
-  - `managed` (sidecar key file)
-  - `auto` (env first, then prompt on interactive terminals, otherwise managed)
-- The TUI runtime also exposes `/login <master-key>` to unlock the session store in-memory when login is deferred.
+Use `env` for scripts and tests. Set `BRAVE_MASTER_KEY` before you run the command:
 
-## Logging
+```bash
+export BRAVE_MASTER_KEY='use-a-long-random-value-here'
+export BRAVE_MASTER_KEY_MODE=env
+```
 
-Metadata only — never values. Ready state (path + secret count) and set/delete events log at DEBUG with key names; managed master-key generation and undecryptable payloads warn on load. No secret value ever appears in a log line.
+Do not put the master key in a file that you commit to source control.
+
+## The lock state
+
+The store unlocks when the host gives it the master key.
+
+The host sets a session timeout with `configure_session_timeout`. When no timeout is set, the store does not lock on its own.
+
+The auth extension blocks its work while the store is locked. It uses the `secrets.locked` block. See [core-bus.md](./core-bus.md).
+
+## Store methods
+
+These methods belong to the host store. The service `secrets.store` gives your extension this object.
+
+| Method | Purpose |
+| --- | --- |
+| `unlock(master_key, confirm_master_key=None)` | Unlock the store. Pass a confirmation when the store is new. |
+| `lock()` | Lock the store. |
+| `unlocked` | Property. `True` when the store is unlocked. |
+| `requires_master_key` | Property. `True` when the store needs a master key. |
+| `needs_master_key_setup` | Property. `True` when the store has no master key yet. |
+| `names()` | Return the names of all secrets. |
+| `get(name)` | Return the value of one secret. |
+| `set(name, value)` | Save the value of one secret. |
+| `delete(name)` | Delete one secret. |
+| `seal(plaintext, aad)` | Encrypt bytes with the store key. The `aad` value binds the data to a context. |
+| `open_sealed(blob, aad)` | Decrypt bytes that `seal` created. The `aad` value must match. |
+| `extend_session()` | Restart the session timeout. |
+| `seconds_until_lock()` | Return the seconds left before the store locks, or `None`. |
+
+Example of an extension that reads a secret:
+
+```python
+def on_activate(self) -> None:
+    store = self._services.get("secrets.store")
+    if not store.unlocked:
+        raise RuntimeError("The secret store is locked.")
+    self._token = store.get("greeter.api-token")
+```
+
+Use a name that identifies your extension, for example `greeter.api-token`.
+
+## Cryptography
+
+The store uses AES-GCM for encryption. It derives the key from the master key with PBKDF2. The session check uses PBKDF2 with SHA-512 and 600000 iterations. Read `src/brave/core/secrets` for the exact format. The format is not verified on a live host.
+
+## Not verified on a live host
+
+- The default session timeout. The code sets no timeout until the host calls `configure_session_timeout`.
+- The unlock and lock flow in the terminal. This page was not checked with a live terminal session.
+- The store file format and the key file format. These were read in code only.

@@ -1,6 +1,6 @@
 """Tests for minimal external command registration SDK hook."""
 
-from tui_runtime_pkg.tui_runtime import TuiRuntime
+from brave_tui.tui_runtime_pkg.brave_tui_tui_runtime import TuiRuntime
 
 
 def test_sdk_register_adds_commands_to_runtime_registry():

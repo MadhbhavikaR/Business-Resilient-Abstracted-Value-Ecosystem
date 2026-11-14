@@ -12,6 +12,20 @@ class BuiltinComponentHelpers:
 
     @staticmethod
     def bool_attr(value: str | None, *, default: bool = False) -> bool:
+        """Parse a boolean attribute value.
+
+        An empty attribute (present with no value) counts as true. The values
+        ``1``, ``true``, ``yes``, and ``on`` count as true, ignoring case and
+        surrounding whitespace. Any other value counts as false.
+
+        Args:
+            value: The raw attribute value, or ``None`` if the attribute is absent.
+            default: The result to return when ``value`` is ``None``.
+
+        Returns:
+            The parsed boolean value.
+
+        """
         if value is None:
             return default
         if value.strip() == "":
@@ -22,12 +36,24 @@ class BuiltinComponentHelpers:
     def text_content(cls, node: UINode) -> str:
         """Return all descendant text in document order."""
         return "".join(
-            child if isinstance(child, str) else cls.text_content(child)
-            for child in node.children
+            child if isinstance(child, str) else cls.text_content(child) for child in node.children
         ).strip()
 
     @staticmethod
     def tooltip_from_attrs(attrs: dict[str, str]) -> str:
+        """Build tooltip text from the feedback attributes of an element.
+
+        Non-empty values are joined with newlines, in this order: ``title``,
+        ``tooltip``, ``warning`` (prefixed ``Warning:``), ``error`` (prefixed
+        ``Error:``), and ``suggestion`` or ``help`` (prefixed ``Tip:``).
+
+        Args:
+            attrs: The element attributes.
+
+        Returns:
+            The tooltip text, or an empty string if no feedback attribute is set.
+
+        """
         parts: list[str] = []
         title = attrs.get("title", "").strip()
         if title:

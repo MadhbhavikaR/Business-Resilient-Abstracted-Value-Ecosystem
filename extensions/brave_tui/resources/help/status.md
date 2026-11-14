@@ -6,8 +6,8 @@
 
 ## Description
 
-Reports persistence health, resumable workflow count, and unread notifications.
+Reports runtime health, the active session, and the unread notification count. Output format: `runtime healthy; session=<name>; unread=<n>`.
 
 ## See Also
 
-[`/tui:help`](help.md), [`/tui:notifications`](notifications.md), [`/workflow:resume:list`](resume-list.md)
+[`/tui:help`](help.md), [`/tui:notifications`](notifications.md), [`/session:current`](session-current.md)

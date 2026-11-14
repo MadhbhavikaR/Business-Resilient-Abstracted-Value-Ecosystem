@@ -3,16 +3,12 @@
 import asyncio
 
 from textual.app import App, ComposeResult
+
 from brave_tui_sdk.breadcrumb_state import BreadcrumbState
 
-from tui_breadcrumbs.breadcrumb import Breadcrumb
-from tui_breadcrumbs.breadcrumb_segment_selected import BreadcrumbSegmentSelected
-
-
-class _HostApp(App[None]):
-    def compose(self) -> ComposeResult:
-        yield Breadcrumb("Extensions", "Installed", id="crumb")
-        yield Breadcrumb(id="empty-crumb")
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_model import BreadcrumbSegmentSelected
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_screen import Breadcrumb
+from doubles.extensions.brave_tui.test_tui_breadcrumbs.host_app import _HostApp
 
 
 def test_segments_render_joined_by_separator():
@@ -65,7 +61,7 @@ def test_bound_state_sync_and_click_payload() -> None:
             self.selected: BreadcrumbSegmentSelected | None = None
 
         def compose(self) -> ComposeResult:
-            yield Breadcrumb(state=state, id="state-crumb")
+            yield Breadcrumb(state=state, widget_id="state-crumb")
 
         def on_breadcrumb_segment_selected(self, event: BreadcrumbSegmentSelected) -> None:
             self.selected = event

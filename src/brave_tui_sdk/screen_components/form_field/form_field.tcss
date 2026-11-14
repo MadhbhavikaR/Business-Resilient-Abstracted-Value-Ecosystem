@@ -1,0 +1,4 @@
+#form_field-region {
+  width: 100%;
+  height: auto;
+}

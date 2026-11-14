@@ -9,6 +9,9 @@ from brave_tui_sdk.parser.markup_parser import MarkupParser
 from brave_tui_sdk.parser.ui_node import UINode
 from brave_tui_sdk.registry.component_registry import ComponentRegistry
 from brave_tui_sdk.registry.component_spec import ComponentSpec
+from brave_tui_sdk.screen_components.component_validation_catalog import (
+    component_validation_errors,
+)
 
 
 class BsmlSchemaValidator:
@@ -62,6 +65,15 @@ class BsmlSchemaValidator:
     )
 
     def __init__(self, registry: ComponentRegistry) -> None:
+        """Initialize the validator with a runtime component registry.
+
+        Args:
+            registry: Registry of runtime components that BSML tags must match.
+
+        Raises:
+            TypeError: If ``registry`` is not a ``ComponentRegistry``.
+
+        """
         if not isinstance(registry, ComponentRegistry):
             raise TypeError("registry must be a ComponentRegistry")
         self._runtime_registry = registry
@@ -73,7 +85,7 @@ class BsmlSchemaValidator:
         child_choice = "".join(
             f'      <xs:element ref="{tag}" minOccurs="0" maxOccurs="unbounded"/>\n' for tag in tags
         )
-        attr_group_lines = ["  <xs:attributeGroup name=\"commonAttrs\">"]
+        attr_group_lines = ['  <xs:attributeGroup name="commonAttrs">']
         for attr in sorted(MarkupParser.COMMON_ATTRIBUTES):
             attr_group_lines.append(f'    <xs:attribute name="{attr}" type="xs:string"/>')
         attr_group_lines.append("  </xs:attributeGroup>\n")
@@ -87,21 +99,20 @@ class BsmlSchemaValidator:
             elements.append(f'  <xs:element name="{tag}" type="{type_name}"/>')
 
         return (
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-            "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" "
-            "elementFormDefault=\"qualified\">\n"
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
+            'elementFormDefault="qualified">\n'
             + "\n".join(attr_group_lines)
             + "\n"
             + "\n".join(types)
             + "\n"
             + "\n".join(elements)
             + "\n"
-            + "  <xs:element name=\"bsml\">\n"
+            + '  <xs:element name="bsml">\n'
             + "    <xs:complexType>\n"
-            + "      <xs:choice minOccurs=\"0\" maxOccurs=\"unbounded\">\n"
+            + '      <xs:choice minOccurs="0" maxOccurs="unbounded">\n'
             + "".join(
-                f'        <xs:element ref="{tag}" minOccurs="0" maxOccurs="unbounded"/>\n'
-                for tag in tags
+                f'        <xs:element ref="{tag}" minOccurs="0" maxOccurs="unbounded"/>\n' for tag in tags
             )
             + "      </xs:choice>\n"
             + "    </xs:complexType>\n"
@@ -111,33 +122,15 @@ class BsmlSchemaValidator:
 
     def validate_document(self, markup: str, source: str = "<markup>") -> None:
         """Validate one BSML document and raise MarkupError on violations."""
-        if not isinstance(markup, str):
-            raise TypeError("markup must be a string")
-
+        runtime_message: str
         try:
-            tree = MarkupParser(self._runtime_registry.copy()).parse(markup)
-            self._validate_runtime_structure(
-                tree,
-                registry=self._runtime_registry,
-                parent_tag=self._SYNTHETIC_ROOT,
-                ancestor_tags=frozenset(),
-                source=source,
-            )
-            self._validate_attribute_values(tree, registry=self._runtime_registry, source=source)
+            self.validate_runtime_document(markup, source=source)
             return
         except MarkupError as runtime_error:
             runtime_message = str(runtime_error)
 
         try:
-            tree = MarkupParser(self._screen_registry.copy()).parse(markup)
-            self._validate_runtime_structure(
-                tree,
-                registry=self._screen_registry,
-                parent_tag=self._SYNTHETIC_ROOT,
-                ancestor_tags=frozenset(),
-                source=source,
-            )
-            self._validate_attribute_values(tree, registry=self._screen_registry, source=source)
+            self.validate_screen_document(markup, source=source)
             return
         except MarkupError as screen_error:
             raise MarkupError(
@@ -145,6 +138,35 @@ class BsmlSchemaValidator:
                 f"runtime error: {runtime_message}. "
                 f"screen error: {screen_error}"
             ) from screen_error
+
+    def validate_runtime_document(self, markup: str, source: str = "<markup>") -> None:
+        """Validate one BSML document against runtime component schemas only."""
+        if not isinstance(markup, str):
+            raise TypeError("markup must be a string")
+        tree = MarkupParser(self._runtime_registry.copy()).parse(markup)
+        self._validate_runtime_structure(
+            tree,
+            registry=self._runtime_registry,
+            parent_tag=self._SYNTHETIC_ROOT,
+            ancestor_tags=frozenset(),
+            source=source,
+        )
+        self._validate_attribute_values(tree, registry=self._runtime_registry, source=source)
+
+    def validate_screen_document(self, markup: str, source: str = "<markup>") -> None:
+        """Validate one BSML document against screen template schemas only."""
+        if not isinstance(markup, str):
+            raise TypeError("markup must be a string")
+
+        tree = MarkupParser(self._screen_registry.copy()).parse(markup)
+        self._validate_runtime_structure(
+            tree,
+            registry=self._screen_registry,
+            parent_tag=self._SYNTHETIC_ROOT,
+            ancestor_tags=frozenset(),
+            source=source,
+        )
+        self._validate_attribute_values(tree, registry=self._screen_registry, source=source)
 
     @staticmethod
     def _type_name(tag: str) -> str:
@@ -156,7 +178,7 @@ class BsmlSchemaValidator:
         if not spec.void:
             lines.extend(
                 [
-                    "    <xs:choice minOccurs=\"0\" maxOccurs=\"unbounded\">",
+                    '    <xs:choice minOccurs="0" maxOccurs="unbounded">',
                     child_choice.rstrip("\n"),
                     "    </xs:choice>",
                 ]
@@ -210,9 +232,7 @@ class BsmlSchemaValidator:
             )
         if required_ancestor_tags and not (required_ancestor_tags & ancestor_tags):
             expected = ", ".join(sorted(required_ancestor_tags))
-            raise MarkupError(
-                f"{source}: <{spec.tag}> must be nested within one of: {expected}."
-            )
+            raise MarkupError(f"{source}: <{spec.tag}> must be nested within one of: {expected}.")
 
     def _validate_attribute_values(
         self, nodes: list[UINode | str], *, registry: ComponentRegistry, source: str
@@ -237,15 +257,11 @@ class BsmlSchemaValidator:
             lower_value = value.lower()
             if attr in self._BOOLEAN_ATTRIBUTES and lower_value not in self._BOOLEAN_LITERALS:
                 allowed = ", ".join(sorted(self._BOOLEAN_LITERALS))
-                raise MarkupError(
-                    f"{source}: <{tag}> attribute {attr!r} must be one of: {allowed}."
-                )
+                raise MarkupError(f"{source}: <{tag}> attribute {attr!r} must be one of: {allowed}.")
             allowed_values = enum_contracts.get(attr)
             if allowed_values is not None and lower_value not in allowed_values:
                 expected = ", ".join(sorted(allowed_values))
-                raise MarkupError(
-                    f"{source}: <{tag}> attribute {attr!r} must be one of: {expected}."
-                )
+                raise MarkupError(f"{source}: <{tag}> attribute {attr!r} must be one of: {expected}.")
             attr_type = type_contracts.get(attr)
             if attr_type is not None:
                 self._validate_attribute_type(
@@ -254,6 +270,10 @@ class BsmlSchemaValidator:
                     attr=attr,
                     source=source,
                 )
+        component_errors = component_validation_errors(tag, node.attrs)
+        if component_errors:
+            rendered_errors = "; ".join(component_errors)
+            raise MarkupError(f"{source}: <{tag}> component schema validation failed: {rendered_errors}")
 
     def _validate_event_attributes(self, node: UINode, *, source: str) -> None:
         event_attrs = [attr for attr in node.attrs if attr in self._EVENT_ATTRIBUTES]
@@ -264,9 +284,7 @@ class BsmlSchemaValidator:
         for event_attr in event_attrs:
             event_name = node.attrs[event_attr].strip()
             if not event_name:
-                raise MarkupError(
-                    f"{source}: <{node.tag}> attribute {event_attr!r} must not be empty."
-                )
+                raise MarkupError(f"{source}: <{node.tag}> attribute {event_attr!r} must not be empty.")
             if event_attr in {"on-row-select", "on-sort"} and node.tag != "table":
                 raise MarkupError(
                     f"{source}: <{node.tag}> attribute {event_attr!r} is supported only on <table>."
@@ -297,9 +315,7 @@ class BsmlSchemaValidator:
         try:
             date.fromisoformat(f"{value}-01")
         except ValueError as exc:
-            raise MarkupError(
-                f"{source}: calendar-picker month must use YYYY-MM format."
-            ) from exc
+            raise MarkupError(f"{source}: calendar-picker month must use YYYY-MM format.") from exc
 
     @staticmethod
     def _validate_optional_iso_date(raw_value: str | None, attr: str, *, source: str) -> None:
@@ -337,11 +353,15 @@ class BsmlSchemaValidator:
     def _create_screen_registry() -> ComponentRegistry:
         registry = ComponentRegistry()
 
-        def _factory(node: UINode, app):  # noqa: ANN001
+        def _factory(node: UINode, app: object) -> object:
             del node, app
             return object()
 
         screen_tags: dict[str, tuple[bool, frozenset[str]]] = {
+            "tui": (False, frozenset({"id"})),
+            "workspace": (False, frozenset({"id", "class"})),
+            "header": (False, frozenset({"id", "class"})),
+            "footer": (False, frozenset({"id", "class"})),
             "screen": (False, frozenset({"id"})),
             "template": (False, frozenset({"id"})),
             "section": (False, frozenset({"id", "class"})),

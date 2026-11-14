@@ -6,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>brave_tui_sdk.sdk_runtime &#8212; BRAVE API Documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
-    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=686e5160" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=2ae08173" />
     <link rel="stylesheet" type="text/css" href="../../_static/brave.css?v=267db459" />
     <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
-    <script src="../../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
    
@@ -84,9 +84,15 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Awaitable</span><span class="p">,</span> <span class="n">Callable</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_core_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompletionProvider</span>
+
 <span class="n">WorkerFunc</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="kc">None</span><span class="p">]]],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="nb">object</span><span class="p">]]</span>
+<span class="n">InputPrefixHandler</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">object</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+<span class="n">InlinePrefixHandler</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">object</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
+<span class="n">PrefixCompleter</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]]</span>
 <span class="n">InputPopupDone</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
 <span class="n">InputPopupValidator</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]],</span> <span class="nb">str</span><span class="p">]</span>
+<span class="n">WorkspaceScreenEvent</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]],</span> <span class="kc">None</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="TuiSdkRuntime">
@@ -94,37 +100,55 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">TuiSdkRuntime</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Runtime control methods for advanced extension interactions."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">runtime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Store runtime adapter.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            runtime: Active TUI runtime instance.</span>
+<span class="sd">            owner: Name of the extension that owns this adapter. When set,</span>
+<span class="sd">                workspace pages show this name as their label.</span>
+
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span> <span class="o">=</span> <span class="n">runtime</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span> <span class="o">=</span> <span class="n">owner</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_call_runtime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_call_runtime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">method</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="p">,</span> <span class="n">method_name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">method</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"TUI runtime has no method '</span><span class="si">{</span><span class="n">method_name</span><span class="si">}</span><span class="s2">'. "</span>
+                <span class="s2">"fix: run the extension inside a BRAVE host that provides this TUI runtime method."</span>
+            <span class="p">)</span>
         <span class="k">return</span> <span class="n">method</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
 <div class="viewcode-block" id="TuiSdkRuntime.spawn">
 <a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.spawn">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">spawn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source_extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">worker</span><span class="p">:</span> <span class="n">WorkerFunc</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">spawn</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">source_extension</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">worker</span><span class="p">:</span> <span class="n">WorkerFunc</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">persistent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Start a managed async worker.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            name: Friendly worker name for logs and status surfaces.</span>
 <span class="sd">            source_extension: Extension that owns this worker.</span>
 <span class="sd">            worker: Async callable implementing worker logic.</span>
+<span class="sd">            persistent: ``True`` for long-lived services that never finish. Such workers</span>
+<span class="sd">                do not count as busy, so reloads and settings changes are not blocked.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str: Worker id generated by the runtime.</span>
+
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">runtime_workers</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span>
             <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
             <span class="n">source_extension</span><span class="o">=</span><span class="n">source_extension</span><span class="p">,</span>
             <span class="n">worker</span><span class="o">=</span><span class="n">worker</span><span class="p">,</span>
+            <span class="n">persistent</span><span class="o">=</span><span class="n">persistent</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -142,60 +166,88 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">runtime_workers</span><span class="o">.</span><span class="n">is_running</span><span class="p">(</span><span class="n">worker_id</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="TuiSdkRuntime.open_auth_device_popup">
-<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.open_auth_device_popup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">open_auth_device_popup</span><span class="p">(</span>
+<div class="viewcode-block" id="TuiSdkRuntime.open_workspace_screen">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.open_workspace_screen">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open_workspace_screen</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">cancel_event</span><span class="p">,</span>
-        <span class="n">user_code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="n">verification_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">screen_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">bsml_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">tcss_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">model</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span>
+        <span class="n">on_event</span><span class="p">:</span> <span class="n">WorkspaceScreenEvent</span><span class="p">,</span>
+        <span class="n">key_bindings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Open the device-auth popup in the workspace area."""</span>
+<span class="w">        </span><span class="sd">"""Open a BSML screen in the workspace activity area.</span>
+
+<span class="sd">        The host reads the BSML file and fills its ``${key}`` placeholders</span>
+<span class="sd">        from ``model``. Values are XML-escaped. The host validates the TCSS</span>
+<span class="sd">        file with the owner's extension CSS rules and applies it.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            screen_id: Unique id for the screen. Use it for update and close.</span>
+<span class="sd">            bsml_path: Path to the BSML file that defines the screen.</span>
+<span class="sd">            tcss_path: Path to the TCSS file that styles the screen.</span>
+<span class="sd">            model: Values for the ``${key}`` placeholders. Use JSON-safe values.</span>
+<span class="sd">            on_event: Called as ``on_event(element_id, payload)`` for each BSML</span>
+<span class="sd">                event. ``payload`` has the keys ``event`` and ``value``. When</span>
+<span class="sd">                the screen closes for any reason, it is called once with</span>
+<span class="sd">                element id ``""`` and event ``"closed"``.</span>
+<span class="sd">            key_bindings: Optional map of key name to BSML button element id.</span>
+<span class="sd">                Pressing the key presses that button.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If the model lacks a placeholder value, or the TCSS</span>
+<span class="sd">                breaks the extension CSS rules.</span>
+<span class="sd">            RuntimeError: If no workspace is active.</span>
+
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span>
-            <span class="s2">"open_auth_device_popup"</span><span class="p">,</span>
-            <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
-            <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-            <span class="n">cancel_event</span><span class="o">=</span><span class="n">cancel_event</span><span class="p">,</span>
-            <span class="n">user_code</span><span class="o">=</span><span class="n">user_code</span><span class="p">,</span>
-            <span class="n">verification_url</span><span class="o">=</span><span class="n">verification_url</span><span class="p">,</span>
+            <span class="s2">"open_workspace_screen"</span><span class="p">,</span>
+            <span class="n">screen_id</span><span class="o">=</span><span class="n">screen_id</span><span class="p">,</span>
+            <span class="n">bsml_path</span><span class="o">=</span><span class="n">bsml_path</span><span class="p">,</span>
+            <span class="n">tcss_path</span><span class="o">=</span><span class="n">tcss_path</span><span class="p">,</span>
+            <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+            <span class="n">on_event</span><span class="o">=</span><span class="n">on_event</span><span class="p">,</span>
+            <span class="n">key_bindings</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">key_bindings</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="TuiSdkRuntime.close_auth_device_popup">
-<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.close_auth_device_popup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">close_auth_device_popup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Close the device-auth popup if it is open."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"close_auth_device_popup"</span><span class="p">)</span></div>
+<div class="viewcode-block" id="TuiSdkRuntime.update_workspace_screen">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.update_workspace_screen">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_workspace_screen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">screen_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Re-render an open workspace screen with new model values.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            screen_id: Id of an open screen.</span>
+<span class="sd">            model: Values for the ``${key}`` placeholders.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"update_workspace_screen"</span><span class="p">,</span> <span class="n">screen_id</span><span class="o">=</span><span class="n">screen_id</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="TuiSdkRuntime.open_auth_credentials_popup">
-<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.open_auth_credentials_popup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">open_auth_credentials_popup</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">provider</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">default_auth_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">result_holder</span><span class="p">,</span>
-        <span class="n">done_event</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Open credential collection popup for one provider."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span>
-            <span class="s2">"open_auth_credentials_popup"</span><span class="p">,</span>
-            <span class="n">provider</span><span class="o">=</span><span class="n">provider</span><span class="p">,</span>
-            <span class="n">default_auth_type</span><span class="o">=</span><span class="n">default_auth_type</span><span class="p">,</span>
-            <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-            <span class="n">result_holder</span><span class="o">=</span><span class="n">result_holder</span><span class="p">,</span>
-            <span class="n">done_event</span><span class="o">=</span><span class="n">done_event</span><span class="p">,</span>
-        <span class="p">)</span></div>
+<div class="viewcode-block" id="TuiSdkRuntime.close_workspace_screen">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.close_workspace_screen">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">close_workspace_screen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">screen_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Close a workspace screen if it is open.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            screen_id: Id of the screen to close.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"close_workspace_screen"</span><span class="p">,</span> <span class="n">screen_id</span><span class="o">=</span><span class="n">screen_id</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="TuiSdkRuntime.close_auth_credentials_popup">
-<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.close_auth_credentials_popup">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">close_auth_credentials_popup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Close the credential popup if it is open."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"close_auth_credentials_popup"</span><span class="p">)</span></div>
+<div class="viewcode-block" id="TuiSdkRuntime.copy_text_to_clipboard">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.copy_text_to_clipboard">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">copy_text_to_clipboard</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Copy text to the system clipboard.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            text: Text to copy.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"copy_text_to_clipboard"</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="TuiSdkRuntime.open_input_form_popup">
@@ -210,14 +262,19 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            schema: Form schema consumed by the Textual form renderer.</span>
-<span class="sd">            on_done: Callback receiving form values, or ``None`` on cancel.</span>
+<span class="sd">            on_done: Called once with a ``dict`` of field values on submit.</span>
+<span class="sd">                Called with ``None`` on cancel, on close, when another workspace</span>
+<span class="sd">                panel replaces this popup, or when the workspace is cleared.</span>
+<span class="sd">                Runs in the TUI process. The value is not serialized.</span>
 <span class="sd">            validator: Optional extra validator returning an error message.</span>
+
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span>
             <span class="s2">"open_input_form_popup"</span><span class="p">,</span>
             <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span>
             <span class="n">on_done</span><span class="o">=</span><span class="n">on_done</span><span class="p">,</span>
             <span class="n">validator</span><span class="o">=</span><span class="n">validator</span><span class="p">,</span>
+            <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -244,6 +301,7 @@
             <span class="n">markdown</span><span class="o">=</span><span class="n">markdown</span><span class="p">,</span>
             <span class="n">next_command</span><span class="o">=</span><span class="n">next_command</span><span class="p">,</span>
             <span class="n">previous_command</span><span class="o">=</span><span class="n">previous_command</span><span class="p">,</span>
+            <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -263,6 +321,7 @@
             <span class="n">layout</span><span class="o">=</span><span class="n">layout</span><span class="p">,</span>
             <span class="n">next_command</span><span class="o">=</span><span class="n">next_command</span><span class="p">,</span>
             <span class="n">previous_command</span><span class="o">=</span><span class="n">previous_command</span><span class="p">,</span>
+            <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -280,6 +339,158 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_call_runtime</span><span class="p">(</span><span class="s2">"set_command_center_visible"</span><span class="p">,</span> <span class="n">visible</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="TuiSdkRuntime.register_input_prefix">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.register_input_prefix">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_input_prefix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">handler</span><span class="p">:</span> <span class="n">InputPrefixHandler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Route command-center input that starts with ``prefix`` to ``handler``.</span>
+
+<span class="sd">        Longer prefixes win over shorter ones, so ``"!!"`` is matched before ``"!"``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            prefix: Leading text that selects the handler, for example ``"!"``.</span>
+<span class="sd">            handler: Callable ``(app, raw_text) -&gt; None`` that receives the full input.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">register_input_prefix</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">,</span> <span class="n">handler</span><span class="o">=</span><span class="n">handler</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.register_inline_prefix">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.register_inline_prefix">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_inline_prefix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">handler</span><span class="p">:</span> <span class="n">InlinePrefixHandler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Route command-center input that contains ``prefix`` after whitespace.</span>
+
+<span class="sd">        The handler receives ``(app, raw_text, index)``, where ``index`` is the</span>
+<span class="sd">        position of the prefix in ``raw_text``. Start-of-line prefixes are</span>
+<span class="sd">        handled by :meth:`register_input_prefix` first.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            prefix: Token that starts an inline segment, for example ``"!"``.</span>
+<span class="sd">            handler: Callable ``(app, raw_text, index) -&gt; None``.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">register_inline_prefix</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">,</span> <span class="n">handler</span><span class="o">=</span><span class="n">handler</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.register_prefix_completer">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.register_prefix_completer">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_prefix_completer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">completer</span><span class="p">:</span> <span class="n">PrefixCompleter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Suggest completions for command-center input that starts with ``prefix``.</span>
+
+<span class="sd">        The completer receives the full raw input and returns ``(value, description)``</span>
+<span class="sd">        pairs. Each value replaces the whole command-center input when selected.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            prefix: Leading text that selects the completer, for example ``"!"``.</span>
+<span class="sd">            completer: Callable ``(raw_text) -&gt; list[(value, description)]``.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">register_prefix_completer</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">,</span> <span class="n">completer</span><span class="o">=</span><span class="n">completer</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.register_completion_provider">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.register_completion_provider">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_completion_provider</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">provider</span><span class="p">:</span> <span class="n">CompletionProvider</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Suggest arguments for a slash command in the command center.</span>
+
+<span class="sd">        The provider receives the command token (for example ``/deploy``) and the</span>
+<span class="sd">        text after it. It returns ``CompletionItem`` values. Suggestions appear</span>
+<span class="sd">        automatically after the command name and each space.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            provider: Object with ``complete(command_token, suffix_text)``.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">register_completion_provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.set_command_center_text">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.set_command_center_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_command_center_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Replace the command-center input text."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">set_command_center_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.set_command_center_read_only">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.set_command_center_read_only">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_command_center_read_only</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">read_only</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make the command center read-only, or editable again."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">set_command_center_read_only</span><span class="p">(</span><span class="n">read_only</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">read_only</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.show_bottom_panel">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.show_bottom_panel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">show_bottom_panel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Show a read-only text panel between the workspace and the command center.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            title: Heading shown above the panel text.</span>
+<span class="sd">            text: Plain text body. Calling again replaces the body.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">show_bottom_panel</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.append_bottom_panel">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.append_bottom_panel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">append_bottom_panel</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">header</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">footer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">footer_style</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dim"</span><span class="p">,</span>
+        <span class="n">preview_lines</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">notice</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">accent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cyan"</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Append a transcript box to the bottom panel. The panel shows it and stays visible.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            header: First line inside the box, for example a command prompt.</span>
+<span class="sd">            body: Output text. Longer than ``preview_lines`` it collapses until ctrl+o expands it.</span>
+<span class="sd">            footer: Optional last line inside the box, for example a status line.</span>
+<span class="sd">            footer_style: Rich style for the footer, for example ``bold green``.</span>
+<span class="sd">            preview_lines: Body lines shown while collapsed. ``None`` shows the whole body.</span>
+<span class="sd">            notice: Line shown inside a collapsed box, for example a saved file path.</span>
+<span class="sd">            accent: Rich color for the box border and header, for example ``magenta``.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">append_bottom_panel</span><span class="p">(</span>
+            <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>
+            <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+            <span class="n">footer</span><span class="o">=</span><span class="n">footer</span><span class="p">,</span>
+            <span class="n">footer_style</span><span class="o">=</span><span class="n">footer_style</span><span class="p">,</span>
+            <span class="n">preview_lines</span><span class="o">=</span><span class="n">preview_lines</span><span class="p">,</span>
+            <span class="n">notice</span><span class="o">=</span><span class="n">notice</span><span class="p">,</span>
+            <span class="n">accent</span><span class="o">=</span><span class="n">accent</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.start_live_terminal">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.start_live_terminal">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">start_live_terminal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">on_exit</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Show a live terminal session in the bottom panel and lock the command center.</span>
+
+<span class="sd">        The panel forwards keys to the session until the user presses ctrl+q or the</span>
+<span class="sd">        session ends. Then it calls ``on_exit`` once. Without a running TUI the session</span>
+<span class="sd">        is stopped and ``on_exit`` runs at once.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            session: Object with ``is_running``, ``snapshot()``, ``write(bytes)``,</span>
+<span class="sd">                ``resize(rows, cols)``, and ``stop()``.</span>
+<span class="sd">            on_exit: Callback run once after the live view closes.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">start_live_terminal</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">on_exit</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.hide_bottom_panel">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.hide_bottom_panel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">hide_bottom_panel</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Hide the bottom panel."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">hide_bottom_panel</span><span class="p">()</span></div>
+
+
 <div class="viewcode-block" id="TuiSdkRuntime.style_contract">
 <a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.style_contract">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">style_contract</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
@@ -288,6 +499,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            dict[str, object]: Contract details including workspace scope,</span>
 <span class="sd">            prefix requirement, restricted shell tokens, and resource glob.</span>
+
 <span class="sd">        """</span>
         <span class="n">getter</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="p">,</span> <span class="s2">"extension_style_contract"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">getter</span><span class="p">):</span>
@@ -306,6 +518,7 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            list[str]: Validation violation messages; empty list means valid.</span>
+
 <span class="sd">        """</span>
         <span class="n">validator</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="p">,</span> <span class="s2">"validate_extension_stylesheet"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">validator</span><span class="p">):</span>
@@ -325,7 +538,7 @@
       &#169;.
       
       |
-      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.1.3</a>
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
       
     </div>

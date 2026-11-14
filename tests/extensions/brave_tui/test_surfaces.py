@@ -1,7 +1,11 @@
 """Tests for surface descriptor and lifecycle manager."""
 
-from tui_surfaces.surface_descriptor import LIFETIME_PERSISTENT, LIFETIME_STEP, SurfaceDescriptor
-from tui_surfaces.surfaces import SurfaceManager
+from brave_tui_sdk.surface_descriptor import (
+    LIFETIME_PERSISTENT,
+    LIFETIME_STEP,
+    SurfaceDescriptor,
+)
+from brave_tui.tui_surfaces.brave_tui_surfaces import SurfaceManager
 
 
 def test_surface_mount_unmount_and_focus_order():

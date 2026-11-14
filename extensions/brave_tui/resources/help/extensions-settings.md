@@ -27,6 +27,7 @@ Use `/extension:settings general` to edit framework-level settings (not tied to 
 - `general.update.repository`
 - `general.update.check.enabled`
 - `general.update.check.interval_hours`
+- `general.shared_files.ttl_minutes` (default `3600`; takes effect after TUI restart)
 
 ### Required config metadata
 

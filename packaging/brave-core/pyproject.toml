@@ -3,13 +3,18 @@ name = "brave-core"
 version = "0.1.0"
 description = "Core runtime implementation for BRAVE"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "brave-core-sdk>=0.1.0,<0.2.0",
     "cryptography>=50.0.1",
-    "msal>=1.28,<3",
-    "pyyaml>=6.0.3",
+    "pyte>=0.8.2",
+    "pyyaml==6.0",
     "textual>=8.2.8",
+]
+
+[project.optional-dependencies]
+auth = [
+    "msal>=1.28,<3",
 ]
 
 [build-system]
@@ -26,3 +31,6 @@ include-package-data = false
 where = ["src"]
 include = ["brave*"]
 exclude = ["brave_core_sdk*"]
+
+[tool.setuptools.package-data]
+brave = ["agent_docs/**/*"]

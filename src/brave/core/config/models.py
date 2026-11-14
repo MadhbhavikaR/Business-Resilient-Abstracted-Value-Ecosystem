@@ -46,11 +46,7 @@ class Config:
         if not isinstance(prefix, str) or not prefix:
             raise ValueError("section prefix must be a non-empty string")
         needle = f"{prefix}."
-        return {
-            key[len(needle) :]: value
-            for key, value in self.values.items()
-            if key.startswith(needle)
-        }
+        return {key[len(needle) :]: value for key, value in self.values.items() if key.startswith(needle)}
 
     def as_dict(self) -> dict[str, Any]:
         """Nested mapping rebuilt from dotted keys.

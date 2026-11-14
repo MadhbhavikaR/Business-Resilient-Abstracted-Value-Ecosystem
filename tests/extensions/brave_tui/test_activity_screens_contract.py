@@ -1,10 +1,9 @@
 """Tests for activity screens contract module."""
 
-import xml.etree.ElementTree as ET
-
 import pytest
 
-from tui_shell.activity_screens_contract import ActivityScreensContract
+from brave_tui_sdk.parser import bsml_xml
+from brave_tui.tui_dashboard.brave_tui_screen_contract_service import ActivityScreensContract
 
 
 class TestActivityScreensContract:
@@ -36,12 +35,10 @@ class TestActivityScreensContract:
         )
 
         assert (
-            ActivityScreensContract.screen_format("ok.template", "Default: {count}", count=3)
-            == "Unread: 3"
+            ActivityScreensContract.screen_format("ok.template", "Default: {count}", count=3) == "Unread: 3"
         )
         assert (
-            ActivityScreensContract.screen_format("bad.template", "Default: {count}", count=3)
-            == "Default: 3"
+            ActivityScreensContract.screen_format("bad.template", "Default: {count}", count=3) == "Default: 3"
         )
 
     def test_values_raises_value_error_on_parse_error(
@@ -49,7 +46,11 @@ class TestActivityScreensContract:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         ActivityScreensContract.values.cache_clear()
-        monkeypatch.setattr(ET, "fromstring", lambda _text: (_ for _ in ()).throw(ET.ParseError()))
+        monkeypatch.setattr(
+            bsml_xml,
+            "fromstring",
+            lambda _text: (_ for _ in ()).throw(bsml_xml.ParseError()),
+        )
 
         with pytest.raises(ValueError, match="Invalid BSML contract"):
             ActivityScreensContract.values()

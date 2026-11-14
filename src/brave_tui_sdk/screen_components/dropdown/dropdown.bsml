@@ -1,0 +1,4 @@
+<dropdown id="dropdown-region" name="dropdown-component" prompt="Select option">
+  <dropdown-option value="option-a" selected="true">Option A</dropdown-option>
+  <dropdown-option value="option-b">Option B</dropdown-option>
+</dropdown>

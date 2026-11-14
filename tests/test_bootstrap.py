@@ -172,6 +172,19 @@ def test_user_home_layer_sits_between_files_and_env(tmp_path):
     assert config.get("b") == "b-env" and config.source_of("b") == "env"
 
 
+def test_cli_overrides_beat_env_and_files(tmp_path):
+    base = tmp_path / "base.yaml"
+    base.write_text("log:\n  level: info\n")
+    config = BootstrapCompositionRoot.build_config(
+        [base],
+        environ={"BRAVE_LOG__LEVEL": "debug"},
+        home_path=None,
+        overrides={"log.level": "warning"},
+    )
+    assert config.get("log.level") == "warning"
+    assert config.source_of("log.level") == "cli"
+
+
 def test_user_home_layer_reads_brave_home_env(tmp_path):
     home = tmp_path / "bh"
     home.mkdir()

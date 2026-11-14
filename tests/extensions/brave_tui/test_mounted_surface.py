@@ -1,7 +1,7 @@
 """Tests for mounted surface model module."""
 
-from tui_surfaces.mounted_surface import MountedSurface
-from tui_surfaces.surface_descriptor import LIFETIME_STEP, SurfaceDescriptor
+from brave_tui.tui_surfaces.brave_tui_mounted_surface import MountedSurface
+from brave_tui_sdk.surface_descriptor import LIFETIME_STEP, SurfaceDescriptor
 
 
 class TestMountedSurface:

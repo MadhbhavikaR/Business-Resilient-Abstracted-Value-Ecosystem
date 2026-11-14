@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brave-core-sdk/extension-config.schema.json",
+  "title": "BRAVE extension config file (config.yaml)",
+  "description": "Default values for one extension. The file is a flat mapping of dotted keys to values, for example 'greeting: Hello' or 'db.host: localhost'.",
+  "type": "object",
+  "propertyNames": {
+    "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$",
+    "description": "Use dotted keys made of letters, digits, '_' and '-', for example 'db.host'. Remove spaces and other symbols from the key."
+  },
+  "additionalProperties": true
+}

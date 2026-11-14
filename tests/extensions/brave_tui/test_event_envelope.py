@@ -1,6 +1,6 @@
 """Tests for TUI event envelope model."""
 
-from tui_events.event_envelope import EventEnvelope
+from brave_tui.tui_events.brave_tui_event_envelope import EventEnvelope
 
 
 def test_create_envelope_defaults_schema_and_correlation_fields():

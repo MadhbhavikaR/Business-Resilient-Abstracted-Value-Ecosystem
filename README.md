@@ -26,11 +26,13 @@ Requires [uv](https://docs.astral.sh/uv/) on PATH.
 
 ```bash
 uv sync --system-certs
+uv sync --system-certs --extra auth                     # optional: Microsoft device-code login (msal)
 ./bin/brave-cli.sh                                      # start empty platform (no extensions)
 ./bin/brave.sh                                          # tui-only launcher with foundational stack
+./bin/local-test.sh                                     # reset ~/.brave (keep config.yaml, .venv), install wheels from output/, start TUI
 ./bin/build.sh                                          # build extensions + core/sdk wheels
 ./bin/build.sh --target extensions                      # extensions only
-./bin/build.sh --target core                            # brave-core-sdk + brave-tui-sdk + brave-core only
+./bin/build.sh --target core                            # brave-core-sdk + brave-tui-sdk + brave-tui-devtools-sdk + brave-core only
 uv run --system-certs pytest -q
 ```
 
@@ -52,9 +54,19 @@ By default the script uses the latest release and installs these wheel distribut
 - `brave-core`
 - `brave-core-sdk`
 - `brave-tui-sdk`
+- `brave-tui-devtools-sdk`
 - `brave-extension-http-client`
 - `brave-extension-auth`
 - `brave-extension-brave-tui`
+- `brave-extension-terminal`
+- `brave-extension-workflows`
+
+The installer asks two questions when it runs in a terminal:
+
+- Install agentic support (`brave-agents-sdk`)?
+- Which harness add-ons to install (`brave-extension-agents-harness-copilot`, `brave-extension-agents-harness-pi`)?
+
+Use `--agentic yes|no`, `--harness copilot,pi`, and `--non-interactive` to skip the questions. The answers are saved to `~/.brave/install-profile.json`. The installer reports each selected harness runtime and prints the exact fix step when one is missing. It never runs a helper script without your consent. See [bin/harness/](./bin/harness/).
 
 To remove those packages later:
 
@@ -70,23 +82,23 @@ BRAVE now publishes three distribution wheels from this monorepo:
 
 - `brave-core-sdk`: public extension-facing contracts (`brave_core_sdk`) with no core implementation logic.
 - `brave-tui-sdk`: public TUI SDK contracts (`brave_tui_sdk`) for extension integrations.
+- `brave-tui-devtools-sdk`: optional TUI devtools contracts (`brave_tui_devtools_sdk`) for diagnostics tooling.
 - `brave-core`: runtime implementation (`brave`) that depends on `brave-core-sdk`.
 
 Extension repositories should depend on `brave-core-sdk` and import contracts from `brave_core_sdk`.
 
 On first run BRAVE creates `~/.brave/` (mode 0700), including encrypted secret storage and managed key material.
 
-Related docs: [config](docs/architecture/core-config.md), [secrets](docs/architecture/core-secrets.md), [workflow](docs/architecture/core-workflow.md), [engine](docs/architecture/engine.md), [foundational extensions](docs/architecture/foundational-extensions.md), [tui runtime](docs/architecture/tui.md), [extension authoring rules](docs/architecture/extension-authoring-rules.md), [brave core sdk reference](docs/architecture/brave-core-sdk-reference.md), [tui sdk reference](docs/architecture/tui-sdk-reference.md).
+Related docs: [config](docs/architecture/core-config.md), [secrets](docs/architecture/core-secrets.md), [workflow](docs/architecture/core-workflow.md), [engine](docs/architecture/engine.md), [foundational extensions](docs/architecture/foundational-extensions.md), [tui runtime](docs/architecture/tui.md), [sessions](docs/architecture/sessions.md), [extension authoring rules](docs/architecture/extension-authoring-rules.md), [brave core sdk reference](docs/architecture/brave-core-sdk-reference.md), [tui sdk reference](docs/architecture/tui-sdk-reference.md).
 Documentation map: [docs/README.md](docs/README.md).
-Current stabilization plan: [stabilization refactor plan](docs/specs/stabilization-refactor-plan-2026-10-26.md).
+Execution specs: [docs/specs](docs/specs/README.md).
 
 ## Folder Structure
 
 ```txt
 Business-Resilient-Abstracted-Value-Ecosystem/
 ├── README.md, AGENTS.md, pyproject.toml, uv.lock
-├── bin/                  # brave.sh, brave-cli.sh, build.sh
-├── packaging/            # wheel manifests for brave-core-sdk, brave-tui-sdk, brave-core
+├── bin/                  # brave.sh, brave-cli.sh, build.sh, local-test.sh├── packaging/            # wheel manifests for brave-core-sdk, brave-tui-sdk, brave-tui-devtools-sdk, brave-core
 ├── docs/architecture/    # architecture contracts
 ├── docs/specs/           # agent-oriented implementation plans and execution specs
 ├── todo/                 # tool-managed task memory
@@ -112,6 +124,21 @@ Mandatory checks:
 
 - `tests/extensions/test_help_docs.py` enforces help index presence for foundational and example extensions.
 - `./bin/build.sh` fails if required help indexes are missing.
+
+## Extension Developer CLI
+
+Create, check, test, run, and package an extension with the `brave-core-sdk extension` commands. Follow the [quick start](docs/quick-start.md) from install to package. The minimal manifest needs only `name`, `version`, and `entry_point`. See [docs/architecture/extension-cli.md](docs/architecture/extension-cli.md). Run any extension command headless with `brave exec`.
+
+```shell
+brave-core-sdk extension init my-extension
+cd my-extension
+brave-core-sdk extension validate
+brave-core-sdk extension test
+brave extension run
+brave-core-sdk extension package
+```
+
+The example [examples/extensions/minimal-extension](examples/extensions/minimal-extension) passes each step.
 
 ## SDK demo extensions for authors
 

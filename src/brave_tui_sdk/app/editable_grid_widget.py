@@ -6,6 +6,7 @@ import json
 
 from textual.app import ComposeResult
 from textual.containers import Vertical
+from textual.events import Key
 from textual.message import Message
 from textual.widgets import DataTable, Input, Static
 
@@ -13,7 +14,6 @@ from brave_tui_sdk.app.editable_grid_row_parser import EditContext
 from brave_tui_sdk.app.table_attribute_parser import TableColumn
 from brave_tui_sdk.app.table_cell_value_parser import TableRow
 from brave_tui_sdk.parser.ui_node import UINode
-
 
 
 class EditableGridWidget(Vertical):
@@ -30,6 +30,16 @@ class EditableGridWidget(Vertical):
             value: str,
             dirty: bool,
         ) -> None:
+            """Store the details of a committed cell edit.
+
+            Args:
+                grid_id: The ``id`` of the grid widget, or ``None``.
+                row_id: The stable identifier of the edited row.
+                column_key: The key of the edited column.
+                value: The committed cell value.
+                dirty: Whether the cell now differs from its initial value.
+
+            """
             super().__init__()
             self.grid_id = grid_id
             self.row_id = row_id
@@ -41,12 +51,26 @@ class EditableGridWidget(Vertical):
         """Emitted when an active edit is cancelled."""
 
         def __init__(self, grid_id: str | None, row_id: str, column_key: str) -> None:
+            """Store the identifiers of the cell whose edit was cancelled.
+
+            Args:
+                grid_id: The ``id`` of the grid widget, or ``None``.
+                row_id: The stable identifier of the row being edited.
+                column_key: The key of the column being edited.
+
+            """
             super().__init__()
             self.grid_id = grid_id
             self.row_id = row_id
             self.column_key = column_key
 
     def __init__(self, node: UINode) -> None:
+        """Parse the grid markup and create the table, editor, and status widgets.
+
+        Args:
+            node: The parsed grid markup node that defines the columns and rows.
+
+        """
         super().__init__()
         self._node = node
         self._columns, self._rows = self._parse_contract(node)
@@ -66,11 +90,13 @@ class EditableGridWidget(Vertical):
         self._dirty_cells: set[tuple[str, str]] = set()
 
     def compose(self) -> ComposeResult:
+        """Yield the table, the cell editor, and the status line."""
         yield self._table
         yield self._editor
         yield self._status
 
     def on_mount(self) -> None:
+        """Add the columns and rows to the DataTable after the widget mounts."""
         self._table.cursor_type = "cell"
         self._table.zebra_stripes = True
         for column in self._columns:
@@ -79,7 +105,13 @@ class EditableGridWidget(Vertical):
             values = [row.values.get(column.key, "") for column in self._columns]
             self._table.add_row(*values, key=row.row_id)
 
-    def on_key(self, event) -> None:  # noqa: ANN001 - Textual event protocol
+    def on_key(self, event: Key) -> None:
+        """Start an edit on Enter in the table, or cancel an edit on Escape.
+
+        Args:
+            event: The Textual key event. Handled keys stop propagation.
+
+        """
         key = event.key.lower()
         focused = self.app.focused if self.app is not None else None
         if key in {"enter", "return"} and focused is self._table:
@@ -91,6 +123,13 @@ class EditableGridWidget(Vertical):
             event.stop()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
+        """Commit the edit when the user submits the cell editor.
+
+        Args:
+            event: The submitted event from the editor input. Events from other
+                inputs, or submissions with no active edit, are ignored.
+
+        """
         if event.input is not self._editor or self._edit_context is None:
             return
         self._commit_edit(event.value)
@@ -116,8 +155,9 @@ class EditableGridWidget(Vertical):
         self._status.update(f"editing {row_id}.{column_key}")
 
     def _commit_edit(self, raw_value: str) -> None:
-        assert self._edit_context is not None
         ctx = self._edit_context
+        if ctx is None:
+            return
         fmt = self._format_for(ctx.column_key)
         valid, normalized, error = self._validate(raw_value, fmt)
         if not valid:
@@ -144,8 +184,9 @@ class EditableGridWidget(Vertical):
         )
 
     def _cancel_edit(self) -> None:
-        assert self._edit_context is not None
         ctx = self._edit_context
+        if ctx is None:
+            return
         self._editor.display = False
         self._edit_context = None
         self._table.focus()
@@ -199,7 +240,7 @@ class EditableGridWidget(Vertical):
         try:
             parsed = json.loads(candidate)
             return True, json.dumps(parsed, sort_keys=True), ""
-        except Exception:  # noqa: BLE001
+        except (TypeError, ValueError):
             return False, raw, "expected valid JSON value"
 
     def _parse_contract(self, node: UINode) -> tuple[list[TableColumn], list[TableRow]]:

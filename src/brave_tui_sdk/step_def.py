@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -11,5 +11,6 @@ class StepDef:
 
     id: str
     capability: str
-    payload: dict[str, object]
+    owner_extension: str
+    payload: dict[str, object] = field(default_factory=dict)
     timeout_seconds: float | None = None

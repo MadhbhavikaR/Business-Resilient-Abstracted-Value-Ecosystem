@@ -1,6 +1,6 @@
 """Tests for width-safe triplet text layout helpers."""
 
-from tui_shell.text_layout import compose_triplet, trim_for_width
+from brave_tui.tui_dashboard.brave_tui_text_layout_service import compose_triplet, trim_for_width
 
 
 def test_trim_for_width_applies_ascii_ellipsis():

@@ -1,0 +1,5 @@
+<ul id="breadcrumb-region">
+  <li value="home">Home</li>
+  <li value="workspace">Workspace</li>
+  <li value="current">Current</li>
+</ul>

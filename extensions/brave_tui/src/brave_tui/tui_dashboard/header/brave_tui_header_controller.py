@@ -1,0 +1,16 @@
+"""Controller wiring for header screen assets."""
+
+from pathlib import Path
+
+
+class HeaderScreenViewController:
+    """Controller owning header BSML and TCSS paths."""
+
+    def root_path(self) -> Path:
+        return Path(__file__).resolve().parent
+
+    def bsml_path(self) -> Path:
+        return self.root_path() / "brave_tui_header.bsml"
+
+    def tcss_path(self) -> Path:
+        return self.root_path() / "brave_tui_header.tcss"

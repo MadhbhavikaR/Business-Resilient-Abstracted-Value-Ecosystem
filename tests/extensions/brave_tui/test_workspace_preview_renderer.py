@@ -1,8 +1,8 @@
 """Tests for workspace preview renderer module."""
 
-from textual.widgets import Static
+from textual.widgets import ProgressBar, Static
 
-from tui_shell.workspace_preview_renderer import WorkspacePreviewRenderer
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_preview_service import WorkspacePreviewRenderer
 
 
 def _widget_text(widget: Static) -> str:
@@ -15,7 +15,7 @@ class TestWorkspacePreviewRenderer:
     def test_feedback_lines_filter_blank_messages(self) -> None:
         renderer = WorkspacePreviewRenderer()
 
-        lines = renderer._feedback_lines(  # noqa: SLF001 - helper contract coverage
+        lines = renderer._feedback_lines(
             {
                 "error": "Required field is missing",
                 "warning": "",
@@ -39,3 +39,14 @@ class TestWorkspacePreviewRenderer:
 
         assert isinstance(widget, Static)
         assert _widget_text(widget) == "Rendered preview unavailable."
+
+
+def test_progress_preview_renders_native_progress_bar() -> None:
+    renderer = WorkspacePreviewRenderer()
+
+    widget = renderer.build({"kind": "progress", "label": "Upload", "value": 40, "size": 20})
+
+    bars = [child for child in widget._pending_children if isinstance(child, ProgressBar)]
+    assert len(bars) == 1
+    assert bars[0].total == 100
+    assert bars[0].progress == 40

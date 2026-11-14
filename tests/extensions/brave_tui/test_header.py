@@ -1,6 +1,6 @@
 """Tests for header widget module."""
 
-from tui_shell.header import HeaderWidget
+from brave_tui.tui_dashboard.header.brave_tui_header_widget import HeaderWidget
 
 
 class TestHeaderWidget:

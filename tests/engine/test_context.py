@@ -2,8 +2,8 @@
 
 from brave.core.bus import Bus
 from brave.core.config import Config
-from brave.core.extensions import ExtensionContract
 from brave.engine import EngineContext
+from doubles.engine.stub_extension import StubExtension
 
 
 def _context() -> EngineContext:
@@ -32,8 +32,4 @@ def test_context_is_immutable():
 
 
 def test_default_run_returns_empty_list():
-    class StubExtension(ExtensionContract):
-        def __init__(self) -> None:
-            super().__init__(name="stub")
-
     assert StubExtension().run(_context()) == []

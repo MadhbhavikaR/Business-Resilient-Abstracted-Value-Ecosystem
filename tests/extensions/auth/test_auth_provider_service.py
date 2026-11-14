@@ -7,25 +7,15 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
-
-class _StubOAuthClient:
-    def __init__(
-        self,
-        http_client: object,
-        secrets_store: object,
-        section: dict[str, object],
-    ) -> None:
-        self.http_client = http_client
-        self.secrets_store = secrets_store
-        self.section = section
+from doubles.extensions.auth.stub_oauth_client import StubOAuthClient
 
 
 def _load_auth_provider_service_module():
-    module_name = "auth_client"
+    module_name = "auth.auth_client"
     previous = sys.modules.get(module_name)
 
     auth_client_stub = ModuleType(module_name)
-    auth_client_stub.OAuthClient = _StubOAuthClient
+    auth_client_stub.OAuthClient = StubOAuthClient
     sys.modules[module_name] = auth_client_stub
 
     module_path = (
@@ -33,7 +23,7 @@ def _load_auth_provider_service_module():
         / "extensions"
         / "auth"
         / "src"
-        / "services"
+        / "auth_services"
         / "auth_provider_service.py"
     )
     spec = importlib.util.spec_from_file_location("_auth_provider_service_test", module_path)
@@ -78,11 +68,9 @@ class TestAuthProviderService:
         services = {"secrets.store": object()}
 
         try:
-            AuthProviderService.build_client(services, {"name": "x"})
+            AuthProviderService.build_client(services, {"name": "x"}, ui=object())
         except KeyError as error:
-            assert str(error) == (
-                "\"'auth' requires service 'http.client' (see required_capabilities)\""
-            )
+            assert str(error) == ("\"'auth' requires service 'http.client' (see required_capabilities)\"")
         else:
             raise AssertionError("Expected KeyError for missing http.client service")
 
@@ -90,7 +78,7 @@ class TestAuthProviderService:
         services = {"http.client": object()}
 
         try:
-            AuthProviderService.build_client(services, {"name": "x"})
+            AuthProviderService.build_client(services, {"name": "x"}, ui=object())
         except KeyError as error:
             assert str(error) == "\"'auth' requires service 'secrets.store'\""
         else:
@@ -100,13 +88,16 @@ class TestAuthProviderService:
         http_client = object()
         secrets_store = object()
         section = {"provider": "github"}
+        ui = object()
 
         result = AuthProviderService.build_client(
             {"http.client": http_client, "secrets.store": secrets_store},
             section,
+            ui=ui,
         )
 
-        assert isinstance(result, _StubOAuthClient)
+        assert isinstance(result, StubOAuthClient)
         assert result.http_client is http_client
         assert result.secrets_store is secrets_store
         assert result.section is section
+        assert result.ui is ui

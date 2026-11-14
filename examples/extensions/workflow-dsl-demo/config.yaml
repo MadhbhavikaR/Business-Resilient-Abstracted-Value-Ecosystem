@@ -4,3 +4,4 @@ settings_schema:
   descriptions:
     exact:
       default_track: "Default onboarding track shown in the wizard (full|ui|integration)."
+    regex: {}

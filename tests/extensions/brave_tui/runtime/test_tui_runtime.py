@@ -2,11 +2,8 @@
 
 import logging
 
-from tui_runtime_pkg.tui_runtime import TuiRuntime
-
-
-class _RegistryWithoutRemove:
-    pass
+from brave_tui.tui_runtime_pkg.brave_tui_tui_runtime import TuiRuntime
+from doubles.extensions.brave_tui.runtime.registry_without_remove import _RegistryWithoutRemove
 
 
 def test_remove_extension_manifest_returns_false_when_registry_has_no_remove(tmp_path):
@@ -29,11 +26,11 @@ def test_console_stream_handlers_detach_and_restore_during_tui_run(tmp_path) -> 
     setattr(handler, marker_name, True)
     root.addHandler(handler)
     try:
-        detached = runtime._detach_console_stream_handlers()  # noqa: SLF001
+        detached = runtime._detach_console_stream_handlers()
         assert handler not in root.handlers
         assert handler in detached
 
-        runtime._restore_console_stream_handlers(detached)  # noqa: SLF001
+        runtime._restore_console_stream_handlers(detached)
         assert handler in root.handlers
     finally:
         if handler in root.handlers:

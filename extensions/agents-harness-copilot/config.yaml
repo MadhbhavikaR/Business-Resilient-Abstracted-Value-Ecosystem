@@ -1,0 +1,5 @@
+# Default values for the agents-harness-copilot extension.
+settings_schema:
+  descriptions:
+    exact: {}
+    regex: {}

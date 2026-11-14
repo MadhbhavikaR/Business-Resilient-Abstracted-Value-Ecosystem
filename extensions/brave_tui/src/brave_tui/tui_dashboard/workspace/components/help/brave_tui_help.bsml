@@ -1,0 +1,13 @@
+<screen id="help-screen">
+  <section
+    id="help-screen-content"
+    data-key-dismiss="escape"
+    data-back-keys="backspace,ctrl+h,b,alt+left,ctrl+left"
+  >
+    <text id="help-root-title">Help</text>
+    <text id="help-breadcrumb-root">Help</text>
+    <text id="help-hint">Back: Alt+Left or Backspace | Close: Esc</text>
+    <text id="help-search-placeholder">Search here ...</text>
+    <text id="help-no-matches">No matches for '{query}'.</text>
+  </section>
+</screen>

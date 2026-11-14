@@ -21,6 +21,12 @@ def test_from_dict_defaults():
     assert manifest.input_types == ()
     assert manifest.output_types == ()
     assert manifest.constraints == {}
+    assert manifest.import_paths == ()
+
+
+def test_import_paths_rejects_non_string_entries():
+    with pytest.raises(InvalidManifestError, match="import_paths"):
+        ExtensionManifest.from_dict({"name": "catalog", "import_paths": [42]})
 
 
 def test_from_dict_full_round_trip():
@@ -41,10 +47,12 @@ def test_from_dict_full_round_trip():
         "input_types": ["raw.data"],
         "output_types": ["lineage.graph"],
         "constraints": {"max_parallel": 1},
+        "import_paths": ["../shared/src"],
     }
     manifest = ExtensionManifest.from_dict(data)
     assert manifest.dependencies == ("catalog",)
     assert manifest.dependency_specs[0].version == "1.0.0"
+    assert manifest.import_paths == ("../shared/src",)
     assert manifest.to_dict() == data
 
 
@@ -108,6 +116,18 @@ def test_from_dict_unknown_field_rejected():
 def test_from_dict_bad_list_field():
     with pytest.raises(InvalidManifestError, match="capabilities"):
         ExtensionManifest.from_dict({"name": "catalog", "capabilities": "not-a-list"})
+
+
+def test_from_dict_sdk_range_is_optional_and_round_trips():
+    assert ExtensionManifest.from_dict({"name": "catalog"}).sdk == ""
+    manifest = ExtensionManifest.from_dict({"name": "catalog", "sdk": ">=0.1,<0.2"})
+    assert manifest.sdk == ">=0.1,<0.2"
+    assert manifest.to_dict()["sdk"] == ">=0.1,<0.2"
+
+
+def test_from_dict_sdk_must_be_string():
+    with pytest.raises(InvalidManifestError, match="'sdk' must be a string"):
+        ExtensionManifest.from_dict({"name": "catalog", "sdk": 1})
 
 
 def test_from_file_yaml(tmp_path):

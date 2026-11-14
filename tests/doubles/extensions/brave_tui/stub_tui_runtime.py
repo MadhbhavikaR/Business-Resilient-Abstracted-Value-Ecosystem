@@ -1,0 +1,14 @@
+class _StubTuiRuntime:
+    created: list["_StubTuiRuntime"] = []
+
+    def __init__(self, config: dict[str, object]) -> None:
+        self.config = config
+        self.bound_services: list[object] = []
+        self.general_configs: list[object] = []
+        _StubTuiRuntime.created.append(self)
+
+    def bind_services(self, services: object) -> None:
+        self.bound_services.append(services)
+
+    def set_general_config(self, config_section: object) -> None:
+        self.general_configs.append(config_section)

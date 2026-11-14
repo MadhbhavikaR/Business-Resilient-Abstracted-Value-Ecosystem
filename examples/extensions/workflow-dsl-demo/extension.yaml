@@ -1,9 +1,12 @@
 name: workflow-dsl-demo
 description: Manual step-by-step workflow DSL demo over peer extension capabilities.
 version: "1.0.0"
-entry_point: workflow_dsl_demo_ext:WorkflowDslDemoExtension
+sdk: ">=0.1,<0.2"
+entry_point: workflow_dsl_demo.workflow_dsl_demo_ext:WorkflowDslDemoExtension
+import_paths:
+  - ../../shared/src
 dependencies:
-  - component-playground==3.0.0
+  - component-playground==3.1.0
   - inter-extension-communication-demo==1.0.0
 capabilities:
   - workflow.dsl.onboarding

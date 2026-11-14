@@ -1,0 +1,4 @@
+#progress_bar-region {
+  width: 100%;
+  height: auto;
+}

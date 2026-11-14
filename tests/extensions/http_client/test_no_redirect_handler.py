@@ -1,6 +1,6 @@
 """Tests for the no-redirect HTTP handler module."""
 
-from no_redirect_handler import _NoRedirectHandler
+from http_client.http_client_no_redirect_handler import _NoRedirectHandler
 
 
 class TestNoRedirectHandler:

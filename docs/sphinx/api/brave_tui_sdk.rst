@@ -52,3 +52,7 @@ brave_tui_sdk
 .. automodule:: brave_tui_sdk.sdk_runtime
    :members:
    :show-inheritance:
+
+.. automodule:: brave_tui_sdk.sdk_shared
+   :members:
+   :show-inheritance:

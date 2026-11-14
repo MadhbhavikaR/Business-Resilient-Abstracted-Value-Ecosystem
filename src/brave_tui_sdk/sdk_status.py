@@ -6,11 +6,12 @@ from __future__ import annotations
 class TuiSdkStatus:
     """Status contribution methods exposed to extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -30,6 +31,7 @@ class TuiSdkStatus:
             text: Rendered status text.
             priority: Higher values win when multiple entries share a slot.
             context: Optional scope label used by runtime policies.
+
         """
         self._runtime.set_status_contribution(
             extension_id=extension_id,
@@ -65,6 +67,7 @@ class TuiSdkStatus:
             active: Whether the icon is active.
             priority: Higher values win for tooltip projection ordering.
             context: Optional scope label used by runtime policies.
+
         """
         self._runtime.set_status_icon(
             extension_id=extension_id,

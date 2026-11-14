@@ -8,11 +8,12 @@ from brave_tui_sdk.workflow_definition import WorkflowDefinition
 class TuiSdkWorkflow:
     """Workflow helper methods available to extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -29,6 +30,7 @@ class TuiSdkWorkflow:
 
         Returns:
             object: Workflow engine result payload.
+
         """
         return await self._runtime.workflows.run_definition(
             definition=definition,

@@ -11,9 +11,9 @@ from brave.core.secrets.secret_store import SecretStore
 from brave.engine.context import EngineContext
 from brave.engine.engine import Engine
 from brave.engine.services import ServiceRegistry
-from http_client import HttpClient
-from auth_client import OAuthClient
-from auth_ext import AuthExtension
+from http_client.http_client_http_client import HttpClient
+from auth.auth_client import OAuthClient
+from auth.auth_ext import AuthExtension
 
 REPO = Path(__file__).resolve().parents[3]
 

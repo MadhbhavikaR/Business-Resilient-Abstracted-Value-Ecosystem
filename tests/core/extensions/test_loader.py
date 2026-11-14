@@ -1,5 +1,6 @@
 """Tests for the extension loader."""
 
+import sys
 import textwrap
 
 import pytest
@@ -91,9 +92,7 @@ def test_loader_makes_plugin_directory_importable(tmp_path):
         "    def __init__(self):\n"
         '        super().__init__(name="syspath-ext")\n'
     )
-    (tmp_path / "extension.yaml").write_text(
-        "name: syspath-ext\nentry_point: plugin_mod:PluginExtension\n"
-    )
+    (tmp_path / "extension.yaml").write_text("name: syspath-ext\nentry_point: plugin_mod:PluginExtension\n")
     manifest = ExtensionManifest.from_file(tmp_path / "extension.yaml")
     extension = load_extension(manifest)
     assert extension.name == "syspath-ext"
@@ -138,4 +137,57 @@ def test_loader_requires_src_directory_for_manifest_extensions(tmp_path):
 
     manifest = ExtensionManifest.from_file(tmp_path / "extension.yaml")
     with pytest.raises(ExtensionLoadError, match="missing src/ directory"):
+        load_extension(manifest)
+
+
+def test_loader_adds_declared_import_paths(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.path", list(sys.path))
+    extension_dir = tmp_path / "ext"
+    shared_dir = tmp_path / "shared" / "src"
+    (extension_dir / "src").mkdir(parents=True)
+    shared_dir.mkdir(parents=True)
+    (shared_dir / "declared_shared_helper.py").write_text("VALUE = 'shared'\n", encoding="utf-8")
+    (extension_dir / "src" / "declared_path_ext.py").write_text(
+        "from brave.core.extensions import ExtensionContract\n"
+        "from declared_shared_helper import VALUE\n"
+        "\n"
+        "class DeclaredPathExtension(ExtensionContract):\n"
+        "    def __init__(self):\n"
+        "        super().__init__(name=VALUE)\n",
+        encoding="utf-8",
+    )
+    (extension_dir / "extension.yaml").write_text(
+        "name: shared\n"
+        "entry_point: declared_path_ext:DeclaredPathExtension\n"
+        "import_paths:\n"
+        "  - ../shared/src\n",
+        encoding="utf-8",
+    )
+
+    manifest = ExtensionManifest.from_file(extension_dir / "extension.yaml")
+    extension = load_extension(manifest)
+    assert extension.name == "shared"
+
+
+def test_loader_rejects_missing_import_path(tmp_path):
+    (tmp_path / "src").mkdir()
+    manifest = ExtensionManifest(
+        name="missing-import",
+        entry_point="nothing:Nothing",
+        import_paths=("does-not-exist",),
+        source_path=tmp_path / "extension.yaml",
+    )
+    with pytest.raises(ExtensionLoadError, match="is not a directory"):
+        load_extension(manifest)
+
+
+def test_loader_rejects_absolute_import_path(tmp_path):
+    (tmp_path / "src").mkdir()
+    manifest = ExtensionManifest(
+        name="absolute-import",
+        entry_point="nothing:Nothing",
+        import_paths=(str(tmp_path),),
+        source_path=tmp_path / "extension.yaml",
+    )
+    with pytest.raises(ExtensionLoadError, match="must be relative"):
         load_extension(manifest)

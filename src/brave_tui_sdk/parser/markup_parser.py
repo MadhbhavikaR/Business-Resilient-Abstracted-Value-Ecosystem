@@ -47,6 +47,12 @@ class MarkupParser(HTMLParser):
     )
 
     def __init__(self, registry: ComponentRegistry) -> None:
+        """Create a parser that validates tags against a component registry.
+
+        Args:
+            registry: Registry that defines the supported tags and their attributes.
+
+        """
         super().__init__(convert_charrefs=True)
         self.registry = registry
         self.roots: list[UINode | str] = []
@@ -54,6 +60,20 @@ class MarkupParser(HTMLParser):
         self._parsed = False
 
     def parse(self, markup: str) -> list[UINode | str]:
+        """Parse a markup document into a list of root nodes and text.
+
+        Args:
+            markup: Markup source text to parse.
+
+        Returns:
+            Top-level ``UINode`` objects and text strings, in document order.
+
+        Raises:
+            TypeError: If ``markup`` is not a string.
+            MarkupError: If the parser was already used, the markup is invalid,
+                or an element is left unclosed.
+
+        """
         if not isinstance(markup, str):
             raise TypeError("markup must be a string")
         if self._parsed:
@@ -75,6 +95,17 @@ class MarkupParser(HTMLParser):
         target.append(item)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Validate an opening tag and add its node to the tree.
+
+        Args:
+            tag: Tag name from the markup.
+            attrs: Attribute name and value pairs. A value of None becomes an empty string.
+
+        Raises:
+            MarkupError: If the tag is unsupported, or an attribute is unsupported or
+                duplicated.
+
+        """
         spec = self.registry.get(tag)
         if spec is None:
             raise MarkupError(f"Unsupported element <{tag}>.")
@@ -82,7 +113,7 @@ class MarkupParser(HTMLParser):
         attr_map: dict[str, str] = {}
         for key, value in attrs:
             raw_key = key.lower()
-            if raw_key not in allowed:
+            if raw_key not in allowed and not raw_key.startswith("data-"):
                 raise MarkupError(f"Unsupported attribute {key!r} on <{tag}>.")
             if raw_key in attr_map:
                 raise MarkupError(f"Duplicate attribute {key!r} on <{tag}>.")
@@ -93,11 +124,32 @@ class MarkupParser(HTMLParser):
             self.stack.append(node)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Handle a self-closing tag such as ``<tag />``.
+
+        Args:
+            tag: Tag name from the markup.
+            attrs: Attribute name and value pairs.
+
+        Raises:
+            MarkupError: If the tag or its attributes are invalid.
+            ValueError: If the tag is not registered.
+
+        """
         self.handle_starttag(tag, attrs)
         if not self.registry.require(tag).void:
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
+        """Validate a closing tag and close the current open element.
+
+        Args:
+            tag: Tag name from the closing markup.
+
+        Raises:
+            MarkupError: If the tag is unsupported, is a void element, has no open
+                element to close, or does not match the open element.
+
+        """
         spec = self.registry.get(tag)
         if spec is None:
             raise MarkupError(f"Unsupported closing element </{tag}>.")
@@ -110,21 +162,28 @@ class MarkupParser(HTMLParser):
         self.stack.pop()
 
     def handle_data(self, data: str) -> None:
+        """Add non-empty text content to the current element or root list.
+
+        Args:
+            data: Text content from the markup.
+
+        """
         if data:
             self._append(data)
 
     def unknown_decl(self, data: str) -> None:
+        """Reject unsupported markup declarations such as ``<![CDATA[...]]>``.
+
+        Args:
+            data: Raw body of the declaration.
+
+        Raises:
+            MarkupError: Always, because declarations are not supported.
+
+        """
         raise MarkupError(f"Unsupported markup declaration: {data!r}.")
-
-
-from brave_tui_sdk.parser.markup_parsing_service import (  # noqa: E402
-    MarkupParsingService,
-    parse_markup,
-)
 
 
 __all__ = [
     "MarkupParser",
-    "MarkupParsingService",
-    "parse_markup",
 ]

@@ -20,14 +20,59 @@ class ServerlessWorkflowDefinition:
 
     @property
     def default_inputs(self) -> dict[str, Any]:
+        """Return default workflow inputs from the ``brave.inputs`` metadata JSON.
+
+        Returns:
+            The parsed input mapping, or an empty dict when the metadata is absent.
+
+        Raises:
+            ValueError: When the metadata is present but is not a JSON object.
+
+        """
         metadata = self.workflow.metadata if isinstance(self.workflow.metadata, dict) else {}
         encoded = metadata.get("brave.inputs")
-        if not isinstance(encoded, str) or not encoded.strip():
+        if encoded is None:
             return {}
+        if not isinstance(encoded, str) or not encoded.strip():
+            raise ValueError(f"workflow '{self.workflow_id}': brave.inputs must be a non-empty JSON text")
         try:
             parsed = json.loads(encoded)
-        except json.JSONDecodeError:
-            return {}
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"workflow '{self.workflow_id}': brave.inputs is not valid JSON: {error}"
+            ) from error
         if not isinstance(parsed, dict):
-            return {}
+            raise ValueError(f"workflow '{self.workflow_id}': brave.inputs must be an object")
         return {str(key): value for key, value in parsed.items()}
+
+    @property
+    def input_schema(self) -> dict[str, Any]:
+        """Return the input schema from the ``brave.inputSchema`` metadata JSON.
+
+        Invalid metadata is an error, the same as ``default_inputs``, because a bad
+        schema would silently change which inputs are required.
+
+        Returns:
+            The parsed schema object, or an empty dict when the metadata is absent.
+
+        Raises:
+            ValueError: When the metadata is not a JSON object.
+
+        """
+        metadata = self.workflow.metadata if isinstance(self.workflow.metadata, dict) else {}
+        encoded = metadata.get("brave.inputSchema")
+        if encoded is None:
+            return {}
+        if not isinstance(encoded, str) or not encoded.strip():
+            raise ValueError(
+                f"workflow '{self.workflow_id}': brave.inputSchema must be a non-empty JSON text"
+            )
+        try:
+            parsed = json.loads(encoded)
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"workflow '{self.workflow_id}': brave.inputSchema is not valid JSON: {error}"
+            ) from error
+        if not isinstance(parsed, dict):
+            raise ValueError(f"workflow '{self.workflow_id}': brave.inputSchema must be an object")
+        return parsed

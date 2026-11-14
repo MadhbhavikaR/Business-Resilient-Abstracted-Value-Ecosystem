@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>brave_tui_sdk.parser.bsml_schema_validator &#8212; BRAVE API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/alabaster.css?v=2ae08173" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/brave.css?v=267db459" />
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+   
+  <link rel="stylesheet" href="../../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../../index.html">BRAVE API Docs</a></h1>
+
+
+
+<p class="blurb">Business Resilient Abstracted Value Ecosystem</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api_reference.html">API Reference</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../../index.html">Documentation overview</a><ul>
+  <li><a href="../../index.html">Module code</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Source code for brave_tui_sdk.parser.bsml_schema_validator</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""BSML schema generation and validation helpers."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">time</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.markup_error</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkupError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.markup_parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkupParser</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.parser.ui_node</span><span class="w"> </span><span class="kn">import</span> <span class="n">UINode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.registry.component_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">ComponentRegistry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.registry.component_spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">ComponentSpec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brave_tui_sdk.screen_components.component_validation_catalog</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">component_validation_errors</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="BsmlSchemaValidator">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BsmlSchemaValidator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BsmlSchemaValidator</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate BSML documents against the supported SDK structure."""</span>
+
+    <span class="n">_SYNTHETIC_ROOT</span> <span class="o">=</span> <span class="s2">"bsml-root"</span>
+    <span class="n">_BOOLEAN_ATTRIBUTES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"hide"</span><span class="p">,</span>
+            <span class="s2">"show"</span><span class="p">,</span>
+            <span class="s2">"hidden"</span><span class="p">,</span>
+            <span class="s2">"disabled"</span><span class="p">,</span>
+            <span class="s2">"readonly"</span><span class="p">,</span>
+            <span class="s2">"required"</span><span class="p">,</span>
+            <span class="s2">"checked"</span><span class="p">,</span>
+            <span class="s2">"selected"</span><span class="p">,</span>
+            <span class="s2">"password"</span><span class="p">,</span>
+            <span class="s2">"allow-blank"</span><span class="p">,</span>
+            <span class="s2">"reversed"</span><span class="p">,</span>
+            <span class="s2">"collapsed"</span><span class="p">,</span>
+            <span class="s2">"sortable"</span><span class="p">,</span>
+            <span class="s2">"highlight"</span><span class="p">,</span>
+            <span class="s2">"auto-scroll"</span><span class="p">,</span>
+            <span class="s2">"show-percentage"</span><span class="p">,</span>
+            <span class="s2">"show-eta"</span><span class="p">,</span>
+            <span class="s2">"secret"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">_BOOLEAN_LITERALS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"on"</span><span class="p">,</span> <span class="s2">"off"</span><span class="p">})</span>
+    <span class="n">_EVENT_ATTRIBUTES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"onclick"</span><span class="p">,</span>
+            <span class="s2">"ondblclick"</span><span class="p">,</span>
+            <span class="s2">"oninput"</span><span class="p">,</span>
+            <span class="s2">"onchange"</span><span class="p">,</span>
+            <span class="s2">"onfocus"</span><span class="p">,</span>
+            <span class="s2">"onkeydown"</span><span class="p">,</span>
+            <span class="s2">"onkeyup"</span><span class="p">,</span>
+            <span class="s2">"onsubmit"</span><span class="p">,</span>
+            <span class="s2">"onreset"</span><span class="p">,</span>
+            <span class="s2">"oninvalid"</span><span class="p">,</span>
+            <span class="s2">"onmouseover"</span><span class="p">,</span>
+            <span class="s2">"onmouseout"</span><span class="p">,</span>
+            <span class="s2">"onmouseenter"</span><span class="p">,</span>
+            <span class="s2">"onmouseleave"</span><span class="p">,</span>
+            <span class="s2">"onload"</span><span class="p">,</span>
+            <span class="s2">"onscroll"</span><span class="p">,</span>
+            <span class="s2">"on-row-select"</span><span class="p">,</span>
+            <span class="s2">"on-sort"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">registry</span><span class="p">:</span> <span class="n">ComponentRegistry</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Initialize the validator with a runtime component registry.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            registry: Registry of runtime components that BSML tags must match.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If ``registry`` is not a ``ComponentRegistry``.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">registry</span><span class="p">,</span> <span class="n">ComponentRegistry</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"registry must be a ComponentRegistry"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span> <span class="o">=</span> <span class="n">registry</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_screen_registry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_screen_registry</span><span class="p">()</span>
+
+<div class="viewcode-block" id="BsmlSchemaValidator.schema_xsd">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BsmlSchemaValidator.schema_xsd">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">schema_xsd</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return an XML Schema document for the current registry."""</span>
+        <span class="n">tags</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span><span class="o">.</span><span class="n">tags</span><span class="p">())</span>
+        <span class="n">child_choice</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'      &lt;xs:element ref="</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s1">" minOccurs="0" maxOccurs="unbounded"/&gt;</span><span class="se">\n</span><span class="s1">'</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">tags</span>
+        <span class="p">)</span>
+        <span class="n">attr_group_lines</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'  &lt;xs:attributeGroup name="commonAttrs"&gt;'</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">attr</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">MarkupParser</span><span class="o">.</span><span class="n">COMMON_ATTRIBUTES</span><span class="p">):</span>
+            <span class="n">attr_group_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'    &lt;xs:attribute name="</span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s1">" type="xs:string"/&gt;'</span><span class="p">)</span>
+        <span class="n">attr_group_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  &lt;/xs:attributeGroup&gt;</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="n">types</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">tags</span><span class="p">:</span>
+            <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="n">tag</span><span class="p">)</span>
+            <span class="n">type_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type_name</span><span class="p">(</span><span class="n">tag</span><span class="p">)</span>
+            <span class="n">types</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_render_complex_type</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">child_choice</span><span class="p">))</span>
+            <span class="n">elements</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'  &lt;xs:element name="</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s1">" type="</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s1">"/&gt;'</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="s1">'&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span><span class="se">\n</span><span class="s1">'</span>
+            <span class="s1">'&lt;xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '</span>
+            <span class="s1">'elementFormDefault="qualified"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">attr_group_lines</span><span class="p">)</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">types</span><span class="p">)</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span>
+            <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s1">'  &lt;xs:element name="bsml"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+            <span class="o">+</span> <span class="s2">"    &lt;xs:complexType&gt;</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s1">'      &lt;xs:choice minOccurs="0" maxOccurs="unbounded"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+            <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'        &lt;xs:element ref="</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s1">" minOccurs="0" maxOccurs="unbounded"/&gt;</span><span class="se">\n</span><span class="s1">'</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">tags</span>
+            <span class="p">)</span>
+            <span class="o">+</span> <span class="s2">"      &lt;/xs:choice&gt;</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s2">"    &lt;/xs:complexType&gt;</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s2">"  &lt;/xs:element&gt;</span><span class="se">\n</span><span class="s2">"</span>
+            <span class="o">+</span> <span class="s2">"&lt;/xs:schema&gt;</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BsmlSchemaValidator.validate_document">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BsmlSchemaValidator.validate_document">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">markup</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"&lt;markup&gt;"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Validate one BSML document and raise MarkupError on violations."""</span>
+        <span class="n">runtime_message</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">validate_runtime_document</span><span class="p">(</span><span class="n">markup</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">except</span> <span class="n">MarkupError</span> <span class="k">as</span> <span class="n">runtime_error</span><span class="p">:</span>
+            <span class="n">runtime_message</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">runtime_error</span><span class="p">)</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">validate_screen_document</span><span class="p">(</span><span class="n">markup</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">except</span> <span class="n">MarkupError</span> <span class="k">as</span> <span class="n">screen_error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: document failed runtime and screen BSML schemas. "</span>
+                <span class="sa">f</span><span class="s2">"runtime error: </span><span class="si">{</span><span class="n">runtime_message</span><span class="si">}</span><span class="s2">. "</span>
+                <span class="sa">f</span><span class="s2">"screen error: </span><span class="si">{</span><span class="n">screen_error</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">screen_error</span></div>
+
+
+<div class="viewcode-block" id="BsmlSchemaValidator.validate_runtime_document">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BsmlSchemaValidator.validate_runtime_document">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_runtime_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">markup</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"&lt;markup&gt;"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Validate one BSML document against runtime component schemas only."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">markup</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"markup must be a string"</span><span class="p">)</span>
+        <span class="n">tree</span> <span class="o">=</span> <span class="n">MarkupParser</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">markup</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_runtime_structure</span><span class="p">(</span>
+            <span class="n">tree</span><span class="p">,</span>
+            <span class="n">registry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span><span class="p">,</span>
+            <span class="n">parent_tag</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SYNTHETIC_ROOT</span><span class="p">,</span>
+            <span class="n">ancestor_tags</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">(),</span>
+            <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_values</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_registry</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BsmlSchemaValidator.validate_screen_document">
+<a class="viewcode-back" href="../../../api/brave_tui_sdk.html#brave_tui_sdk.BsmlSchemaValidator.validate_screen_document">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_screen_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">markup</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"&lt;markup&gt;"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Validate one BSML document against screen template schemas only."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">markup</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"markup must be a string"</span><span class="p">)</span>
+
+        <span class="n">tree</span> <span class="o">=</span> <span class="n">MarkupParser</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_screen_registry</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">markup</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_runtime_structure</span><span class="p">(</span>
+            <span class="n">tree</span><span class="p">,</span>
+            <span class="n">registry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_screen_registry</span><span class="p">,</span>
+            <span class="n">parent_tag</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SYNTHETIC_ROOT</span><span class="p">,</span>
+            <span class="n">ancestor_tags</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">(),</span>
+            <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_values</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_screen_registry</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span></div>
+
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_type_name</span><span class="p">(</span><span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tag</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'-'</span><span class="p">,</span><span class="w"> </span><span class="s1">'_'</span><span class="p">)</span><span class="si">}</span><span class="s2">_type"</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_render_complex_type</span><span class="p">(</span><span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">spec</span><span class="p">:</span> <span class="n">ComponentSpec</span><span class="p">,</span> <span class="n">child_choice</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'  &lt;xs:complexType name="</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s1">" mixed="true"&gt;'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">spec</span><span class="o">.</span><span class="n">void</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="p">[</span>
+                    <span class="s1">'    &lt;xs:choice minOccurs="0" maxOccurs="unbounded"&gt;'</span><span class="p">,</span>
+                    <span class="n">child_choice</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">),</span>
+                    <span class="s2">"    &lt;/xs:choice&gt;"</span><span class="p">,</span>
+                <span class="p">]</span>
+            <span class="p">)</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'    &lt;xs:attributeGroup ref="commonAttrs"/&gt;'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">attr</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">allowed_attributes</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">attr</span> <span class="ow">in</span> <span class="n">MarkupParser</span><span class="o">.</span><span class="n">COMMON_ATTRIBUTES</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'    &lt;xs:attribute name="</span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s1">" type="xs:string"/&gt;'</span><span class="p">)</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  &lt;/xs:complexType&gt;</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_runtime_structure</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">nodes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">registry</span><span class="p">:</span> <span class="n">ComponentRegistry</span><span class="p">,</span>
+        <span class="n">parent_tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">ancestor_tags</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">tag</span> <span class="o">=</span> <span class="n">child</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="n">spec</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="n">tag</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_parent_constraints</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">parent_tag</span><span class="p">,</span> <span class="n">ancestor_tags</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_runtime_structure</span><span class="p">(</span>
+                <span class="n">child</span><span class="o">.</span><span class="n">children</span><span class="p">,</span>
+                <span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">,</span>
+                <span class="n">parent_tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span>
+                <span class="n">ancestor_tags</span><span class="o">=</span><span class="n">ancestor_tags</span> <span class="o">|</span> <span class="p">{</span><span class="n">tag</span><span class="p">},</span>
+                <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_parent_constraints</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">spec</span><span class="p">:</span> <span class="n">ComponentSpec</span><span class="p">,</span>
+        <span class="n">parent_tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">ancestor_tags</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+        <span class="n">allowed_parents</span> <span class="o">=</span> <span class="n">schema</span><span class="p">[</span><span class="s2">"allowed_parents"</span><span class="p">]</span>
+        <span class="n">required_ancestor_tags</span> <span class="o">=</span> <span class="n">schema</span><span class="p">[</span><span class="s2">"required_ancestor_tags"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">allowed_parents</span> <span class="ow">and</span> <span class="n">parent_tag</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allowed_parents</span><span class="p">:</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">allowed_parents</span><span class="p">))</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; must be a direct child of one of: </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2"> "</span>
+                <span class="sa">f</span><span class="s2">"(found under &lt;</span><span class="si">{</span><span class="n">parent_tag</span><span class="si">}</span><span class="s2">&gt;)"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">required_ancestor_tags</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">required_ancestor_tags</span> <span class="o">&amp;</span> <span class="n">ancestor_tags</span><span class="p">):</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">required_ancestor_tags</span><span class="p">))</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; must be nested within one of: </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_attribute_values</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">nodes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">UINode</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">registry</span><span class="p">:</span> <span class="n">ComponentRegistry</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">UINode</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_node_attribute_values</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_values</span><span class="p">(</span><span class="n">child</span><span class="o">.</span><span class="n">children</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_node_attribute_values</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">registry</span><span class="p">:</span> <span class="n">ComponentRegistry</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">tag</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="n">tag</span><span class="p">)</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+        <span class="n">enum_contracts</span> <span class="o">=</span> <span class="n">schema</span><span class="p">[</span><span class="s2">"attribute_enum_contracts"</span><span class="p">]</span>
+        <span class="n">type_contracts</span> <span class="o">=</span> <span class="n">schema</span><span class="p">[</span><span class="s2">"attribute_type_contracts"</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_event_attributes</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">attr</span><span class="p">,</span> <span class="n">raw_value</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">raw_value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="n">lower_value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">attr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_BOOLEAN_ATTRIBUTES</span> <span class="ow">and</span> <span class="n">lower_value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_BOOLEAN_LITERALS</span><span class="p">:</span>
+                <span class="n">allowed</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_BOOLEAN_LITERALS</span><span class="p">))</span>
+                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; attribute </span><span class="si">{</span><span class="n">attr</span><span class="si">!r}</span><span class="s2"> must be one of: </span><span class="si">{</span><span class="n">allowed</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+            <span class="n">allowed_values</span> <span class="o">=</span> <span class="n">enum_contracts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attr</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">allowed_values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">lower_value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allowed_values</span><span class="p">:</span>
+                <span class="n">expected</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">allowed_values</span><span class="p">))</span>
+                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; attribute </span><span class="si">{</span><span class="n">attr</span><span class="si">!r}</span><span class="s2"> must be one of: </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+            <span class="n">attr_type</span> <span class="o">=</span> <span class="n">type_contracts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attr</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">attr_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_validate_attribute_type</span><span class="p">(</span>
+                    <span class="n">raw_value</span><span class="p">,</span>
+                    <span class="n">attr_type</span><span class="o">=</span><span class="n">attr_type</span><span class="p">,</span>
+                    <span class="n">attr</span><span class="o">=</span><span class="n">attr</span><span class="p">,</span>
+                    <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+                <span class="p">)</span>
+        <span class="n">component_errors</span> <span class="o">=</span> <span class="n">component_validation_errors</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">component_errors</span><span class="p">:</span>
+            <span class="n">rendered_errors</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">component_errors</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; component schema validation failed: </span><span class="si">{</span><span class="n">rendered_errors</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_event_attributes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">event_attrs</span> <span class="o">=</span> <span class="p">[</span><span class="n">attr</span> <span class="k">for</span> <span class="n">attr</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span> <span class="k">if</span> <span class="n">attr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_EVENT_ATTRIBUTES</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">event_attrs</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">node</span><span class="o">.</span><span class="n">element_id</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: elements with events must declare an 'id' attribute."</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">event_attr</span> <span class="ow">in</span> <span class="n">event_attrs</span><span class="p">:</span>
+            <span class="n">event_name</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">event_attr</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">event_name</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; attribute </span><span class="si">{</span><span class="n">event_attr</span><span class="si">!r}</span><span class="s2"> must not be empty."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">event_attr</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"on-row-select"</span><span class="p">,</span> <span class="s2">"on-sort"</span><span class="p">}</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">tag</span> <span class="o">!=</span> <span class="s2">"table"</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: &lt;</span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt; attribute </span><span class="si">{</span><span class="n">event_attr</span><span class="si">!r}</span><span class="s2"> is supported only on &lt;table&gt;."</span>
+                <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_attribute_type</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">raw_value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">attr_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">attr_type</span> <span class="o">==</span> <span class="s2">"month"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_optional_month</span><span class="p">(</span><span class="n">raw_value</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">attr_type</span> <span class="o">==</span> <span class="s2">"date"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_optional_iso_date</span><span class="p">(</span><span class="n">raw_value</span><span class="p">,</span> <span class="n">attr</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">attr_type</span> <span class="o">==</span> <span class="s2">"time"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_optional_time</span><span class="p">(</span><span class="n">raw_value</span><span class="p">,</span> <span class="n">attr</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">attr_type</span> <span class="o">==</span> <span class="s2">"float"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_optional_float</span><span class="p">(</span><span class="n">raw_value</span><span class="p">,</span> <span class="n">attr</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: unsupported schema attribute type </span><span class="si">{</span><span class="n">attr_type</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_optional_month</span><span class="p">(</span><span class="n">raw_value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw_value</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">-01"</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: calendar-picker month must use YYYY-MM format."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_optional_iso_date</span><span class="p">(</span><span class="n">raw_value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw_value</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s2"> must use YYYY-MM-DD format."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_optional_time</span><span class="p">(</span><span class="n">raw_value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw_value</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">parsed</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s2"> must use HH:MM or HH:MM:SS format."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+        <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">tzinfo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s2"> must use HH:MM or HH:MM:SS format."</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_optional_float</span><span class="p">(</span><span class="n">raw_value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw_value</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MarkupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attr</span><span class="si">}</span><span class="s2"> must be numeric."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_create_screen_registry</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ComponentRegistry</span><span class="p">:</span>
+        <span class="n">registry</span> <span class="o">=</span> <span class="n">ComponentRegistry</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_factory</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">UINode</span><span class="p">,</span> <span class="n">app</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
+            <span class="k">del</span> <span class="n">node</span><span class="p">,</span> <span class="n">app</span>
+            <span class="k">return</span> <span class="nb">object</span><span class="p">()</span>
+
+        <span class="n">screen_tags</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"tui"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"workspace"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"class"</span><span class="p">})),</span>
+            <span class="s2">"header"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"class"</span><span class="p">})),</span>
+            <span class="s2">"footer"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"class"</span><span class="p">})),</span>
+            <span class="s2">"screen"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"template"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"section"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"class"</span><span class="p">})),</span>
+            <span class="s2">"div"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"class"</span><span class="p">})),</span>
+            <span class="s2">"h1"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"h2"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"p"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"text"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"heading"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"level"</span><span class="p">})),</span>
+            <span class="s2">"code"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">})),</span>
+            <span class="s2">"button"</span><span class="p">:</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"command"</span><span class="p">})),</span>
+            <span class="s2">"input"</span><span class="p">:</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"secret"</span><span class="p">,</span> <span class="s2">"placeholder"</span><span class="p">})),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="p">(</span><span class="n">void</span><span class="p">,</span> <span class="n">attrs</span><span class="p">)</span> <span class="ow">in</span> <span class="n">screen_tags</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">attribute_enum_contracts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">if</span> <span class="n">tag</span> <span class="o">==</span> <span class="s2">"heading"</span><span class="p">:</span>
+                <span class="n">attribute_enum_contracts</span><span class="p">[</span><span class="s2">"level"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">,</span> <span class="s2">"4"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">,</span> <span class="s2">"6"</span><span class="p">})</span>
+            <span class="n">registry</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+                <span class="n">ComponentSpec</span><span class="p">(</span>
+                    <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span>
+                    <span class="n">factory</span><span class="o">=</span><span class="n">_factory</span><span class="p">,</span>
+                    <span class="n">void</span><span class="o">=</span><span class="n">void</span><span class="p">,</span>
+                    <span class="n">allowed_attributes</span><span class="o">=</span><span class="n">attrs</span><span class="p">,</span>
+                    <span class="n">attribute_enum_contracts</span><span class="o">=</span><span class="n">attribute_enum_contracts</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">registry</span></div>
+
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>

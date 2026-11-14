@@ -8,11 +8,12 @@ from pathlib import Path
 class TuiSdkArtifacts:
     """Artifact helper methods exposed to extensions."""
 
-    def __init__(self, runtime) -> None:
+    def __init__(self, runtime: object) -> None:
         """Store runtime adapter.
 
         Args:
             runtime: Active TUI runtime instance.
+
         """
         self._runtime = runtime
 
@@ -34,5 +35,6 @@ class TuiSdkArtifacts:
 
         Returns:
             Path: Absolute path of the promoted artifact.
+
         """
         return self._runtime.artifacts.promote(workflow_id, artifact_id, target_name=target_name)

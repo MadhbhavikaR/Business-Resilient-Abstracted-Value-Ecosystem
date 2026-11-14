@@ -1,0 +1,47 @@
+<screen id="settings-screen">
+  <section
+    id="settings-screen-content"
+    data-cursor-type="row"
+    data-key-dismiss="b"
+    data-key-escape="escape"
+    data-key-group-focus="g"
+    data-key-next-page="n"
+    data-key-prev-page="p"
+    data-key-save="s"
+    data-key-reset="d"
+    data-key-search="/"
+    data-key-left="left"
+    data-key-right="right"
+    data-key-enter="enter,return"
+    data-key-cell-mode="f2"
+    data-column-override-index="4"
+    data-column-reset-index="5"
+  >
+    <text id="settings-breadcrumb-primary">Extensions</text>
+    <text id="settings-breadcrumb-secondary">Settings</text>
+    <text id="settings-hint">Up/Down row select, Enter/F2 toggles cell mode, Left/Right pick column, Enter edits override cell, Esc exits mode, S saves, D resets, N/P pages.</text>
+    <text id="settings-search-placeholder">Search key path (example: providers.marketplace)</text>
+    <text id="settings-input-placeholder">Override value (YAML/JSON scalar or object)</text>
+    <text id="settings-column-key">Key</text>
+    <text id="settings-column-type">Type</text>
+    <text id="settings-column-description">Description</text>
+    <text id="settings-column-default">Default</text>
+    <text id="settings-column-override">Override</text>
+    <text id="settings-column-reset">Default</text>
+    <text id="settings-message-edit-cancelled">edit cancelled</text>
+    <text id="settings-message-row-mode">row mode</text>
+    <text id="settings-message-cell-mode">cell mode</text>
+    <text id="settings-message-no-editable-fields">selected row has no editable fields</text>
+    <text id="settings-message-read-only-cell">selected cell is read-only</text>
+    <text id="settings-message-editing-override">editing override for {key}</text>
+    <text id="settings-message-validation-failed">validation failed: {error}</text>
+    <text id="settings-message-override-unchanged">override unchanged for {key}</text>
+    <text id="settings-message-override-saved">saved override for {key}</text>
+    <text id="settings-message-default-active">default already active for {key}</text>
+    <text id="settings-message-override-reset">reset override for {key}</text>
+    <text id="settings-message-group-focus">group focus: {group}</text>
+    <text id="settings-group-root">root</text>
+    <text id="settings-type-unknown">unknown</text>
+    <text id="settings-missing-description">(missing description)</text>
+  </section>
+</screen>

@@ -1,6 +1,6 @@
 """Tests for workflow runtime state model module."""
 
-from tui_workflows.workflow import (
+from brave_tui.tui_workflows.brave_tui_workflow import (
     CANONICAL_STATES,
     STATE_CANCELLED,
     STATE_COMPLETED,

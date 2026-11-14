@@ -1,0 +1,23 @@
+[project]
+name = "brave-agents-sdk"
+version = "0.1.0"
+description = "Public agents SDK for BRAVE harness add-ons"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "brave-core-sdk>=0.1.0,<0.2.0",
+]
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["brave_agents_sdk*"]

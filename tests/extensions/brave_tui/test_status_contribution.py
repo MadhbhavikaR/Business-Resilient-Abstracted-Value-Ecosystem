@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_models.status_contribution import StatusContribution
+from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
 
 
 class TestStatusContribution:

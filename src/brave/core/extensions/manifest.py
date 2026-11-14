@@ -23,18 +23,21 @@ class ExtensionManifest:
         "description",
         "version",
         "entry_point",
+        "sdk",
         "dependencies",
         "capabilities",
         "required_capabilities",
         "input_types",
         "output_types",
         "constraints",
+        "import_paths",
     }
 
     name: str
     description: str = ""
     version: str = "0.1.0"
     entry_point: str = ""
+    sdk: str = ""
     dependencies: tuple[str, ...] = ()
     dependency_specs: tuple[ExtensionDependency, ...] = ()
     capabilities: tuple[str, ...] = ()
@@ -42,6 +45,7 @@ class ExtensionManifest:
     input_types: tuple[str, ...] = ()
     output_types: tuple[str, ...] = ()
     constraints: dict[str, Any] = field(default_factory=dict)
+    import_paths: tuple[str, ...] = ()
     source_path: Path | None = None
 
     @staticmethod
@@ -52,9 +56,7 @@ class ExtensionManifest:
             isinstance(item, str) and item.strip() for item in value
         )
         if not items_ok:
-            raise InvalidManifestError(
-                f"manifest field '{key}' must be a list of non-empty strings"
-            )
+            raise InvalidManifestError(f"manifest field '{key}' must be a list of non-empty strings")
         return tuple(item.strip() for item in value)
 
     @staticmethod
@@ -62,9 +64,7 @@ class ExtensionManifest:
         if value is None:
             return ()
         if not isinstance(value, (list, tuple)):
-            raise InvalidManifestError(
-                "manifest field 'dependencies' must be a list of dependency entries"
-            )
+            raise InvalidManifestError("manifest field 'dependencies' must be a list of dependency entries")
         return tuple(ExtensionDependency.from_value(item) for item in value)
 
     @classmethod
@@ -91,11 +91,13 @@ class ExtensionManifest:
         if not isinstance(entry_point, str):
             raise InvalidManifestError("manifest 'entry_point' must be a string")
 
+        sdk = data.get("sdk", "")
+        if not isinstance(sdk, str):
+            raise InvalidManifestError("manifest 'sdk' must be a string")
+
         constraints = data.get("constraints") or {}
         if not isinstance(constraints, dict) or not all(isinstance(k, str) for k in constraints):
-            raise InvalidManifestError(
-                "manifest 'constraints' must be a mapping with string keys"
-            )
+            raise InvalidManifestError("manifest 'constraints' must be a mapping with string keys")
 
         dependency_specs = cls._dependencies(data.get("dependencies"))
         return cls(
@@ -103,6 +105,7 @@ class ExtensionManifest:
             description=description.strip(),
             version=version,
             entry_point=entry_point,
+            sdk=sdk.strip(),
             dependencies=tuple(dependency.name for dependency in dependency_specs),
             dependency_specs=dependency_specs,
             capabilities=cls._as_str_tuple(data.get("capabilities"), "capabilities"),
@@ -112,6 +115,7 @@ class ExtensionManifest:
             input_types=cls._as_str_tuple(data.get("input_types"), "input_types"),
             output_types=cls._as_str_tuple(data.get("output_types"), "output_types"),
             constraints=dict(constraints),
+            import_paths=cls._as_str_tuple(data.get("import_paths"), "import_paths"),
         )
 
     @classmethod
@@ -140,10 +144,12 @@ class ExtensionManifest:
             "description": self.description,
             "version": self.version,
             "entry_point": self.entry_point,
+            **({"sdk": self.sdk} if self.sdk else {}),
             "dependencies": [dependency.as_dict() for dependency in self.dependency_specs],
             "capabilities": list(self.capabilities),
             "required_capabilities": list(self.required_capabilities),
             "input_types": list(self.input_types),
             "output_types": list(self.output_types),
             "constraints": dict(self.constraints),
+            "import_paths": list(self.import_paths),
         }

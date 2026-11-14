@@ -1,6 +1,6 @@
 """Tests for the bounded-redirect HTTP handler module."""
 
-from bounded_redirect_handler import _BoundedRedirectHandler
+from http_client.http_client_bounded_redirect_handler import _BoundedRedirectHandler
 
 
 class TestBoundedRedirectHandler:

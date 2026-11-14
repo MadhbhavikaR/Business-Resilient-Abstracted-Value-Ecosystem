@@ -1,17 +1,17 @@
-"""Tests for TUI dashboard model module."""
+"""Tests for workspace model module."""
 
 from dataclasses import FrozenInstanceError
 
 import pytest
 
-from tui_dashboard.tui_dashboard_model import TuiDashboardModel
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_model import WorkspaceScreenModel
 
 
-class TestTuiDashboardModel:
-    """Verify dashboard model data contract behavior."""
+class TestWorkspaceScreenModel:
+    """Verify workspace model data contract behavior."""
 
     def test_preserves_constructor_values(self) -> None:
-        model = TuiDashboardModel(
+        model = WorkspaceScreenModel(
             session_status="active",
             workspace="/tmp/workspace",
         )
@@ -20,7 +20,7 @@ class TestTuiDashboardModel:
         assert model.workspace == "/tmp/workspace"
 
     def test_rejects_attribute_mutation(self) -> None:
-        model = TuiDashboardModel(
+        model = WorkspaceScreenModel(
             session_status="active",
             workspace="/tmp/workspace",
         )

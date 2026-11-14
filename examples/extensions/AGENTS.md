@@ -1,31 +1,20 @@
 # DOX: examples/extensions
 
 ## Purpose
-Defines the shared contract for all example extension plugin directories.
+Example extension folders. Each folder is one runnable example.
 
 ## Local Contracts
-- Every example extension must keep the canonical plugin layout:
-  - `extension.yaml`
-  - `config.yaml`
-  - `src/`
-  - `resources/help/README.md`
-  - `docs/`
-  - `tests/`
-  - `workflows/`
-- Runtime screen assets must be owned in `src/<screen_family>/` and loaded from extension code.
-- `entry_point` values in `extension.yaml` must resolve to importable modules in `src/`.
-- Keep example behavior deterministic and runnable in CLI and TUI modes.
+- Give each example its own `extension.yaml`, `config.yaml`, `pyproject.toml`, and `resources/help/README.md`.
+- Map each `entry_point` to an importable module under `src/`.
+- Keep screen files for one example under that example's `src/<screen_name>/` folder.
+- Keep workflow definitions under `workflows/`. Keep command behavior in step with them.
+- Keep the manifest free of unknown fields.
 
 ## Verification
-- `uv run --system-certs ruff check examples`
 - `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py`
-- `./bin/brave-cli.sh examples/extensions`
+- `brave-core-sdk extension validate examples/extensions/<name>`
 
 ## Child DOX Index
-- [component-playground/AGENTS.md](./component-playground/AGENTS.md)
-- [inter-extension-communication-demo/AGENTS.md](./inter-extension-communication-demo/AGENTS.md)
-- [workflow-dsl-demo/AGENTS.md](./workflow-dsl-demo/AGENTS.md)
-
-## Current State Check (2026-10-31)
-- Reviewed against the current repository tree and module layout.
-- Keep this contract aligned with future structural changes in this subtree.
+- [component-playground](./component-playground/AGENTS.md): CLI, TUI, and settings sample.
+- [inter-extension-communication-demo](./inter-extension-communication-demo/AGENTS.md): cross-extension capability sample.
+- [workflow-dsl-demo](./workflow-dsl-demo/AGENTS.md): workflow sample.

@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-import tui_state.artifacts as artifacts_module
-from tui_state.artifacts import ArtifactStore
+import brave_tui.tui_state.brave_tui_artifacts as artifacts_module
+from brave_tui.tui_state.brave_tui_artifacts import ArtifactStore
 
 
 def test_artifact_create_list_promote_and_cleanup(tmp_path):

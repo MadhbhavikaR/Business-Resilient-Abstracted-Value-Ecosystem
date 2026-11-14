@@ -1,0 +1,9 @@
+# Default values for minimal-extension. Loaded as the lowest-precedence config layer.
+# Keys are namespaced under extensions.minimal-extension.*
+greeting: "Hello from minimal-extension."
+
+settings_schema:
+  descriptions:
+    exact:
+      greeting: "Greeting text shown by the minimal extension."
+    regex: {}

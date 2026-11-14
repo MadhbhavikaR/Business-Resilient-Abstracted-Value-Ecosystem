@@ -64,7 +64,7 @@ Adopt and enforce a stable BSML-to-Textual abstraction contract:
 
 ### Support only one event attribute form
 
-- **ALT-005**: **Description**: Accept only kebab-case event keys (`on-change`, `on-click`, etc.).
+- **ALT-005**: **Description**: Accept only kebab-case event keys (`on-change`, `on-click`).
 - **ALT-006**: **Rejection Reason**: Rejected because HTML-style DOM event attributes are the primary authoring form for BSML.
 
 ## Supported Components
@@ -72,7 +72,7 @@ Adopt and enforce a stable BSML-to-Textual abstraction contract:
 Component source-of-truth is the registry in `brave_tui_sdk.app.builtin_components`.
 
 - **CMP-001**: Layout/text: `div`, `p`, `h1`..`h6`, `label`, `button`
-- **CMP-002**: Inputs/selectors: `input`, `textarea`, `checkbox`, `switch`, `select`, `option`, `radio-group`, `radio`
+- **CMP-002**: Inputs/selectors: `input`, `textarea`, `checkbox`, `switch`, `dropdown`, `dropdown-option`, `radio-group`, `radio`
 - **CMP-003**: Pickers: `date-picker`, `time-picker`, `calendar-picker`
 - **CMP-004**: Data widgets: `table`, `column`, `row`, `cell`, `data-grid`
 - **CMP-005**: Navigation/overlay: `tabs`, `tab`, `ul`, `ol`, `menu`, `li`, `tree-view`, `tree-item`, `accordion`, `accordion-item`, `dialog`, `modal`, `command-palette`, `command-option`

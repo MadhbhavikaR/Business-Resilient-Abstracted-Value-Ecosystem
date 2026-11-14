@@ -17,9 +17,7 @@ def _write_manifest(directory: Path, name: str = "catalog", extra: str = "") -> 
 
 def test_discover_from_directories(tmp_path):
     _write_manifest(tmp_path / "catalog", name="catalog")
-    _write_manifest(
-        tmp_path / "lineage", name="lineage", extra="capabilities:\n  - lineage.build\n"
-    )
+    _write_manifest(tmp_path / "lineage", name="lineage", extra="capabilities:\n  - lineage.build\n")
     manifests = discover_extensions([tmp_path / "catalog", tmp_path / "lineage"])
     assert [m.name for m in manifests] == ["catalog", "lineage"]
     by_name = {m.name: m for m in manifests}

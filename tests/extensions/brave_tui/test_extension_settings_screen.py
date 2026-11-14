@@ -5,10 +5,38 @@ import asyncio
 from textual.coordinate import Coordinate
 from textual.widgets import DataTable, Input
 
-from tui_shell.extension_settings_screen import ExtensionSettingsScreen
-from tui_shell.tui_app import TuiApp
-from tui_shell.commands import CommandRegistry
-from tui_events.event_bus import EventBus
+from brave_tui.tui_dashboard.workspace.components.settings.brave_tui_settings_screen import (
+    ExtensionSettingsScreen,
+)
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_app import TuiApp
+from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
+from brave_tui.tui_events.brave_tui_event_bus import EventBus
+
+
+async def _mount_settings(app: TuiApp, panel: ExtensionSettingsScreen) -> ExtensionSettingsScreen:
+    await app.screen.mount(panel)
+    return panel
+
+
+def test_settings_bsml_attribute_defaults_and_optional_overrides() -> None:
+    screen = ExtensionSettingsScreen(
+        extension_name="demo",
+        version="1.0",
+        entry_point="demo_ext:DemoExtension",
+        defaults={"a": 1},
+        overrides={},
+        config_overrides={
+            "data-key-dismiss": "x",
+            "data-key-enter": "enter",
+            "data-column-override-index": "3",
+            "data-cursor-type": "cell",
+        },
+    )
+
+    assert screen._dismiss_key == "x"
+    assert screen._enter_keys == {"enter"}
+    assert screen._override_column == 3
+    assert screen._table_cursor_type == "cell"
 
 
 def test_settings_pagination_prev_next_work_even_when_input_is_focused():
@@ -19,7 +47,8 @@ def test_settings_pagination_prev_next_work_even_when_input_is_focused():
         defaults = {f"key_{index:02d}": index for index in range(12)}
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="demo",
                     version="1.0",
@@ -27,11 +56,10 @@ def test_settings_pagination_prev_next_work_even_when_input_is_focused():
                     defaults=defaults,
                     overrides={},
                     page_size=5,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
             assert "page 1/3 prev:disabled next:enabled" in str(
                 screen.query_one("#settings-page-pagination").render()
@@ -71,7 +99,8 @@ def test_settings_search_filters_keys_and_shows_description_column():
         }
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="auth",
                     version="1.0",
@@ -80,11 +109,10 @@ def test_settings_search_filters_keys_and_shows_description_column():
                     overrides={},
                     descriptions=descriptions,
                     page_size=2,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
 
             search = screen.query_one("#settings-page-search")
@@ -116,7 +144,8 @@ def test_settings_group_cycle_moves_to_next_prefix_group():
         }
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="auth",
                     version="1.0",
@@ -124,11 +153,10 @@ def test_settings_group_cycle_moves_to_next_prefix_group():
                     defaults=defaults,
                     overrides={},
                     page_size=10,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
 
             table = screen.query_one("#settings-page-table")
@@ -158,7 +186,8 @@ def test_settings_keyboard_modes_and_inline_edit_flow():
         }
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="auth",
                     version="1.0",
@@ -166,11 +195,10 @@ def test_settings_keyboard_modes_and_inline_edit_flow():
                     defaults=defaults,
                     overrides={},
                     page_size=10,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
             table = screen.query_one("#settings-page-table", DataTable)
 
@@ -186,13 +214,13 @@ def test_settings_keyboard_modes_and_inline_edit_flow():
             await pilot.press("enter")
             await pilot.pause()
             editor = screen.query_one("#settings-page-input", Input)
-            assert screen.focused is editor
+            assert app.focused is editor
 
             editor.value = "https://new.example"
             await pilot.press("enter")
             await pilot.pause()
 
-            assert screen.focused is table
+            assert app.focused is table
             assert str(table.get_cell_at((0, 4))) == "https://new.example"
 
             await pilot.press("escape")
@@ -216,7 +244,8 @@ def test_settings_keyboard_edit_targets_current_row_not_first_row():
         }
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="auth",
                     version="1.0",
@@ -224,11 +253,10 @@ def test_settings_keyboard_edit_targets_current_row_not_first_row():
                     defaults=defaults,
                     overrides={},
                     page_size=10,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
             table = screen.query_one("#settings-page-table", DataTable)
 
@@ -244,7 +272,7 @@ def test_settings_keyboard_edit_targets_current_row_not_first_row():
             await pilot.pause()
 
             editor = screen.query_one("#settings-page-input", Input)
-            assert screen.focused is editor
+            assert app.focused is editor
             editor.value = "client_credentials"
 
             await pilot.press("enter")
@@ -267,16 +295,16 @@ def test_settings_action_start_cell_mode_transitions_and_activates() -> None:
     )
     calls: list[str] = []
 
-    screen._sync_selected_from_table = lambda row=None: calls.append("sync")  # type: ignore[method-assign] # noqa: ARG005
+    screen._sync_selected_from_table = lambda _row=None: calls.append("sync")  # type: ignore[method-assign]
     screen._enter_cell_mode_for_selected_row = lambda: calls.append("enter")  # type: ignore[method-assign]
     screen._activate_selected_cell = lambda: calls.append("activate")  # type: ignore[method-assign]
 
-    screen._table_mode = "row"  # noqa: SLF001
+    screen._table_mode = "row"
     screen.action_start_cell_mode()
     assert calls == ["sync", "enter"]
 
     calls.clear()
-    screen._table_mode = "cell"  # noqa: SLF001
+    screen._table_mode = "cell"
     screen.action_start_cell_mode()
     assert calls == ["activate"]
 
@@ -294,17 +322,17 @@ def test_settings_close_event_reports_dirty_session_state() -> None:
     dismissed: list[bool] = []
 
     screen.post_message = lambda event: events.append((event.extension_name, event.dirty))  # type: ignore[method-assign]
-    screen.dismiss = lambda _value=None: dismissed.append(True)  # type: ignore[method-assign]
+    screen.close_panel = lambda: dismissed.append(True)  # type: ignore[method-assign]
 
-    screen._session_dirty = False  # noqa: SLF001
-    screen._close_screen()  # noqa: SLF001
+    screen._session_dirty = False
+    screen._close_screen()
     assert events == [("auth", False)]
     assert dismissed == [True]
 
     events.clear()
     dismissed.clear()
-    screen._session_dirty = True  # noqa: SLF001
-    screen._close_screen()  # noqa: SLF001
+    screen._session_dirty = True
+    screen._close_screen()
     assert events == [("auth", True)]
     assert dismissed == [True]
 
@@ -318,15 +346,15 @@ def test_settings_reset_noop_does_not_emit_reset_event() -> None:
         overrides={},
         page_size=1,
     )
-    screen._selected_key = "api.url"  # noqa: SLF001
+    screen._selected_key = "api.url"
     posted: list[object] = []
     screen.post_message = lambda event: posted.append(event)  # type: ignore[method-assign]
-    screen._show_message = lambda _text: None  # type: ignore[method-assign] # noqa: ARG005
+    screen._show_message = lambda _text: None  # type: ignore[method-assign]
 
-    screen._reset_selected(sync_from_table=False)  # noqa: SLF001
+    screen._reset_selected(sync_from_table=False)
 
     assert posted == []
-    assert screen._session_dirty is False  # noqa: SLF001
+    assert screen._session_dirty is False
 
 
 def test_settings_click_editable_cell_enters_edit_mode():
@@ -342,7 +370,8 @@ def test_settings_click_editable_cell_enters_edit_mode():
         }
         async with app.run_test(size=(100, 28)) as pilot:
             await pilot.pause()
-            app.push_screen(
+            screen = await _mount_settings(
+                app,
                 ExtensionSettingsScreen(
                     extension_name="auth",
                     version="1.0",
@@ -350,17 +379,16 @@ def test_settings_click_editable_cell_enters_edit_mode():
                     defaults=defaults,
                     overrides={},
                     page_size=10,
-                )
+                ),
             )
             await pilot.pause()
 
-            screen = app.screen
             assert isinstance(screen, ExtensionSettingsScreen)
             event = type("_CellEvent", (), {"coordinate": Coordinate(0, 4)})()
             screen.on_data_table_cell_selected(event)
             await pilot.pause()
 
             editor = screen.query_one("#settings-page-input", Input)
-            assert screen.focused is editor
+            assert app.focused is editor
 
     asyncio.run(_scenario())

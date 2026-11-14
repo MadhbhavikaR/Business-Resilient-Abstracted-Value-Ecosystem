@@ -15,6 +15,7 @@ class TuiSdkCommands:
 
         Args:
             registry: Runtime command registry.
+
         """
         self._registry = registry
 
@@ -34,6 +35,7 @@ class TuiSdkCommands:
             handler: Callable executed when the command runs.
             allow_when_locked: Whether the command can run in locked mode.
             man_page: Markdown manual content opened by ``/command:?``.
+
         """
         self._registry.register(
             command=command,
@@ -53,5 +55,6 @@ class TuiSdkCommands:
 
         Returns:
             list[str]: Suggested command names.
+
         """
         return self._registry.complete(query, locked_mode=locked_mode, limit=limit)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from brave_tui_sdk.breadcrumb_state import BreadcrumbState
 
-from tui_breadcrumbs.breadcrumb import Breadcrumb
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_screen import Breadcrumb
 
 
 class TestBreadcrumb:

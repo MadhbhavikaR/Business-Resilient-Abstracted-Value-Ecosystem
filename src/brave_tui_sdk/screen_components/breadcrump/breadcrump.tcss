@@ -1,0 +1,4 @@
+#breadcrumb-region {
+  width: 100%;
+  height: auto;
+}

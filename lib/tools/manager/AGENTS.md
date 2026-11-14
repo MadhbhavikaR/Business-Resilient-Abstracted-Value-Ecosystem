@@ -24,7 +24,7 @@ Project-wide contract for change discipline, verification gates, and AGENTS hier
   - `uv run --system-certs pytest -q`
 - Keep architecture/docs/spec contracts synchronized with runtime behavior in the same change.
 - Every extension directory containing `extension.yaml` must include `resources/help/README.md`.
-- New extension work must comply with [docs/architecture/extension-authoring-rules.md](./docs/architecture/extension-authoring-rules.md) when that path exists in the current repository.
+- New extension work must comply with [docs/architecture/extension-authoring-rules.md](../../../docs/architecture/extension-authoring-rules.md) when that path exists in the current repository.
 - `lib/tools/` is an internal boundary; edit under it only when explicitly requested.
 - Use the manager tool to create stories, tasks, steps, evidence, knowledge, workflows, and todo items. For this repository, run:
   - `uv --system-certs run --project lib/tools/manager manager --help`

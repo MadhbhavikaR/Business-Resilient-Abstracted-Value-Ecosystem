@@ -32,7 +32,7 @@ Adopt a strict JSON output envelope contract:
 - serialized documents must include required structural keys and valid timestamp format,
 - payloads must be JSON-native serializable at publish boundary,
 - malformed or non-object documents must raise explicit serialization errors,
-- deserialization may synthesize a new `id` when absent for compatibility.
+- creating an output without an `id` generates a new `id`.
 
 ## Consequences
 

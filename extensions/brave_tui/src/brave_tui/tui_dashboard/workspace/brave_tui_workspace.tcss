@@ -1,0 +1,211 @@
+#workspace {
+  border: round #6fc7ff;
+  padding: 0 1;
+  height: 1fr;
+}
+
+#main-body {
+  height: 1fr;
+  width: 100%;
+}
+
+#main-body > #workspace {
+  width: 1fr;
+}
+
+#workspace-page-scroll,
+#workspace-layout-scroll,
+#workspace-scroll {
+  height: 1fr;
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-color: #bde0fe;
+  scrollbar-color-hover: #cdb4db;
+  scrollbar-background: #1e2233;
+  scrollbar-background-hover: #1e2233;
+}
+
+#workspace-page {
+  width: 100%;
+}
+
+#workspace-layout-root {
+  width: 100%;
+  height: auto;
+}
+
+#workspace-layout-root TextArea {
+  height: 14;
+}
+
+#workspace-layout-root Log,
+#workspace-layout-root OptionList {
+  scrollbar-color: #bde0fe;
+  scrollbar-color-hover: #cdb4db;
+  scrollbar-background: #1e2233;
+  scrollbar-background-hover: #1e2233;
+}
+
+#workspace-command-rule {
+  margin: 0;
+  color: #5aa6d6;
+}
+
+#workspace-layout-root MarkupContainer,
+#workspace-layout-root HorizontalMarkupContainer,
+#workspace-layout-root GridMarkupContainer,
+#workspace-layout-root AccordionMarkupWidget,
+#workspace-layout-root TabsMarkupWidget {
+  height: auto;
+}
+
+.workspace-pane {
+  width: 1fr;
+  height: 1fr;
+  border: round #5aa6d6;
+  padding: 0 1;
+}
+
+.workspace-pane--render {
+  margin: 0 1 0 0;
+}
+
+.workspace-pane--code {
+  margin: 0;
+}
+
+#workspace-split {
+  height: 1fr;
+  width: 100%;
+}
+
+#workspace-render-pane-scroll,
+#workspace-code-pane-scroll {
+  width: 1fr;
+  height: 1fr;
+  max-height: 100%;
+  overflow: auto;
+  border: round #5aa6d6;
+  padding: 0 1;
+}
+
+#workspace-render-pane-scroll {
+  margin: 0 1 0 0;
+}
+
+#workspace-render-pane,
+#workspace-code-pane {
+  width: 100%;
+}
+
+#workspace-render-accordion {
+  width: 100%;
+}
+
+.workspace-section-header,
+.workspace-usecase-header {
+  margin: 0 0 1 0;
+}
+
+.workspace-section-notes {
+  color: #88bfe8;
+  margin: 0 0 1 0;
+}
+
+.workspace-preview-card {
+  margin: 0 0 1 0;
+}
+
+.workspace-preview-label {
+  text-style: bold;
+  color: #88dfff;
+}
+
+.workspace-preview-meta {
+  color: #88bfe8;
+}
+
+.workspace-preview-feedback-group {
+  margin: 0 0 1 0;
+}
+
+.workspace-preview-feedback {
+  margin: 0;
+}
+
+.workspace-preview-feedback-error {
+  color: #ff6b6b;
+}
+
+.workspace-preview-feedback-warning {
+  color: #ffd166;
+}
+
+.workspace-preview-feedback-suggestion {
+  color: #7bd88f;
+}
+
+#workspace-actions {
+  height: auto;
+  width: 100%;
+  align-horizontal: left;
+  margin: 1 0 0 0;
+}
+
+#workspace-actions-spacer {
+  width: 1fr;
+}
+
+#workspace-prev {
+  min-width: 14;
+}
+
+#workspace-next {
+  min-width: 14;
+}
+
+#workspace-title {
+  text-style: bold;
+  color: #88dfff;
+  margin: 0 0 1 0;
+}
+
+#workspace-json {
+  height: auto;
+  padding: 0 0 1 0;
+}
+
+#workspace-tree {
+  height: 14;
+  border: round #5aa6d6;
+  padding: 0 1;
+}
+
+#workspace-activity {
+  height: 1fr;
+  width: 100%;
+}
+
+#workspace-bottom-panel {
+  height: 1fr;
+  min-height: 3;
+  border: round #5aa6d6;
+  padding: 0 1;
+}
+
+#workspace-bottom-panel-title {
+  height: auto;
+  text-style: bold;
+}
+
+#workspace-bottom-panel-text {
+  height: 1fr;
+  background: black;
+}
+
+#workspace-live-terminal {
+  height: 1fr;
+  width: 100%;
+  background: black;
+}
+

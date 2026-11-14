@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from xml.etree import ElementTree as ET
 
 from brave_tui_sdk.bsml_template_error import BsmlTemplateError
+from brave_tui_sdk.parser.bsml_xml import Element, ParseError, parse_bsml_root
 from brave_tui_sdk.rendered_bsml_component import RenderedBsmlComponent
 
 _BINDING_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}")
@@ -16,6 +16,12 @@ class BsmlTemplateEngine:
     """Render BSML component/template files with strict variable bindings."""
 
     def __init__(self, screens_root: Path) -> None:
+        """Create a template engine that reads files from a screens directory.
+
+        Args:
+            screens_root: Directory that holds the BSML component and template files.
+
+        """
         self._screens_root = screens_root
 
     def render_component(
@@ -23,12 +29,24 @@ class BsmlTemplateEngine:
         relative_file: str,
         context: dict[str, object] | None = None,
     ) -> RenderedBsmlComponent:
+        """Render a BSML component file into its tag, text, and attributes.
+
+        Args:
+            relative_file: Path of the component file, relative to the screens root.
+            context: Values for ``{{ name }}`` bindings. Defaults to an empty mapping.
+
+        Returns:
+            The rendered component with its lowercase tag, resolved text, and
+            interpolated attributes.
+
+        Raises:
+            BsmlTemplateError: If the file is empty or invalid, a binding is missing,
+                or the component has no text content.
+
+        """
         root = self._read_root(relative_file)
         resolved = self._render_text(root, context or {})
-        attrs = {
-            str(key): self._interpolate(str(value), context or {})
-            for key, value in root.attrib.items()
-        }
+        attrs = {str(key): self._interpolate(str(value), context or {}) for key, value in root.attrib.items()}
         if not resolved:
             raise BsmlTemplateError(
                 f"BSML component has no text content: {self._screens_root / relative_file}"
@@ -36,6 +54,20 @@ class BsmlTemplateEngine:
         return RenderedBsmlComponent(tag=root.tag.strip().lower(), text=resolved, attrs=attrs)
 
     def render_template(self, relative_file: str, context: dict[str, object]) -> str:
+        """Render a BSML ``<template>`` file to a markup string.
+
+        Args:
+            relative_file: Path of the template file, relative to the screens root.
+            context: Values for ``{{ name }}`` bindings and ``<for>`` loops.
+
+        Returns:
+            The rendered markup, stripped of leading and trailing whitespace.
+
+        Raises:
+            BsmlTemplateError: If the file is empty or invalid, its root is not
+                ``<template>``, a binding is missing, or the output is empty.
+
+        """
         root = self._read_root(relative_file)
         if root.tag.strip().lower() != "template":
             raise BsmlTemplateError(
@@ -48,24 +80,25 @@ class BsmlTemplateEngine:
             )
         return rendered
 
-    def _read_root(self, relative_file: str) -> ET.Element:
+    def _read_root(self, relative_file: str) -> Element:
         screen_file = self._screens_root / relative_file
         source = screen_file.read_text(encoding="utf-8").strip()
         if not source:
             raise BsmlTemplateError(f"empty BSML file at {screen_file}")
         try:
-            return ET.fromstring(source)
-        except ET.ParseError as exc:
+            # Parses only developer-owned BSML files shipped with the repo.
+            return parse_bsml_root(source)
+        except ParseError as exc:
             raise BsmlTemplateError(f"invalid BSML at {screen_file}: {exc}") from exc
 
-    def _render_text(self, node: ET.Element, context: dict[str, object]) -> str:
+    def _render_text(self, node: Element, context: dict[str, object]) -> str:
         parts: list[str] = [self._interpolate(node.text or "", context)]
         for child in list(node):
             parts.append(self._render_child(child, context))
             parts.append(self._interpolate(child.tail or "", context))
         return "".join(parts).strip()
 
-    def _render_child(self, child: ET.Element, context: dict[str, object]) -> str:
+    def _render_child(self, child: Element, context: dict[str, object]) -> str:
         tag = child.tag.strip().lower()
         if tag == "if":
             when_expr = str(child.attrib.get("when", "")).strip()
@@ -90,10 +123,9 @@ class BsmlTemplateEngine:
             return "".join(rendered)
         return self._render_element(child, context)
 
-    def _render_element(self, node: ET.Element, context: dict[str, object]) -> str:
+    def _render_element(self, node: Element, context: dict[str, object]) -> str:
         attrs = " ".join(
-            f'{key}="{self._interpolate(str(value), context)}"'
-            for key, value in node.attrib.items()
+            f'{key}="{self._interpolate(str(value), context)}"' for key, value in node.attrib.items()
         )
         open_tag = f"<{node.tag}{(' ' + attrs) if attrs else ''}>"
         close_tag = f"</{node.tag}>"

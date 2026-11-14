@@ -2,49 +2,15 @@
 
 import asyncio
 
+import brave_tui_sdk as tui_sdk_package
 from brave_tui_sdk import LIFETIME_STEP, SurfaceDescriptor, WorkflowDefinition
-from tui_runtime_pkg.tui_runtime import TuiRuntime
-
-
-class _WorkspaceApp:
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, str, str, str]] = []
-        self.layout_calls: list[tuple[str, str, int, str, str]] = []
-        self.command_center_visible: bool | None = None
-
-    def render_workspace_markdown(
-        self,
-        title: str,
-        markdown: str,
-        next_command: str = "",
-        previous_command: str = "",
-    ) -> None:
-        self.calls.append((title, markdown, next_command, previous_command))
-
-    def render_workspace_layout(
-        self,
-        title: str,
-        layout: dict[str, object],
-        next_command: str = "",
-        previous_command: str = "",
-    ) -> None:
-        children = layout.get("children")
-        child_count = len(children) if isinstance(children, list) else 0
-        self.layout_calls.append(
-            (
-                title,
-                str(layout.get("type", "")),
-                child_count,
-                next_command,
-                previous_command,
-            )
-        )
-
-    def set_workspace_command_center_visible(self, visible: bool) -> None:
-        self.command_center_visible = bool(visible)
+from brave_tui.tui_runtime_pkg.brave_tui_tui_runtime import TuiRuntime
+from doubles.extensions.brave_tui.sdk.workspace_app import _WorkspaceApp
 
 
 def test_sdk_namespaces_cover_approved_methods(tmp_path):
+    assert "TuiSdkDevtools" not in tui_sdk_package.__all__
+
     runtime = TuiRuntime({"home_root": str(tmp_path), "interactive": False})
     sdk = runtime.extension_sdk()
 
@@ -116,7 +82,7 @@ def test_sdk_namespaces_cover_approved_methods(tmp_path):
     asyncio.run(_run_empty_workflow())
 
     app = _WorkspaceApp()
-    runtime._active_app = app  # noqa: SLF001 - contract test wiring
+    runtime._active_app = app
     sdk.runtime.show_workspace_markdown_page(
         title="Bounded",
         markdown="# Page",
@@ -142,7 +108,7 @@ def test_sdk_namespaces_cover_approved_methods(tmp_path):
     assert app.layout_calls == [("Sectioned", "container", 2, "/component-playground:next", "")]
 
     style_contract = sdk.runtime.style_contract()
-    assert style_contract["scope"] == "#workspace"
+    assert style_contract["scope"] == "WorkspaceWidget"
     assert "command-center" in style_contract["restricted_tokens"]
 
     violations = sdk.runtime.validate_stylesheet(
@@ -150,3 +116,19 @@ def test_sdk_namespaces_cover_approved_methods(tmp_path):
         "#header { color: red; }\n",
     )
     assert violations
+
+    contract = sdk.devtools.contract()
+    assert contract["version"] == "1"
+    assert "snapshot" in contract["methods"]
+
+    notification_id = sdk.devtools.log(
+        source="ext-a",
+        message="devtools smoke log",
+        level="WARNING",
+        notify=True,
+    )
+    assert notification_id
+
+    snapshot = sdk.devtools.snapshot(log_limit=5, notification_limit=5)
+    assert "logs" in snapshot
+    assert "notifications" in snapshot

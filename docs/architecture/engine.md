@@ -1,42 +1,72 @@
 # Engine
 
-The engine executes discovered extensions against the resolved platform config. It owns the shared bus, drives the extension lifecycle (load -> initialize with the extension's own config section -> activate), and collects extension outputs on a single results channel. Code lives in `src/brave/engine/` with tests mirrored under `tests/engine/`.
+This page explains the engine. The engine loads the extensions, starts them in order, runs them, and stops them.
 
-## Components
+## Summary
 
-| Module | Class / constant | Responsibility |
+- The engine starts the extensions in dependency order.
+- Each extension goes through a fixed set of hooks.
+- The engine stops the extensions in reverse order.
+- When a start fails, the engine rolls back the extensions that started.
+
+## Start sequence
+
+The engine does these steps for each extension, in dependency order:
+
+| Step | Hook | What the engine does |
 | --- | --- | --- |
-| `context.py` | `EngineContext` | Frozen handle passed to `run`: extension `name`, resolved platform `config`, shared `bus`, and optional `services` registry |
-| `engine.py` | `Engine`, `RESULTS_CHANNEL` | Dependency-ordered `start(registry)`, `run()`, `stop()`; publishes outputs on `results`; installs centralized logging |
-| `logging_setup.py` | `configure_logging` | Central stdlib logging setup, idempotent across repeated calls |
-| `services.py` | `ServiceRegistry` | Named service objects shared between extensions (duplicate names raise `ValueError`) |
+| 1 | Load | Read `extension.yaml` and import the entry point. |
+| 2 | Check | Check the command contract of the extension. The engine skips this step for the TUI. |
+| 3 | Initialize | Call `on_initialize(config)` with the settings `extensions.<name>`. |
+| 4 | Activate | Call `on_activate()`. |
+| 5 | Provide services | Call `provide_services(context)`. Add each returned service to the service registry. |
 
-The CLI entry point `src/brave/run.py` (`brave` via `uv run --system-certs brave`) routes orchestration through `AppRunner` directly, and the module entrypoint invokes that runner (`bin/brave-cli.sh`, `bin/brave.sh`).
+When every extension starts, the engine runs the `run` hook.
 
-## Contracts
+## Run sequence
 
-- Start: `Engine.start(registry)` resolves manifest dependency order and then load/register/initialize/activate in that order.
-- Services: manifest `required_capabilities` must exist before activation; `provide_services(context)` registrations are added after activation.
-- Run: each active extension receives one `run(context)` invocation in start order; every returned item must be `Output`.
-- Stop: started extensions are stopped in reverse start order.
-- Config: extension initialization sees only `config.section("extensions.<name>")`; runtime sees full resolved config through context.
-- Logging and CLI exit codes: framework-wide logging is configured from `log.level` and optional `general.log.file.*`; fatal platform errors are logged and CLI returns exit code `1`.
+The engine calls `run(context)` once for each active extension. The engine publishes each returned message on the channel `results`. See [core-bus.md](./core-bus.md).
 
-## Usage
+## Stop sequence
 
-```python
-from brave.bootstrap import BootstrapCompositionRoot
-from brave.engine import Engine, RESULTS_CHANNEL
+The engine calls `on_stop()` for each extension in reverse start order.
 
-registry = BootstrapCompositionRoot.build_extension_registry(["examples/extensions"])
-config = BootstrapCompositionRoot.build_config(extensions=registry)
+## Dependency order
 
-engine = Engine(config)
-engine.start(registry)
-sub = engine.bus.subscribe(RESULTS_CHANNEL)
-outputs = engine.run()
-engine.stop()
-```
+The engine reads the `dependencies` list of each `extension.yaml`. An extension starts after each of its dependencies.
 
-See [examples/README.md](../../examples/README.md) for the current multi-extension SDK showcase
-that demonstrates capability invocation, service exchange, and composite workflow orchestration.
+If two extensions do not depend on each other, their order is not fixed. Do not depend on that order.
+
+## Failure and rollback
+
+When a hook raises an error during start, the engine stops the extensions that already started.
+
+## Context
+
+Each hook that the engine calls for an extension receives an `EngineContext`:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The name of your extension. |
+| `config` | The complete configuration. |
+| `bus` | The message bus. |
+| `services` | The services of the extensions that already started. |
+| `logger` | A logger named `brave.extensions.<name>`. |
+
+## Services
+
+A service is an object that one extension shares with the others. The service name is a capability name, for example `http.request`.
+
+| Method | Purpose |
+| --- | --- |
+| `add(name, service)` | Add a service. |
+| `get(name)` | Return a service. |
+| `names` | Property. The names of all services. |
+| `remove(name)` | Remove a service. |
+
+Each service name must be unique. The engine rejects a second service with the same name.
+
+## Not verified on a live host
+
+- The rollback order with a failing extension. This was read in code only. The stop hooks run during rollback.
+- The start order of a large set of extensions.

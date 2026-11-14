@@ -28,6 +28,20 @@ class ExtensionMetadata:
         output_types: Iterable[str],
         prerequisites: Iterable[str],
     ) -> "ExtensionMetadata":
+        """Build metadata from iterables, normalising each collection to a tuple or frozenset.
+
+        Args:
+            name: Extension name.
+            version: Extension version string.
+            capabilities: Capabilities the extension provides.
+            input_types: Bus input type names the extension accepts.
+            output_types: Bus output type names the extension publishes.
+            prerequisites: Capabilities required before the extension starts.
+
+        Returns:
+            An immutable ``ExtensionMetadata`` instance.
+
+        """
         cls._validate_non_empty_text(name, "name")
         cls._validate_non_empty_text(version, "version")
         return cls(

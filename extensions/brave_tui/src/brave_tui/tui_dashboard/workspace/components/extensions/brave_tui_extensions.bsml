@@ -1,0 +1,27 @@
+<screen id="extensions-screen">
+  <section
+    id="extensions-screen-content"
+    data-key-dismiss="b"
+    data-key-escape="escape"
+    data-key-cell-mode="f2"
+    data-editable-columns="1:version,2:description,3:entry_point"
+    data-cursor-type="cell"
+  >
+    <text id="extensions-breadcrumb-primary">Extensions</text>
+    <text id="extensions-breadcrumb-secondary">Installed</text>
+    <text id="extensions-title">Installed Extensions</text>
+    <text id="extensions-hint">Use arrows + Enter, or click a row to open settings. Press F2 to edit the selected cell. Esc/B returns.</text>
+    <text id="extensions-inline-edit-placeholder">Edit value and press Enter</text>
+    <text id="extensions-column-name">Name</text>
+    <text id="extensions-column-version">Version</text>
+    <text id="extensions-column-description">Description</text>
+    <text id="extensions-column-entry-point">Entry Point</text>
+    <text id="extensions-empty-name">(none)</text>
+    <text id="extensions-empty-value">-</text>
+    <text id="extensions-empty-description">No loaded extensions discovered.</text>
+    <text id="extensions-sources-none">Recorded sources: none</text>
+    <text id="extensions-sources-title">Recorded sources:</text>
+    <text id="extensions-sources-header">Recorded sources:</text>
+    <text id="extensions-sources-item-prefix">- </text>
+  </section>
+</screen>

@@ -13,7 +13,15 @@ class PickerWidgets:
     class DatePickerInput(Input):
         """Input-backed date picker with an ISO date placeholder."""
 
-        def __init__(self, *, value: str = "", placeholder: str = "", **kwargs) -> None:
+        def __init__(self, *, value: str = "", placeholder: str = "", **kwargs: object) -> None:
+            """Create the date input.
+
+            Args:
+                value: The initial date text.
+                placeholder: The placeholder text. Defaults to ``YYYY-MM-DD``.
+                **kwargs: Extra keyword arguments passed to ``Input``.
+
+            """
             super().__init__(
                 value=value,
                 placeholder=placeholder or "YYYY-MM-DD",
@@ -23,7 +31,15 @@ class PickerWidgets:
     class TimePickerInput(Input):
         """Input-backed time picker with a local-time placeholder."""
 
-        def __init__(self, *, value: str = "", placeholder: str = "", **kwargs) -> None:
+        def __init__(self, *, value: str = "", placeholder: str = "", **kwargs: object) -> None:
+            """Create the time input.
+
+            Args:
+                value: The initial time text.
+                placeholder: The placeholder text. Defaults to ``HH:MM``.
+                **kwargs: Extra keyword arguments passed to ``Input``.
+
+            """
             super().__init__(
                 value=value,
                 placeholder=placeholder or "HH:MM",
@@ -40,8 +56,19 @@ class PickerWidgets:
             value: str | object = Select.NULL,
             allow_blank: bool = False,
             prompt: str = "Select date",
-            **kwargs,
+            **kwargs: object,
         ) -> None:
+            """Create the calendar select for one month.
+
+            Args:
+                month: The month to show, normalized by ``CalendarPickerOptions``.
+                    If ``None``, the normalizer chooses the default month.
+                value: The initially selected date, or ``Select.NULL``.
+                allow_blank: Whether the select allows an empty value.
+                prompt: The text shown when no date is selected.
+                **kwargs: Extra keyword arguments passed to ``Select``.
+
+            """
             target_month = CalendarPickerOptions.normalize_month(month)
             options = CalendarPickerOptions.month_options(target_month)
             super().__init__(
