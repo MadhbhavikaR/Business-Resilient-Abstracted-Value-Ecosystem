@@ -7,7 +7,7 @@ name = "brave-site-extender"
 version = "0.1.0"
 description = "Generate a BRAVE extension from a captured web UI flow and its API calls."
 requires-python = ">=3.11"
-dependencies = ["pyyaml==6.0"]
+dependencies = ["pyyaml>=6.0.3,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
