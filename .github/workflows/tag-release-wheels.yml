@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -34,12 +34,12 @@ jobs:
           echo "RELEASE_EPOCH=${GITHUB_REF_NAME#r}" >> "$GITHUB_ENV"
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Setup uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v7
 
       - name: Sync dependencies
         run: uv sync --system-certs
@@ -59,7 +59,7 @@ jobs:
             --base-url "https://github.com/${RELEASE_REPOSITORY}/releases/download/${RELEASE_TAG}/"
 
       - name: Create release and attach wheels
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           files: |
