@@ -109,7 +109,7 @@ def _record(session_id: str, name: str) -> SessionRecord:
     return SessionRecord(
         session_id=session_id,
         name=name,
-        cwd="/tmp",
+        cwd="/workspace",
         created_at="2099-01-01T00:00:00Z",
         updated_at="2099-01-01T00:00:00Z",
     )
@@ -121,7 +121,7 @@ def test_sidebar_model_puts_active_first_then_newest_and_starts_on_current_sessi
     newer = SessionRecord(
         session_id="b",
         name="two",
-        cwd="/tmp",
+        cwd="/workspace",
         created_at="2099-01-01T00:00:00Z",
         updated_at="2099-06-01T00:00:00Z",
     )
