@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 
 from brave_tui_sdk.app.brave_app import BraveApp
 from brave_tui_sdk.app.builtin_components import create_default_registry
