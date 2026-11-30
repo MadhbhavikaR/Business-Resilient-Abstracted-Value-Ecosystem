@@ -61,6 +61,7 @@ class TestTuiRuntimeService:
         assert first is second
         assert len(_StubTuiRuntime.created) == 1
         assert _StubTuiRuntime.created[0].config == config
+        assert _StubTuiRuntime.created[0].constructor_extension_root is None
 
     def test_bind_services_only_delegates_for_non_none_services(self) -> None:
         _StubTuiRuntime.created.clear()
@@ -74,6 +75,15 @@ class TestTuiRuntimeService:
         service.bind_services(payload)
 
         assert runtime.bound_services == [payload]
+
+    def test_runtime_receives_extension_root_before_initialization(self) -> None:
+        _StubTuiRuntime.created.clear()
+        service = TuiRuntimeService({})
+        extension_root = Path("/tmp/brave-tui-extension")
+
+        runtime = service.runtime(_StubContext(None, root=extension_root))
+
+        assert runtime.constructor_extension_root == extension_root
 
     def test_apply_general_config_delegates_when_context_has_config(self) -> None:
         _StubTuiRuntime.created.clear()
