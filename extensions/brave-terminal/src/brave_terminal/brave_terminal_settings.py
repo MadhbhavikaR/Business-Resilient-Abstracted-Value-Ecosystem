@@ -31,7 +31,7 @@ class TerminalSettings:
             block_timeout_seconds=timeout,
             show_bang_in_terminal=show,
             # Command execution uses an argv prefix rather than shell=True.
-            shell=_shell_argv_prefix(values.get("shell", "")),  # nosec B604
+            shell=_shell_argv_prefix(values.get("shell", "")),  # nosec B604: argv-based command execution
             output_preview_lines=_positive_int(values, "output_preview_lines", 10),
             output_file_ttl_seconds=_positive_number(values, "output_file_ttl_seconds", 600.0),
             interactive_commands=_program_names(values.get("interactive_commands", ["pi"])),
