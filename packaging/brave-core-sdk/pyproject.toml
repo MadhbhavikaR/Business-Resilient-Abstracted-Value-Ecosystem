@@ -8,7 +8,7 @@ dependencies = [
     "jsonschema>=4.4.0",
     "packaging>=26.3",
     "pydantic>=2.10",
-    "pyyaml==6.0",
+    "pyyaml>=6.0.3,<7",
     "serverlessworkflow.sdk>=1.0.0",
 ]
 
