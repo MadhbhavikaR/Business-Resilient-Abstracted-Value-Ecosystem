@@ -1,4 +1,4 @@
-#brave-auth-environment-popup {
+#auth-environment-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -9,7 +9,7 @@
   overflow-y: auto;
 }
 
-#brave-auth-environment-title {
+#auth-environment-title {
   text-style: bold;
   color: #88dfff;
 }
