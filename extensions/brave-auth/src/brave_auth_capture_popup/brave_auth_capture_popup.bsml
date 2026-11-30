@@ -4,7 +4,7 @@
     <p id="auth-capture-popup-hint">Y: allow | N: decline | Esc: decline</p>
     <p id="auth-capture-popup-provider">PROVIDER: ${provider}</p>
     <p id="auth-capture-popup-origin">ORIGIN: ${origin}</p>
-    <p id="auth-capture-popup-notice">${notice}</p>
+    <p id="brave-auth-capture-popup-notice">${notice}</p>
     <button id="allow">Allow capture</button>
     <button id="decline">Decline</button>
   </section>
