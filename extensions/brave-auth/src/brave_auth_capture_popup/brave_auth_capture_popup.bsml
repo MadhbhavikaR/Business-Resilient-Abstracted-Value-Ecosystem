@@ -1,6 +1,6 @@
 <screen id="auth-capture-screen">
-  <section id="auth-capture-popup">
-    <h2 id="auth-capture-popup-title">Allow Browser Token Capture</h2>
+  <section id="brave-auth-capture-popup">
+    <h2 id="brave-auth-capture-popup-title">Allow Browser Token Capture</h2>
     <p id="auth-capture-popup-hint">Y: allow | N: decline | Esc: decline</p>
     <p id="auth-capture-popup-provider">PROVIDER: ${provider}</p>
     <p id="auth-capture-popup-origin">ORIGIN: ${origin}</p>
