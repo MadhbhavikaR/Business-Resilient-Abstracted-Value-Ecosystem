@@ -1,0 +1,122 @@
+name: BRAVE CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: brave-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_SYSTEM_CERTS: "true"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  lint:
+    name: Lint and format (Python 3.11)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install project and development dependencies
+        run: uv sync --system-certs --all-groups
+
+      - name: Ruff lint
+        run: uv run --system-certs ruff check src tests extensions examples
+
+      - name: Ruff format
+        run: uv run --system-certs ruff format --check src tests extensions examples
+
+  tests:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install project and development dependencies
+        run: uv sync --system-certs --all-groups
+
+      - name: Run full test suite
+        run: uv run --system-certs pytest -q
+
+  security:
+    name: Dependency and Python security scans
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install project and development dependencies
+        run: uv sync --system-certs --all-groups
+
+      - name: Audit installed Python dependencies
+        run: uv run --system-certs --with pip-audit pip-audit --strict
+
+      - name: Scan Python source with Bandit
+        run: uv run --system-certs --with bandit bandit -r src extensions -ll
+
+  build:
+    name: Build core and extension distributions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.3"
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install project and development dependencies
+        run: uv sync --system-certs --all-groups
+
+      - name: Build core distributions
+        run: ./bin/build.sh --target core
+
+      - name: Build extension distributions
+        run: ./bin/build.sh --target extensions
