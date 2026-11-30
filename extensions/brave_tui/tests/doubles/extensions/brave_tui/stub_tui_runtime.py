@@ -1,8 +1,9 @@
 class _StubTuiRuntime:
     created: list["_StubTuiRuntime"] = []
 
-    def __init__(self, config: dict[str, object]) -> None:
+    def __init__(self, config: dict[str, object], *, extension_root: object | None = None) -> None:
         self.config = config
+        self.constructor_extension_root = extension_root
         self.bound_services: list[object] = []
         self.general_configs: list[object] = []
         self.extension_roots: list[object] = []
