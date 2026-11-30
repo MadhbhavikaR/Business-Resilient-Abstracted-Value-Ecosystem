@@ -194,9 +194,7 @@ def _checked_mapping(layout: Mapping[str, object]) -> dict[str, object]:
         _checked_direction(str(layout.get("direction", "vertical")))
         children = layout["children"]
         if not isinstance(children, (list, tuple)):
-            raise ValueError(
-                "brave-tui-sdk: container children must be a list. fix: pass a list of nodes."
-            )
+            raise ValueError("brave-tui-sdk: container children must be a list. fix: pass a list of nodes.")
         return {
             **layout,
             "type": node_type,
