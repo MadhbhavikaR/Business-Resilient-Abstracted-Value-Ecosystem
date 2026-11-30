@@ -1,6 +1,6 @@
 <screen id="auth-environment-screen">
-  <section id="brave-auth-environment-popup">
-    <h2 id="brave-auth-environment-title">Environment Credentials</h2>
+  <section id="auth-environment-popup">
+    <h2 id="auth-environment-title">Environment Credentials</h2>
     <p id="auth-environment-hint">Submit: Enter | Cancel: Esc</p>
     <p id="auth-environment-message">Credentials will be read from environment variables at request time.</p>
     <p id="auth-environment-vars">
