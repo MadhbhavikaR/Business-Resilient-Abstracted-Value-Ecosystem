@@ -32,7 +32,7 @@ BRAVE accepts and standardizes strict dependency contracts for extensions:
 - only approved source schemes are allowed (`local:`, `git:`, `pypi:`, `zip:`),
 - dependency resolution must reject version conflicts and missing required manifests.
 
-The resolver may install remote sources through controlled installer paths, but it must preserve exact dependency version guarantees.
+The resolver can install remote sources through controlled installer paths. It must preserve exact dependency version guarantees.
 
 ## Consequences
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 
 
 class Channel:

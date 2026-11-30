@@ -1,0 +1,81 @@
+exit=1
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 19:33:38,601 ERROR    brave.exec_cli.exec_command: command http:get failed
+Traceback (most recent call last):
+  File ".venv/lib/python3.11/site-packages/urllib3/connection.py", line 239, in _new_conn
+    sock = connection.create_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/util/connection.py", line 85, in create_connection
+    raise err
+  File ".venv/lib/python3.11/site-packages/urllib3/util/connection.py", line 73, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 61] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File ".venv/lib/python3.11/site-packages/urllib3/connectionpool.py", line 793, in urlopen
+    response = self._make_request(
+               ^^^^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/connectionpool.py", line 499, in _make_request
+    conn.request(
+  File ".venv/lib/python3.11/site-packages/urllib3/connection.py", line 567, in request
+    self.endheaders()
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/http/client.py", line 1281, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/http/client.py", line 1041, in _send_output
+    self.send(msg)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/http/client.py", line 979, in send
+    self.connect()
+  File ".venv/lib/python3.11/site-packages/urllib3/connection.py", line 398, in connect
+    self.sock = self._new_conn()
+                ^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/connection.py", line 254, in _new_conn
+    raise NewConnectionError(
+urllib3.exceptions.NewConnectionError: HTTPConnection(host='127.0.0.1', port=63317): Failed to establish a new connection: [Errno 61] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "extensions/http-client/src/http_client/http_client_http_client.py", line 124, in request
+    response = manager.urlopen(
+               ^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/poolmanager.py", line 459, in urlopen
+    response = conn.urlopen(method, u.request_uri, **kw)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+              ^^^^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/urllib3/util/retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPConnectionPool(host='127.0.0.1', port=63317): Max retries exceeded with url: /index.txt (Caused by NewConnectionError("HTTPConnection(host='127.0.0.1', port=63317): Failed to establish a new connection: [Errno 61] Connection refused"))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "src/brave/exec_cli/exec_command.py", line 94, in _run_command
+    result: CliResult = entry.command.invoke(self._builder.to_inputs(parsed, entry.command))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave_core_sdk/cli_command.py", line 94, in invoke
+    return self.handler(self.resolve_inputs(supplied))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/http-client/src/http_client/http_client_http_cli_commands.py", line 61, in _get
+    return self._result(self._client.get(args["path"], caller=HTTP_CLIENT_CALLER))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/http-client/src/http_client/http_client_http_client.py", line 175, in get
+    return self.request("GET", path, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/http-client/src/http_client/http_client_http_client.py", line 141, in request
+    raise self._transport_error(exc.reason, url) from exc
+http_client.http_client_http_connection_error.HttpConnectionError: request to http://127.0.0.1:63317/index.txt failed: HTTPConnection(host='127.0.0.1', port=63317): Failed to establish a new connection: [Errno 61] Connection refused
+error: command http:get failed; see logs for details

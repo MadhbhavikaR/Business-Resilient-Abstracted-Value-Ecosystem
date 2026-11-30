@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from doubles.extensions.canvas import Canvas
 from doubles.extensions.capabilities import Capabilities
 from doubles.extensions.commands import Commands
 from doubles.extensions.notifications import Notifications
@@ -16,3 +17,4 @@ class TuiSdk:
         self.notifications = Notifications()
         self.state = State()
         self.capabilities = Capabilities()
+        self.canvas = Canvas()

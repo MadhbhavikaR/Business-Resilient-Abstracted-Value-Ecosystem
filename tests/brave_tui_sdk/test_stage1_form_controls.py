@@ -79,6 +79,16 @@ def test_stage1_controls_emit_named_change_events() -> None:
     asyncio.run(_scenario())
 
 
+async def _wait_for_events(pilot: object, app: _StageOneFormApp, name: str) -> list[UIEvent]:
+    """Poll until the named event arrives, so a slow message queue does not fail the test."""
+    for _ in range(200):
+        matches = [event for event in app.events if event.name == name]
+        if matches:
+            return matches
+        await pilot.pause(0.02)
+    return []
+
+
 def test_stage1_form_submit_validation_and_reset_contracts() -> None:
     async def _scenario() -> None:
         app = _StageOneFormApp()
@@ -86,8 +96,7 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             await pilot.pause()
 
             await pilot.click("#submit-profile")
-            await pilot.pause()
-            invalid = [event for event in app.events if event.name == "profile.invalid"]
+            invalid = await _wait_for_events(pilot, app, "profile.invalid")
             assert len(invalid) == 1
             invalid_payload = json.loads(str(invalid[0].value))
             assert invalid_payload["errors"]["accept"] == "required"
@@ -101,8 +110,7 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             await pilot.pause()
 
             await pilot.click("#submit-profile")
-            await pilot.pause()
-            submits = [event for event in app.events if event.name == "profile.submit"]
+            submits = await _wait_for_events(pilot, app, "profile.submit")
             assert len(submits) == 1
             payload = json.loads(str(submits[0].value))
             assert payload == {
@@ -115,8 +123,7 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             }
 
             await pilot.click("#reset-profile")
-            await pilot.pause()
-            resets = [event for event in app.events if event.name == "profile.reset"]
+            resets = await _wait_for_events(pilot, app, "profile.reset")
             assert len(resets) == 1
             assert app.query_one("#accept", Checkbox).value is False
             assert app.query_one("#nickname", Input).value == "pilot"

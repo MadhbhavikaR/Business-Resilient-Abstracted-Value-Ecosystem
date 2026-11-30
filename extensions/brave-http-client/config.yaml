@@ -1,0 +1,18 @@
+# Default values for the brave-http-client extension.
+base_url: ""
+timeout: 10
+verify_ssl: true
+http_pool_enabled: true
+http_pool_max_connections: 10
+http_pool_idle_timeout_seconds: 60
+
+settings_schema:
+  descriptions:
+    exact:
+      base_url: "Default base URL used for relative HTTP request targets."
+      timeout: "HTTP request timeout in seconds."
+      verify_ssl: "Whether TLS certificates are verified for outgoing HTTP requests."
+      http_pool_enabled: "Reuse TCP connections across requests for each calling extension."
+      http_pool_max_connections: "Maximum pooled connections per host for each calling extension. Pool waits when all are busy."
+      http_pool_idle_timeout_seconds: "Seconds an unused pooled connection stays open before it is closed."
+    regex: {}

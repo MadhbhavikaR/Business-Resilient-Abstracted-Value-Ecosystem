@@ -18,12 +18,23 @@ from textual.screen import ModalScreen, Screen
 from textual.widget import Widget
 from textual.widgets import Button, Input, TextArea
 
+from brave.startup_banner import load_banner
+from brave_tui_sdk.app.bsml_widget import BsmlWidget
+from brave_tui.tui_control.brave_tui_control_server import TuiControlServer
 from brave_tui.tui_events.brave_tui_event_bus import EventBus
 from brave_tui.tui_dashboard.footer.brave_tui_footer_text_service import FooterTextService
 from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconContribution
 from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
 from brave_tui.tui_dashboard.workspace.components.bottom_panel.brave_tui_bottom_panel_block import (
     BottomPanelBlock,
+)
+from brave_tui.tui_dashboard.workspace.components.bottom_panel.brave_tui_bottom_panel_clipboard import (
+    write_system_clipboard,
+)
+from brave_tui.tui_dashboard.workspace.components.bottom_panel.brave_tui_bottom_panel_copy_button import (
+    COPIED_MESSAGE,
+    FALLBACK_MESSAGE,
+    NO_OUTPUT_TO_COPY_MESSAGE,
 )
 from brave_tui.tui_dashboard.workspace.components.bottom_panel.brave_tui_live_terminal_session import (
     LiveTerminalSession,
@@ -73,6 +84,7 @@ from brave_tui.tui_runtime_pkg.brave_tui_session_controller import SessionContro
 _log = logging.getLogger(__name__)
 _runtime_logs = RuntimeLogStore()
 _DEFAULT_KEY_HINTS = FooterTextService().default_key_hints()
+COMMAND_PALETTE_LOCKED_MESSAGE = "Unlock the master key to use the command palette."
 _MODAL_SUSPEND_REASON = "modal"
 _PAGE_SUSPEND_REASON = "page"
 _ACTIVITY_SUSPEND_REASON = "activity"
@@ -115,6 +127,7 @@ class TuiApp(App[None]):
         ("up", "command_prev", "Previous Command"),
         ("down", "command_next", "Next Command"),
         ("ctrl+o", "toggle_bottom_panel", "Expand Output"),
+        ("ctrl+y", "copy_bottom_panel", "Copy Output"),
         ("ctrl+r", "toggle_session_sidebar", "Sessions"),
         ("ctrl+e", "prompt_editor", "Prompt Editor"),
     ]
@@ -135,6 +148,7 @@ class TuiApp(App[None]):
         command_suggestion_rows: int = 5,
         help_markdown: str = "",
         help_base_dir: Path | None = None,
+        control_socket_path: Path | None = None,
     ) -> None:
         super().__init__()
         del header_rows, footer_rows
@@ -144,9 +158,11 @@ class TuiApp(App[None]):
         self.startup_message = startup_message.strip()
         self.help_markdown = help_markdown.strip()
         self.help_base_dir = help_base_dir
+        self._control_socket_path = control_socket_path
         self.locked_mode = False
         self._master_locked = False
         self._workflow_locked = False
+        self._command_center_prefix: str | None = None
         self.notification_overlay_lines: list[str] = []
         self._pending_unread = 0
         self._pending_footer_contributions: list[StatusContribution] = []
@@ -193,6 +209,14 @@ class TuiApp(App[None]):
 
     def on_mount(self) -> None:
         self._apply_region_manifest_v3()
+        if self._control_socket_path is not None:
+            self.run_worker(
+                TuiControlServer(self, self._control_socket_path).serve(),
+                name="tui-control",
+                exit_on_error=False,
+            )
+        for banner_line in load_banner():
+            _runtime_logs.append_runtime_entry("brave.tui", banner_line)
         # Account for top+bottom border rows to avoid clipping text content.
         self.query_one("#header").styles.height = 4
         self.query_one("#footer").styles.height = 5
@@ -200,6 +224,8 @@ class TuiApp(App[None]):
         self.query_one("#command-input", Input).focus()
         self.set_unread_count(self._pending_unread)
         self.set_footer_contributions(self._pending_footer_contributions)
+        self.set_interval(1.0, self._check_master_session)
+        self._check_master_session()
         self.set_footer_icons(self._pending_footer_icons)
         self.set_footer_runtime_center(self._pending_footer_runtime_center)
         if self.startup_message:
@@ -439,6 +465,12 @@ class TuiApp(App[None]):
         if isinstance(message, str) and message.strip():
             self.set_footer_message(message)
 
+    def on_extension_settings_screen_back_requested(
+        self,
+        event: ExtensionSettingsScreen.BackRequested,
+    ) -> None:
+        self.execute_command("/extension:list", clear_after=False)
+
     def on_extension_settings_screen_session_closed(
         self,
         event: ExtensionSettingsScreen.SessionClosed,
@@ -469,6 +501,15 @@ class TuiApp(App[None]):
         message = unlock(master_key, confirmation)
         if isinstance(message, str) and message.strip():
             self.set_footer_message(message)
+        screen = getattr(event, "screen", None)
+        if screen is not None and hasattr(screen, "apply_result"):
+            screen.apply_result(unlocked=not self.locked_mode, message=message)
+
+    def _check_master_session(self) -> None:
+        runtime = getattr(self, "runtime", None)
+        check = getattr(runtime, "check_master_session_state", None)
+        if callable(check):
+            check()
 
     def on_notifications_page_screen_read_toggled(
         self,
@@ -712,32 +753,59 @@ class TuiApp(App[None]):
 
         self.execute_command(event.value, clear_after=True)
 
-    def execute_command(self, raw: str, clear_after: bool = True) -> None:
+    def reload_pending(self) -> bool:
+        """Return True while a queued reload waits for active work to finish."""
+        runtime = getattr(self, "runtime", None)
+        return bool(getattr(runtime, "reload_pending", False))
+
+    def execute_command(self, raw: str, clear_after: bool = True) -> str | None:
+        """Run one command line and return the registered command's message, if any."""
         raw = raw.strip()
         if not raw:
-            return
+            return None
         if self.session_listener is not None:
             self.session_listener.command_submitted(raw)
 
         if self._dispatch_input_prefix(raw):
-            return
+            return None
         if self._dispatch_inline_prefix(raw):
-            return
+            return None
 
         try:
             if raw == "?":
                 self._open_general_help()
                 self.set_footer_message(required_screen_text("workspace-help-opened"))
-                return
+                return None
             if raw.endswith(":?"):
                 self._open_command_help(raw[:-2])
-                return
+                return None
 
             chunks = raw.split()
-            command = chunks[0]
-            if not command.startswith("/"):
-                command = f"/{command}"
-            args = chunks[1:]
+            return self._run_registered_command(chunks[0], chunks[1:], raw)
+        finally:
+            if clear_after:
+                center = self.query_one("#command-center", CommandCenterWidget)
+                center.clear_command()
+                if self._command_center_prefix:
+                    center.set_command(self._command_center_prefix)
+                self.set_footer_key_hints(_DEFAULT_KEY_HINTS)
+            # Any command can switch, rename, create, or delete sessions.
+            self._session_sidebar.refresh_if_shown()
+
+    def run_command_with_args(self, command: str, args: list[str]) -> None:
+        """Run a registered command with exact argument values, as a markdown action does."""
+        raw = " ".join([command, *args])
+        if self.session_listener is not None:
+            self.session_listener.command_submitted(raw)
+        try:
+            self._run_registered_command(command, args, raw)
+        finally:
+            self._session_sidebar.refresh_if_shown()
+
+    def _run_registered_command(self, command: str, args: list[str], raw: str) -> str | None:
+        if not command.startswith("/"):
+            command = f"/{command}"
+        try:
             message = self.command_registry.execute(
                 command=command,
                 app=self,
@@ -746,17 +814,12 @@ class TuiApp(App[None]):
             )
             if isinstance(message, str) and message.strip():
                 self.set_footer_message(message)
+                return message
         except KeyError:
             self.set_footer_message(required_screen_format("workspace-command-unknown", command=raw))
         except PermissionError:
             self.set_footer_message(required_screen_format("workspace-command-blocked-locked", command=raw))
-        finally:
-            if clear_after:
-                center = self.query_one("#command-center", CommandCenterWidget)
-                center.clear_command()
-                self.set_footer_key_hints(_DEFAULT_KEY_HINTS)
-            # Any command can switch, rename, create, or delete sessions.
-            self._session_sidebar.refresh_if_shown()
+        return None
 
     def refresh_session_sidebar(self) -> None:
         """Reload the sessions sidebar after a session changes outside a slash command."""
@@ -817,12 +880,12 @@ class TuiApp(App[None]):
             )
         )
 
-    def open_login_page(self, requires_confirmation: bool) -> None:
+    def open_login_page(self, requires_confirmation: bool, *, locked: bool = False) -> None:
         from brave_tui.tui_dashboard.workspace.components.login.brave_tui_login_screen import LoginScreen
 
         if self.has_screen("login-page"):
             return
-        self._push_workspace_modal(LoginScreen(requires_confirmation=requires_confirmation))
+        self._push_workspace_modal(LoginScreen(requires_confirmation=requires_confirmation, locked=locked))
 
     def has_screen(self, screen_id: str) -> bool:
         for screen in reversed(list(self._screen_stack)):
@@ -937,6 +1000,26 @@ class TuiApp(App[None]):
         panel = self._require_workspace_screen(screen_id)
         panel.update_model(model)
 
+    def bind_workspace_widget(
+        self,
+        screen_id: str,
+        element_id: str,
+        bind: Callable[[Widget], None],
+    ) -> None:
+        """Run ``bind`` with the widget ``element_id`` of the open workspace screen ``screen_id``.
+
+        Raises:
+            ValueError: If the screen is not open, or the element is not on it yet.
+        """
+        body = self._require_workspace_screen(screen_id).query_one(BsmlWidget)
+        widget = body.widget_by_id.get(element_id)
+        if widget is None:
+            raise ValueError(
+                f"element '{element_id}' is not on workspace screen '{screen_id}'. "
+                "fix: check the element id in the BSML, and wait until the screen is drawn."
+            )
+        bind(widget)
+
     def close_workspace_screen(self, screen_id: str) -> None:
         """Close the workspace screen ``screen_id`` when it is open."""
         panel = self._activity_panel
@@ -1028,9 +1111,17 @@ class TuiApp(App[None]):
             raise ValueError("Inline prefix must be non-empty and must not start with '/'.")
         self._inline_prefix_handlers[prefix] = handler
 
+    def _reject_while_locked(self, raw: str) -> bool:
+        if not self.locked_mode:
+            return False
+        self.set_footer_message(required_screen_format("workspace-command-blocked-locked", command=raw))
+        return True
+
     def _dispatch_input_prefix(self, raw: str) -> bool:
         for prefix in sorted(self._input_prefix_handlers, key=len, reverse=True):
             if raw.startswith(prefix):
+                if self._reject_while_locked(raw):
+                    return True
                 self._input_prefix_handlers[prefix](self, raw)
                 return True
         return False
@@ -1039,12 +1130,23 @@ class TuiApp(App[None]):
         for prefix in sorted(self._inline_prefix_handlers, key=len, reverse=True):
             index = _find_inline_prefix(raw, prefix)
             if index is not None:
+                if self._reject_while_locked(raw):
+                    return True
                 self._inline_prefix_handlers[prefix](self, raw, index)
                 return True
         return False
 
     def set_command_center_text(self, text: str) -> None:
         self.query_one("#command-center", CommandCenterWidget).set_command(text)
+
+    def set_command_center_prefix(self, prefix: str | None) -> None:
+        """Keep ``prefix`` in the command center after each run. ``None`` turns it off.
+
+        The prefix is put in the input now and again after each submitted command.
+        The user can delete it to run another command.
+        """
+        self._command_center_prefix = prefix or None
+        self.set_command_center_text(self._command_center_prefix or "")
 
     def set_command_center_read_only(self, read_only: bool) -> None:
         self.query_one("#command-center", CommandCenterWidget).set_read_only(read_only)
@@ -1058,6 +1160,10 @@ class TuiApp(App[None]):
 
     def append_bottom_panel(self, block: BottomPanelBlock) -> None:
         self.query_one("#workspace", WorkspaceWidget).append_bottom_panel(block)
+        self._session_output_changed()
+
+    def replace_last_bottom_panel(self, block: BottomPanelBlock) -> None:
+        self.query_one("#workspace", WorkspaceWidget).replace_last_bottom_panel(block)
         self._session_output_changed()
 
     def _session_output_changed(self) -> None:
@@ -1086,6 +1192,24 @@ class TuiApp(App[None]):
 
     def action_toggle_bottom_panel(self) -> None:
         self.query_one("#workspace", WorkspaceWidget).toggle_bottom_panel_expanded()
+
+    def action_command_palette(self) -> None:
+        # The palette runs commands around the master-key lock, so it stays shut while locked.
+        if self.locked_mode:
+            self.set_footer_message(COMMAND_PALETTE_LOCKED_MESSAGE)
+            return
+        super().action_command_palette()
+
+    def action_copy_bottom_panel(self) -> None:
+        text = self.query_one("#workspace", WorkspaceWidget).newest_bottom_panel_text()
+        if text is None:
+            self.notify(NO_OUTPUT_TO_COPY_MESSAGE, severity="warning", timeout=2)
+            return
+        if write_system_clipboard(text):
+            self.notify(COPIED_MESSAGE, timeout=2)
+            return
+        self.copy_to_clipboard(text)
+        self.notify(FALLBACK_MESSAGE, severity="warning", timeout=6)
 
     def action_toggle_session_sidebar(self) -> None:
         if self._session_sidebar_suppressed:

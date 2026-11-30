@@ -1,0 +1,14 @@
+exit=0
+stdout=usage: brave serve [-h] [--host HOST] [--port PORT] [--title TITLE] [--dev]
+
+Serve the BRAVE TUI in a web browser. Pass BRAVE arguments after --.
+
+options:
+  -h, --help     show this help message and exit
+  --host HOST    Host to bind (default: localhost).
+  --port PORT    Port to bind (default: 8000).
+  --title TITLE  Browser tab title (default: BRAVE).
+  --dev          Enable Textual devtools.
+
+Example: brave serve --port 8000 -- extensions/brave_tui
+stderr=

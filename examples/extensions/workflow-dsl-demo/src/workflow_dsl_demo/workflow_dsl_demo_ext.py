@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import json
 from pathlib import Path
 from typing import Any
@@ -29,8 +31,7 @@ from workflow_dsl_demo.workflow_screen.workflow_cli import WorkflowCliCommands
 from workflow_dsl_demo.workflow_screen.workflow_controller import WorkflowViewController
 from workflow_dsl_demo.workflow_screen.workflow_usecase_catalog import WorkflowDemoUseCaseCatalog
 
-# Extension folder: this file sits in src/workflow_dsl_demo/.
-_EXTENSION_ROOT = Path(__file__).resolve().parents[2]
+# Extension folder comes from the engine context, not from this file's location.
 
 
 class WorkflowDslDemoExtension(ExtensionContract):
@@ -47,19 +48,27 @@ class WorkflowDslDemoExtension(ExtensionContract):
         )
         self._settings = WorkflowSettings()
         self._sdk = None
+        self._extension_root: Path | None = None
         self._commands_registered = False
         self._last_execution: WorkflowExecution | None = None
         self._step_keys: list[str] = []
         self._current_step_index = 0
-        self._workflow_catalog = self._load_workflow_catalog()
-        self._input_service = WorkflowInputService(self._workflow_catalog)
+        self._workflow_catalog: ServerlessWorkflowCatalog | None = None
+        self._input_service: WorkflowInputService | None = None
         self._view_controller = WorkflowViewController()
         self._templates = BsmlTemplateEngine(self._view_controller.root_path())
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
-        return WorkflowCliCommands(self._input_service).commands()
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
+        return WorkflowCliCommands(self._inputs()).commands()
 
     def provide_services(self, context: object) -> dict[str, object]:
+        root = getattr(context, "root", None)
+        if root is None:
+            raise RuntimeError(
+                "workflow-dsl-demo root is not set. "
+                "fix: run the extension through the engine so the context provides its root"
+            )
+        self._workflow_catalog = self._load_workflow_catalog(root)
         store = WorkflowSdkService(getattr(context, "services", None)).get("secrets.store")
         saved = SavedWorkflowInputs(store) if store is not None else None
         self._input_service = WorkflowInputService(self._workflow_catalog, saved_inputs=saved)
@@ -73,6 +82,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
             raise ValueError(f"invalid workflow-dsl-demo config: {error}") from error
 
     def run(self, context: object) -> list[Output]:
+        self._extension_root = getattr(context, "root", None)
         services = WorkflowSdkService(getattr(context, "services", None))
         self._sdk = services.get("tui.sdk")
         if self._sdk is not None:
@@ -237,7 +247,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
             key, value = token.split("=", 1)
             supplied[key.strip()] = value.strip()
         try:
-            values = self._input_service.resolve(workflow_id, supplied=supplied)
+            values = self._inputs().resolve(workflow_id, supplied=supplied)
         except WorkflowInputError as error:
             only_missing = bool(error.missing) and len(error.problems) == 1
             if not only_missing:
@@ -270,7 +280,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
     ) -> None:
         if self._sdk is None:
             return
-        properties = self._input_service.schema(workflow_id).get("properties", {})
+        properties = self._inputs().schema(workflow_id).get("properties", {})
         schema = {
             "title": f"{workflow_id} inputs",
             "message": "Enter the inputs this workflow needs.",
@@ -312,7 +322,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
             return
         merged = {**supplied, **{key: str(value) for key, value in answers.items()}}
         try:
-            values = self._input_service.resolve(workflow_id, supplied=merged)
+            values = self._inputs().resolve(workflow_id, supplied=merged)
         except (KeyError, ValueError) as error:
             self._sdk.notifications.push(
                 severity="error",
@@ -342,7 +352,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
         workflow_id: str,
         runtime_inputs: dict[str, Any],
     ) -> WorkflowExecution:
-        definition = self._input_service.definition(workflow_id)
+        definition = self._inputs().definition(workflow_id)
 
         runner = ServerlessWorkflowRunner(self._sdk, app)
         context = runner.run(definition=definition, runtime_inputs=runtime_inputs)
@@ -505,12 +515,25 @@ class WorkflowDslDemoExtension(ExtensionContract):
             payload=self._execution_payload(execution),
         )
 
-    def _load_workflow_catalog(self) -> ServerlessWorkflowCatalog:
-        workflows_dir = _EXTENSION_ROOT / "workflows"
+    def _load_workflow_catalog(self, root: Path) -> ServerlessWorkflowCatalog:
+        workflows_dir = root / "workflows"
         return ServerlessWorkflowCatalog.load_from_directory(workflows_dir)
 
+    def _inputs(self) -> WorkflowInputService:
+        if self._input_service is None:
+            raise RuntimeError(
+                "workflow inputs are not loaded. "
+                "fix: run the extension through the engine so provide_services loads its workflows"
+            )
+        return self._input_service
+
     def _load_help_page(self, filename: str) -> str:
-        return (_EXTENSION_ROOT / "resources" / "help" / filename).read_text(encoding="utf-8")
+        if self._extension_root is None:
+            raise RuntimeError(
+                "workflow-dsl-demo root is not set. "
+                "fix: run the extension through the engine so the context provides its root."
+            )
+        return (self._extension_root / "resources" / "help" / filename).read_text(encoding="utf-8")
 
     def _screen_template_text(
         self,

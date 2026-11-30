@@ -8,7 +8,7 @@
 
 Runs provider login using the auth extension service.
 
-Provider names are taken from configured auth providers (for example `copilot`) and are matched case-insensitively. In the command center, typing `/login ` lists the configured providers.
+Provider names are taken from configured auth providers (for example `copilot`) and are matched case-insensitively.
 
 ## Arguments
 

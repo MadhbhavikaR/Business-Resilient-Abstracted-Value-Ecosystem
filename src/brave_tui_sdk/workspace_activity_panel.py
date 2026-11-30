@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from textual.containers import Vertical
 
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_model import BreadcrumbSegmentSelected
+
 
 class WorkspaceActivityPanel(Vertical):
     """Panel that the app shows in the workspace, below the header and above the footer.
@@ -18,6 +20,11 @@ class WorkspaceActivityPanel(Vertical):
         height: 100%;
     }
     """
+
+    def on_breadcrumb_segment_selected(self, event: BreadcrumbSegmentSelected) -> None:
+        """Close the panel when the user clicks a breadcrumb segment. Subclasses can override this."""
+        event.stop()
+        self.close_panel()
 
     def close_panel(self) -> None:
         """Close the workspace activity panel."""

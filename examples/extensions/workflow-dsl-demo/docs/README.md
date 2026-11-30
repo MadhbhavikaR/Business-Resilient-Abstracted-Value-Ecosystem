@@ -20,7 +20,7 @@ This example is a composite onboarding wizard. It runs as a step-by-step workflo
 
 ## Dependencies
 
-- `component-playground==3.0.0`
+- `component-playground==3.1.0`
 - `inter-extension-communication-demo==1.0.0`
 
 ## Capabilities
@@ -28,4 +28,4 @@ This example is a composite onboarding wizard. It runs as a step-by-step workflo
 - Provides: `workflow.dsl.onboarding`.
 - Publishes output type: `workflow.dsl.summary`.
 
-The workflow definitions live in `workflows/`. The DSL runtime lives in modules `src/workflow_dsl_demo/workflow_dsl_demo_*.py`: settings, request, execution, context, JSON interpolation, function dispatch, and the Serverless runner. The entry point is `src/workflow_dsl_demo/workflow_dsl_demo_ext.py`. Tests for the DSL steps are in `tests/extensions/test_workflow_demo_usecases.py`.
+The workflow definitions live in `workflows/`. The DSL runtime lives in modules `src/workflow_dsl_demo/workflow_dsl_demo_*.py`: settings, request, execution, context, JSON interpolation, function dispatch, and the Serverless runner. The entry point is `src/workflow_dsl_demo/workflow_dsl_demo_ext.py`. Tests for the DSL steps are in `examples/extensions/workflow-dsl-demo/tests/test_workflow_demo_usecases.py`.

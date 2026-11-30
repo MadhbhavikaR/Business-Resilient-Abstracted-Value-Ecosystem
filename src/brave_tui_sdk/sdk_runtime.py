@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 
 from brave_core_sdk import CompletionProvider
+
+from brave_tui_sdk.workspace_layout import WorkspaceLayoutNode, to_host_layout
 
 WorkerFunc = Callable[[Callable[[str, dict[str, object]], Awaitable[None]]], Awaitable[object]]
 InputPrefixHandler = Callable[[object, str], None]
@@ -196,15 +198,20 @@ class TuiSdkRuntime:
     def show_workspace_layout_page(
         self,
         title: str,
-        layout: dict[str, object],
+        layout: WorkspaceLayoutNode | Mapping[str, object],
         next_command: str = "",
         previous_command: str = "",
     ) -> None:
-        """Render extension-defined layout content inside workspace bounds."""
+        """Render extension-defined layout content inside workspace bounds.
+
+        Pass a typed node from ``brave_tui_sdk.workspace_layout``, such as a
+        ``ContainerNode``. A plain dict is accepted, and it is checked the same way.
+        Raise ``ValueError`` for an unknown node type or a missing key.
+        """
         self._call_runtime(
             "show_workspace_layout_page",
             title=title,
-            layout=layout,
+            layout=to_host_layout(layout),
             next_command=next_command,
             previous_command=previous_command,
             owner=self._owner,
@@ -274,6 +281,10 @@ class TuiSdkRuntime:
         """Replace the command-center input text."""
         self._runtime.set_command_center_text(text=text)
 
+    def set_command_center_prefix(self, prefix: str | None) -> None:
+        """Keep ``prefix`` in the command center after each submit. ``None`` turns it off."""
+        self._runtime.set_command_center_prefix(prefix=prefix)
+
     def set_command_center_read_only(self, read_only: bool) -> None:
         """Make the command center read-only, or editable again."""
         self._runtime.set_command_center_read_only(read_only=bool(read_only))
@@ -298,6 +309,9 @@ class TuiSdkRuntime:
         preview_lines: int | None = None,
         notice: str = "",
         accent: str = "cyan",
+        header_style: str = "",
+        thinking: str = "",
+        tools: str = "",
     ) -> None:
         """Append a transcript box to the bottom panel. The panel shows it and stays visible.
 
@@ -309,6 +323,9 @@ class TuiSdkRuntime:
             preview_lines: Body lines shown while collapsed. ``None`` shows the whole body.
             notice: Line shown inside a collapsed box, for example a saved file path.
             accent: Rich color for the box border and header, for example ``magenta``.
+            header_style: Rich style for the header. Empty uses ``bold`` with the accent.
+            thinking: Reasoning text. It shows folded, and dim when the box is expanded.
+            tools: Tool activity text. It shows folded, and in tool color when the box is expanded.
 
         """
         self._runtime.append_bottom_panel(
@@ -319,6 +336,53 @@ class TuiSdkRuntime:
             preview_lines=preview_lines,
             notice=notice,
             accent=accent,
+            header_style=header_style,
+            thinking=thinking,
+            tools=tools,
+        )
+
+    def replace_last_bottom_panel(
+        self,
+        header: str,
+        body: str,
+        footer: str = "",
+        *,
+        footer_style: str = "dim",
+        preview_lines: int | None = None,
+        notice: str = "",
+        accent: str = "cyan",
+        header_style: str = "",
+        thinking: str = "",
+        tools: str = "",
+    ) -> None:
+        """Replace the newest transcript box, or append one when the panel is empty.
+
+        Use it to update the box of a run while the run goes. Earlier boxes stay.
+
+        Args:
+            header: First line inside the box.
+            body: Output text. Longer than ``preview_lines`` it collapses until ctrl+o expands it.
+            footer: Optional last line inside the box.
+            footer_style: Rich style for the footer.
+            preview_lines: Body lines shown while collapsed. ``None`` shows the whole body.
+            notice: Line shown inside a collapsed box.
+            accent: Rich color for the box border and header.
+            header_style: Rich style for the header. Empty uses ``bold`` with the accent.
+            thinking: Reasoning text. It shows folded, and dim when the box is expanded.
+            tools: Tool activity text. It shows folded, and in tool color when the box is expanded.
+
+        """
+        self._runtime.replace_last_bottom_panel(
+            header=header,
+            body=body,
+            footer=footer,
+            footer_style=footer_style,
+            preview_lines=preview_lines,
+            notice=notice,
+            accent=accent,
+            header_style=header_style,
+            thinking=thinking,
+            tools=tools,
         )
 
     def start_live_terminal(self, session: object, *, on_exit: Callable[[], None]) -> None:

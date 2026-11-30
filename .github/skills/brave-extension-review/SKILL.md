@@ -44,11 +44,11 @@ Check each row. Use `grep` or `view` to find the evidence. Record the file and l
 
 | # | Check | Evidence |
 |---|---|---|
-| C1 | `cli_commands()` returns at least one `CliCommand`. | Extension class. |
+| C1 | `cli_commands(config)` returns at least one `CliCommand`. | Extension class. |
 | C2 | Every input is a `CliParameter` with a description. Required inputs have `required=True`. | Parameter definitions. |
 | C3 | Defaults and choices come from one source. Tests read that same source. | Code and tests. |
 | C4 | CLI errors show a `fix:` line and return a non-zero exit code. | Handler code. |
-| C6 | Every command name is `<group>:<verb>` or `<group>:<verb>:<object>`. Use colons only. Names contain no `/`, spaces, or hyphens. | `cli_commands()` and help page headings. |
+| C6 | Every command name is `<group>:<verb>` or `<group>:<verb>:<object>`. Use colons only. Names contain no `/`, spaces, or hyphens. | `cli_commands(config)` and help page headings. |
 | C5 | Stdin prompts run only in a declared interactive command. Every value that a flag or payload can supply is never prompted. Prompts use injectable read and write functions. | `grep -rn "input(" src`, command declaration, tests. |
 
 ### 3.3 Command-center input and autocomplete

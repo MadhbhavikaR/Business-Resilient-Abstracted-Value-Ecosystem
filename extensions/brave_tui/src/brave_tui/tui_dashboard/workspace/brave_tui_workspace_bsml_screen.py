@@ -105,6 +105,10 @@ class BraveTuiWorkspaceBsmlScreen(WorkspaceActivityPanel):
             button.press()
             event.stop()
 
+    def on_mount(self) -> None:
+        """Report ``ready`` after the body is drawn, so callers can bind its widgets."""
+        self.call_after_refresh(self._on_event, "", {"event": "ready", "value": None})
+
     def on_unmount(self) -> None:
         """Report the close once, whatever closed the panel."""
         if self._closed_reported:

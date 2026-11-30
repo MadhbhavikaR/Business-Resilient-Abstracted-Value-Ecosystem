@@ -36,6 +36,19 @@ class HarnessProcessSession:
         for message in messages:
             self._write(message)
 
+    def send_text(self, text: str) -> None:
+        """Write raw text to stdin, then close stdin so the process reads to end of input."""
+        stdin = self._process.stdin
+        if stdin is None or stdin.closed:
+            return
+        try:
+            stdin.write(text.encode("utf-8"))
+            stdin.flush()
+        except BrokenPipeError:
+            # The process already exited. Its exit code and stderr explain why.
+            pass
+        self._close_stdin()
+
     def stop(
         self,
         cancel_message: dict[str, Any] | None,

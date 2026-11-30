@@ -50,15 +50,23 @@ def test_scaffold_writes_required_layout(tmp_path: Path) -> None:
         "README.md",
         ".gitignore",
         "src/my_extension/__init__.py",
-        "src/my_extension/extension.py",
-        "src/my_extension/hello_cli.py",
+        "src/my_extension/my_extension_ext.py",
+        "src/my_extension/my_extension_cli_commands.py",
+        "src/my_extension_main_screen/__init__.py",
+        "src/my_extension_main_screen/my_extension_main_screen_cli.py",
+        "src/my_extension_main_screen/my_extension_main_screen_controller.py",
+        "src/my_extension_main_screen/my_extension_main_screen_model.py",
+        "src/my_extension_main_screen/my_extension_main_screen.bsml",
+        "src/my_extension_main_screen/my_extension_main_screen.tcss",
+        "src/my_extension_services/__init__.py",
+        "src/my_extension_services/my_extension_default_service.py",
         "tests/__init__.py",
         "tests/test_my_extension.py",
         "resources/help/README.md",
     }
     manifest = (target / "extension.yaml").read_text(encoding="utf-8")
     assert "name: my-extension" in manifest
-    assert "entry_point: my_extension.extension:MyExtension" in manifest
+    assert "entry_point: my_extension.my_extension_ext:MyExtension" in manifest
     assert f'sdk: "{ExtensionScaffolder().plan("x").sdk_range}"' in manifest
 
 

@@ -1,6 +1,6 @@
 # BRAVE SDK Example Extensions
 
-This folder contains production-style reference extensions for SDK consumers.
+This folder contains reference extensions for SDK consumers.
 
 ## Included extensions
 
@@ -31,8 +31,8 @@ This folder contains production-style reference extensions for SDK consumers.
 
 ```bash
 ./bin/brave-cli.sh \
-  extensions/http-client \
-  extensions/auth \
+  extensions/brave-http-client \
+  extensions/brave-auth \
   extensions/brave_tui \
   examples/extensions
 ```
@@ -88,7 +88,7 @@ Expected outcomes:
 - Component pages open with left/right split.
 - Left pane shows accordion usecases with rendered previews and run buttons.
 - Right pane shows BSML + TCSS + Python logic + event payload details.
-- `input pattern` rejects invalid keys and accepts `abc-123` style input.
-- `date-picker schedule` accepts `YYYY-MM-DD` values and enforces ordering rules.
+- `input pattern` rejects a value that does not match `^[a-z]{3}-\d{3}$`, and accepts `abc-123`.
+- `date-picker schedule` uses the range 2026-01-01 to 2026-12-31 and the `YYYY-MM-DD` format.
 - Inter-extension demo writes metadata, then reads it back with preview.
 - Workflow DSL opens step 1 first; each `n` advances to the next step and finally summary.

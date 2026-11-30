@@ -2,7 +2,7 @@
 
 import pytest
 
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.bus.serialization import OutputSerializer
 from brave.core.exceptions import SerializationError
 

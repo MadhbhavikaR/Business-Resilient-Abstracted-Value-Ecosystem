@@ -8,7 +8,7 @@
 
 Deletes a session and its saved content. The word `confirm` is required. Without it, the command shows the usage line and deletes nothing.
 
-Needs an unlocked secret store.
+Needs an unlocked master key.
 
 ## Example
 

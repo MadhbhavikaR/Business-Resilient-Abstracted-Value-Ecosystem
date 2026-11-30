@@ -1,0 +1,35 @@
+exit=2
+stdout=usage: brave exec [-h] [--extension SOURCE] [--config FILE]
+                  [--master-key-mode {auto,prompt,env,managed}]
+                  [--log-level {debug,info,warning,error,critical}] [--list]
+                  [--json]
+                  ...
+
+Run an extension command without the TUI. Global options must come before
+COMMAND. Run 'brave exec --list' to see commands, and 'brave exec COMMAND
+--help' for its inputs.
+
+positional arguments:
+  COMMAND [INPUTS]      command name followed by its inputs
+
+options:
+  -h, --help            show this help message and exit
+  --extension SOURCE    extension source: local path, local:<path>,
+                        pypi:<pkg>==<ver>, git:<repo>, zip:<archive>.
+                        Repeatable.
+  --config FILE         central config file, repeatable in precedence order
+  --master-key-mode {auto,prompt,env,managed}
+                        secrets master-key mode (default: auto)
+  --log-level {debug,info,warning,error,critical}
+                        log level written to stderr (default: warning)
+  --list                list every available command
+  --json                print JSON instead of text
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

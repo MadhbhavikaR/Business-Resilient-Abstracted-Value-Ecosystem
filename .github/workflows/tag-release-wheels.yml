@@ -3,7 +3,7 @@ name: Tag Release Wheels
 on:
   push:
     tags:
-      - "v*"
+      - "r[0-9]*"
 
 permissions:
   contents: write
@@ -25,6 +25,14 @@ jobs:
             exit 1
           fi
 
+      - name: Validate epoch release tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^r[0-9]+$ ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not an epoch tag. Use r<epoch>, for example r1794907853."
+            exit 1
+          fi
+          echo "RELEASE_EPOCH=${GITHUB_REF_NAME#r}" >> "$GITHUB_ENV"
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -39,11 +47,25 @@ jobs:
       - name: Build wheels
         run: ./bin/build.sh --target all --output-dir output
 
+      - name: Build catalog assets
+        env:
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          uv run --system-certs python bin/build-catalog.py \
+            --wheel-dir output \
+            --out-dir output \
+            --epoch "$RELEASE_EPOCH" \
+            --base-url "https://github.com/${RELEASE_REPOSITORY}/releases/download/${RELEASE_TAG}/"
+
       - name: Create release and attach wheels
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          files: output/*.whl
+          files: |
+            output/*.whl
+            output/brave-marketplace.json
+            output/brave-framework.json
           fail_on_unmatched_files: true
           overwrite_files: true
         env:

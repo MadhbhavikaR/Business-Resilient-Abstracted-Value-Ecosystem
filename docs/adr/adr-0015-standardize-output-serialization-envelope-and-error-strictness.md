@@ -16,7 +16,7 @@ Proposed | **Accepted** | Rejected | Superseded | Deprecated
 
 ## Context
 
-BRAVE outputs may cross process boundaries and need stable serialization semantics. Loose encoding/decoding policies can hide malformed payloads and break compatibility unexpectedly. Current serializer behavior defines:
+BRAVE outputs can cross process boundaries and need stable serialization semantics. Loose encoding/decoding policies can hide malformed payloads and break compatibility unexpectedly. Current serializer behavior defines:
 
 - a canonical JSON envelope containing identity, type, timestamps, producer, attributes, and payload,
 - strict malformed-document errors,
@@ -68,7 +68,7 @@ Adopt a strict JSON output envelope contract:
 ## Implementation Notes
 
 - **IMP-001**: Preserve envelope shape in [serialization.py](../../src/brave/core/bus/serialization.py).
-- **IMP-002**: Keep `Output` validation boundaries in [output.py](../../src/brave/core/bus/output.py) and [brave_core_sdk/output.py](../../src/brave_core_sdk/output.py).
+- **IMP-002**: Keep `Output` validation boundaries in [brave_core_sdk/output.py](../../src/brave_core_sdk/output.py).
 - **IMP-003**: Maintain explicit `SerializationError` failure signaling paths.
 
 ## References

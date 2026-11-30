@@ -1,0 +1,53 @@
+exit=1
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 19:25:28,616 ERROR    brave.engine.engine: engine start failed
+Traceback (most recent call last):
+  File "src/brave/engine/engine.py", line 137, in start
+    for service_name, instance in dict(extension.provide_services(context) or {}).items():
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/agents/src/agents/agents_ext.py", line 40, in provide_services
+    self._tui.register(services)
+  File "extensions/agents/src/agents/agents_tui_controller.py", line 55, in register
+    sdk = services.get("tui.sdk")
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/engine/services.py", line 60, in get
+    raise KeyError(f"unknown service '{name}'")
+KeyError: "unknown service 'tui.sdk'"
+Traceback (most recent call last):
+  File ".venv/bin/brave", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "src/brave/run.py", line 18, in main
+    return _DEFAULT_RUNNER.main(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/app_runner.py", line 119, in main
+    return ExecCommand(self).main(args_list[1:])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/exec_cli/exec_command.py", line 39, in main
+    return self._main(argv)
+           ^^^^^^^^^^^^^^^^
+  File "src/brave/exec_cli/exec_command.py", line 56, in _main
+    engine = self._runner.start_platform(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/app_runner.py", line 82, in start_platform
+    engine.start(registry)
+  File "src/brave/engine/engine.py", line 137, in start
+    for service_name, instance in dict(extension.provide_services(context) or {}).items():
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/agents/src/agents/agents_ext.py", line 40, in provide_services
+    self._tui.register(services)
+  File "extensions/agents/src/agents/agents_tui_controller.py", line 55, in register
+    sdk = services.get("tui.sdk")
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/engine/services.py", line 60, in get
+    raise KeyError(f"unknown service '{name}'")
+KeyError: "unknown service 'tui.sdk'"

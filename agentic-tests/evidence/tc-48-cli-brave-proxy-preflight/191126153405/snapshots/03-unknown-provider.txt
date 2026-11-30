@@ -1,0 +1,13 @@
+exit=2
+stdout=
+stderr=copilot harness is not installed in the repo environment, so /copilot is unavailable. fix: uv pip install -e extensions/agents-harness-copilot
+.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+error: brave-proxy provider 'nosuch' is not configured. fix: use one of ['lab', 'marketplace']

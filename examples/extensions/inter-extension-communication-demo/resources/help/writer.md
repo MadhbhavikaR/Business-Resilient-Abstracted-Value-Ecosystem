@@ -15,10 +15,6 @@ Capabilities:
 - `inter.demo.path` — returns structured metadata (`path`, `bytes`, `sha256`, `message`, `generated_at`)
 - `inter.demo.read` — returns structured metadata + preview text for consumers
 
-Service:
-
-- `inter.demo.share` — internal service object used by peer extensions.
-
 Screen composition:
 
 - Workspace page labels and markdown templates are sourced from

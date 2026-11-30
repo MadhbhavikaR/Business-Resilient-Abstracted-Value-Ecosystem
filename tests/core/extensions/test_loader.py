@@ -7,6 +7,7 @@ import pytest
 
 from brave.core.extensions import ExtensionContract, ExtensionManifest, load_extension
 from brave.core.exceptions import ExtensionLoadError
+from brave.core.extensions import tui_sdk_range_check
 
 
 @pytest.fixture()
@@ -75,6 +76,38 @@ def test_non_callable_target_raises(ext_module):
 def test_factory_returning_non_contract_raises(ext_module):
     with pytest.raises(ExtensionLoadError, match="did not produce an ExtensionContract"):
         load_extension(_manifest("fake_ext:broken_factory"))
+
+
+def test_tui_sdk_range_mismatch_raises_before_import(ext_module, monkeypatch):
+    class _Dist:
+        @staticmethod
+        def locate_file(_path):
+            return "/fake/site-packages"
+
+    monkeypatch.setattr(tui_sdk_range_check, "version", lambda _name: "0.1.0")
+    monkeypatch.setattr(tui_sdk_range_check, "distribution", lambda _name: _Dist())
+    manifest = ExtensionManifest(name="fake", entry_point="fake_ext:make_fake", tui_sdk=">=0.2,<0.3")
+
+    with pytest.raises(ExtensionLoadError, match="requires brave-tui-sdk '>=0.2,<0.3' but 0.1.0"):
+        load_extension(manifest)
+
+
+def test_tui_sdk_range_missing_package_raises(ext_module, monkeypatch):
+    def not_installed(_name):
+        raise tui_sdk_range_check.PackageNotFoundError(_name)
+
+    monkeypatch.setattr(tui_sdk_range_check, "version", not_installed)
+    manifest = ExtensionManifest(name="fake", entry_point="fake_ext:make_fake", tui_sdk=">=0.1,<0.2")
+
+    with pytest.raises(ExtensionLoadError, match="brave-tui-sdk is not installed"):
+        load_extension(manifest)
+
+
+def test_tui_sdk_range_match_loads(ext_module, monkeypatch):
+    monkeypatch.setattr(tui_sdk_range_check, "version", lambda _name: "0.1.0")
+    manifest = ExtensionManifest(name="fake", entry_point="fake_ext:make_fake", tui_sdk=">=0.1,<0.2")
+
+    assert load_extension(manifest).name == "fake"
 
 
 def test_name_mismatch_raises(ext_module):

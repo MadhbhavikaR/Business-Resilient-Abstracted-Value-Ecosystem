@@ -6,7 +6,7 @@
 
 ## Description
 
-Shows a table of every runtime worker and every live Python thread. The table appears in the output panel. The footer shows a short confirmation.
+Shows a table of every runtime worker and every live Python thread.
 
 Columns:
 
@@ -18,10 +18,6 @@ Columns:
 - `ELAPSED`: run time for running workers. Total run time for finished workers.
 - `LAST EVENT`: last `runtime.worker.*` event seen for the worker.
 - `ERROR`: error text for failed workers. Truncated to 60 characters.
-
-Active workers appear first. The last 50 finished workers follow, newest first.
-
-The summary line shows the worker count, the running count, and the OS thread count.
 
 ## See Also
 

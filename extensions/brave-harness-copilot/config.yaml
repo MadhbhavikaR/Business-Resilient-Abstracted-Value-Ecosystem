@@ -1,0 +1,6 @@
+# Default values for the brave-harness-copilot extension.
+# Harness settings come from the shared agents section, so this file has no keys.
+settings_schema:
+  descriptions:
+    exact: {}
+    regex: {}

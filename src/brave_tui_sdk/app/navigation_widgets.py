@@ -368,6 +368,20 @@ class NavigationWidgets:
     class DialogMarkupWidget(Vertical):
         """Simple bounded dialog container rendered inline."""
 
+        DEFAULT_CSS = """
+        DialogMarkupWidget {
+            width: 1fr;
+            height: auto;
+            padding: 0 1;
+            border: round $accent;
+        }
+        DialogMarkupWidget > .dialog-title {
+            width: 1fr;
+            color: $accent;
+            text-style: bold;
+        }
+        """
+
         def __init__(self, node: UINode, app: BraveApp) -> None:
             """Store the dialog markup node and the app that renders its content.
 

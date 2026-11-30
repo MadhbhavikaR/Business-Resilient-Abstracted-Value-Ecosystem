@@ -14,10 +14,13 @@ class HarnessEvent:
 
     Attributes:
         kind: Portable event kind.
-        text: Text fragment for TEXT_DELTA events, or empty text.
+        text: Text fragment for TEXT_DELTA events. The question text for QUESTION events.
+            Empty for other kinds.
+        choices: Answer options for QUESTION events. Empty for a free-text question.
         raw: Native record, kept for diagnostics. Not part of the contract.
     """
 
     kind: HarnessEventKind
     text: str = ""
+    choices: tuple[str, ...] = ()
     raw: dict[str, Any] | None = None

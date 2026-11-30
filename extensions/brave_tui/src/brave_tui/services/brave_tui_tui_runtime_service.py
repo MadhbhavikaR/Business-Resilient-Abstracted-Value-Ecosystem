@@ -22,6 +22,8 @@ class TuiRuntimeService:
             self.runtime().bind_services(services)
 
     def apply_general_config(self, context: object) -> None:
+        root = getattr(context, "root", None) if context is not None else None
+        self.runtime().set_extension_root(root)
         config = getattr(context, "config", None) if context is not None else None
         if config is None:
             return

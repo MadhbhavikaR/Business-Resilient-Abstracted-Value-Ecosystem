@@ -6,10 +6,33 @@ from textual.widgets import ProgressBar
 
 from brave_tui_sdk.app.feedback_widgets import FeedbackWidgetFactory
 from brave_tui_sdk.parser.ui_node import UINode
+import pytest
 
 
 def _progress_node(attrs: dict[str, str]) -> UINode:
     return UINode(tag="progress", attrs=attrs)
+
+
+def _alert_node(attrs: dict[str, str]) -> UINode:
+    return UINode(tag="alert", attrs=attrs, children=["Sync delayed"])
+
+
+def test_alert_defaults_to_info_severity() -> None:
+    widget = FeedbackWidgetFactory.build_alert_widget(_alert_node({}))
+
+    assert widget.has_class("-severity-info")
+
+
+def test_alert_applies_severity_class() -> None:
+    widget = FeedbackWidgetFactory.build_alert_widget(_alert_node({"severity": "Warning"}))
+
+    assert widget.has_class("-severity-warning")
+    assert not widget.has_class("-severity-info")
+
+
+def test_alert_rejects_unknown_severity() -> None:
+    with pytest.raises(ValueError, match="severity 'loud' is invalid"):
+        FeedbackWidgetFactory.build_alert_widget(_alert_node({"severity": "loud"}))
 
 
 def test_progress_without_total_is_determinate_bar_out_of_100() -> None:

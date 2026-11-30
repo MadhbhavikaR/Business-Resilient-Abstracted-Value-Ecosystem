@@ -1,0 +1,13 @@
+exit=2
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 20:12:21,124 WARNING  agents.agents_tui_controller: agents: no TUI runtime in services (tui.sdk); the /agents:confirm slash command is not registered
+error: agents: cannot read question file 'nope': [Errno 2] No such file or directory: 'nope'. fix: pass a readable JSON file path or the question JSON text.

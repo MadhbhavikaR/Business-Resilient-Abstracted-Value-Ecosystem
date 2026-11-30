@@ -1,0 +1,8 @@
+name: brave-workflows
+description: Discovers, runs, and checkpoints Serverless workflows through capability providers.
+version: "0.1.0"
+sdk: ">=0.1,<0.2"
+entry_point: brave_workflows.brave_workflows_extension:WorkflowsExtension
+capabilities:
+  - workflow.service
+  - interaction.request

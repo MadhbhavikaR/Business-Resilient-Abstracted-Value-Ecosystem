@@ -1,0 +1,15 @@
+exit=2
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+usage: brave exec http:request [-h] [--json] [--body BODY]
+                               [--content-type CONTENT_TYPE]
+                               {GET,POST,PUT,PATCH,DELETE} path
+brave exec http:request: error: argument method: invalid choice: 'TRACE' (choose from 'GET', 'POST', 'PUT', 'PATCH', 'DELETE')

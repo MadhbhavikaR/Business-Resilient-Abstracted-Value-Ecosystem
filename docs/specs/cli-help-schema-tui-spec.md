@@ -7,7 +7,7 @@
 | Goal | Turn a CLI tool's `--help` output into a reviewed YAML spec, then show that spec as a TUI form. |
 | Status | `planned` |
 | Date | 2026-11-03 |
-| Location | `extensions/cli_tui/` (first-party BRAVE extension; planned, not yet created. Task T6 creates it.) |
+| Location | `extensions/cli_tui/` (first-party BRAVE extension. Task T6 creates it.) |
 | First target | `vim` (`vim --help`, VIM 9.1) |
 | Spec format | `cli-spec` version `0.1` (YAML, validated by JSON Schema) |
 

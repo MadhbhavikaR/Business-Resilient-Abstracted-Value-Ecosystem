@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from brave.core.config.models import Config
 from brave.exec_cli.catalog_entry import CatalogEntry
 from brave_core_sdk import ExtensionContract
 
@@ -24,11 +25,15 @@ class CommandCatalog:
             self._entries[name] = entry
 
     @classmethod
-    def build(cls, extensions: Mapping[str, ExtensionContract]) -> CommandCatalog:
-        """Collect ``cli_commands()`` from every started extension."""
+    def build(cls, extensions: Mapping[str, ExtensionContract], config: Config) -> CommandCatalog:
+        """Collect ``cli_commands(section)`` from every started extension.
+
+        Each extension receives its own ``extensions.<name>`` config section.
+        """
         entries: list[CatalogEntry] = []
         for extension_name, extension in extensions.items():
-            for command in extension.cli_commands():
+            section = config.section(f"extensions.{extension_name}")
+            for command in extension.cli_commands(section):
                 entries.append(CatalogEntry(extension_name=extension_name, command=command))
         return cls(entries)
 

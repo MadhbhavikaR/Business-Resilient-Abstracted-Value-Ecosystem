@@ -1,7 +1,8 @@
 """BRAVE agents SDK: harness contract, adapter base, and invoke facade."""
 
 from brave_agents_sdk.cancel_signal import CancelSignal
-from brave_agents_sdk.harness_adapter import EventCallback, HarnessAdapter
+from brave_agents_sdk.harness_adapter import EventCallback, HarnessAdapter, QuestionCallback
+from brave_agents_sdk.harness_approval_store import HarnessApprovalStore
 from brave_agents_sdk.harness_capabilities import HarnessCapabilities
 from brave_agents_sdk.harness_check_command import HarnessCheckCommand
 from brave_agents_sdk.harness_error import HarnessError
@@ -19,6 +20,7 @@ __all__ = [
     "CancelSignal",
     "EventCallback",
     "HarnessAdapter",
+    "HarnessApprovalStore",
     "HarnessCapabilities",
     "HarnessCheckCommand",
     "HarnessError",
@@ -30,5 +32,6 @@ __all__ = [
     "HarnessService",
     "HarnessStatus",
     "NeverCancelSignal",
+    "QuestionCallback",
     "SubprocessHarnessAdapter",
 ]

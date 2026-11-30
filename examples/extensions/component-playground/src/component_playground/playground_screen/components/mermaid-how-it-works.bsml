@@ -1,0 +1,1 @@
+<p id="mermaid-how-it-works">Renders a Mermaid diagram as text through the TUI SDK canvas namespace. Supports flowchart, state, ER, class, and sequence diagrams.</p>

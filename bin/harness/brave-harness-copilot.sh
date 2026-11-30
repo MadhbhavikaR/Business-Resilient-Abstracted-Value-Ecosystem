@@ -84,7 +84,7 @@ locate_runtime() {
 run_check() {
   local runtime
   if runtime="$(locate_runtime)"; then
-    echo "${HARNESS}: runtime available at $runtime"
+    echo "${HARNESS}: runtime found at $runtime"
     return 0
   fi
   echo "${HARNESS}: runtime not available. fix: run ./bin/harness/brave-harness-${HARNESS}.sh install --yes" >&2

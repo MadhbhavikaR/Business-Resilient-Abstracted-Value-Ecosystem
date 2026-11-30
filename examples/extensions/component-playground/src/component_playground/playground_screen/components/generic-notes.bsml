@@ -1,1 +1,1 @@
-<p id="generic-notes">Each usecase includes left render guidance and right implementation contracts.</p>
+<p id="generic-notes">Each usecase has two panels. The left panel shows the rendered widget. The right panel shows the code that creates it.</p>

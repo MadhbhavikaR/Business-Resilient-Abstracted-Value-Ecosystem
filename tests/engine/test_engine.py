@@ -12,7 +12,10 @@ from brave.core.extensions.manifest import ExtensionManifest
 from brave.core.extensions.registry import ExtensionRegistry
 from brave.engine import RESULTS_CHANNEL, Engine
 from brave.engine.logging_setup import _HANDLER_MARKER
+from brave_core_sdk import CliCommand, CliResult
 from brave_core_sdk.blocking_gate import BLOCKING_GATE_SERVICE
+from brave_core_sdk.cli_catalog_service import CLI_CATALOG_SERVICE
+from doubles.exec_cli.commands_extension import CommandsExtension
 
 
 def _write_plugin(directory: Path, name: str, body: str, dependencies=()) -> ExtensionManifest:
@@ -352,7 +355,7 @@ def test_duplicate_service_name_raises_value_error(tmp_path):
     engine = Engine(Config(values={}, sources={}))
     with pytest.raises(ValueError, match="duplicate service name 'dup.svc'"):
         engine.start(registry)
-    assert engine.services.names == (BLOCKING_GATE_SERVICE,)
+    assert engine.services.names == (BLOCKING_GATE_SERVICE, CLI_CATALOG_SERVICE)
     assert engine._extensions == {}
     assert engine.lifecycle.state_of("p1") == "stopped"
     assert engine.lifecycle.state_of("p2") == "stopped"
@@ -432,3 +435,13 @@ def test_run_failure_logs_error_before_reraising(tmp_path, caplog):
     with pytest.raises(RuntimeError, match="run boom"):
         engine.run()
     assert any(r.levelno == logging.ERROR and "engine run failed" in r.getMessage() for r in caplog.records)
+
+
+def test_cli_catalog_service_lists_commands_of_started_extensions():
+    command = CliCommand(name="demo:ping", summary="ping", handler=lambda _: CliResult(text="pong"))
+    engine = Engine(Config(values={}, sources={}))
+    engine._extensions["demo"] = CommandsExtension((command,))
+
+    entries = engine.services.get(CLI_CATALOG_SERVICE).entries()
+
+    assert [(entry.extension_name, entry.command.name) for entry in entries] == [("demo", "demo:ping")]

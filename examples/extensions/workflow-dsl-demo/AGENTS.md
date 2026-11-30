@@ -10,4 +10,4 @@ Shows a Serverless Workflow 0.8 definition that calls peer capabilities.
 - Call peer capabilities through `refName` in `functionRef`. Do not add `capability` or `payload` keys under an action. The loader rejects them.
 
 ## Verification
-- `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py -k workflow_dsl`
+- `uv run --system-certs pytest -q examples/extensions/component-playground/tests/test_hello_world_example.py -k workflow_dsl`

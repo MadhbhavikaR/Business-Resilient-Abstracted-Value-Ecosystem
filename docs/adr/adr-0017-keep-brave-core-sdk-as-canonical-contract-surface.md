@@ -66,7 +66,7 @@ Treat `brave_core_sdk` as the canonical contract package for extension/public in
 ## Implementation Notes
 
 - **IMP-001**: Preserve canonical exports in [brave_core_sdk/__init__.py](../../src/brave_core_sdk/__init__.py).
-- **IMP-002**: Keep compatibility wrappers in [core/extensions/contract.py](../../src/brave/core/extensions/contract.py), [core/extensions/cli_contract.py](../../src/brave/core/extensions/cli_contract.py), and [core/bus/output.py](../../src/brave/core/bus/output.py).
+- **IMP-002**: Import the canonical types from [brave_core_sdk](../../src/brave_core_sdk/). Do not keep compatibility wrappers in `brave.core`.
 - **IMP-003**: Maintain documentation guidance in [core-extensions.md](../../docs/architecture/core-extensions.md) and [brave-core-sdk-reference.md](../../docs/architecture/brave-core-sdk-reference.md).
 
 ## References

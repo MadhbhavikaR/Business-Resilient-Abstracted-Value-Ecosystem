@@ -4,7 +4,6 @@ status: "Accepted"
 date: "2026-11-05"
 authors: "Prasad Madhbhavikar"
 tags: ["architecture", "decision", "workflow", "serverless-workflow"]
-supersedes: "ADR-0010"
 superseded_by: ""
 ---
 
@@ -42,7 +41,7 @@ Two formats create drift. The planned agentic workflow runtime needs control flo
 
 - **NEG-001**: Existing custom `steps:` workflows, if any exist outside this repo, stop working. This repo has no such workflows.
 - **NEG-002**: Serverless Workflow 0.8 cannot express every agent concept. Each gap needs a `brave.*` extension, which adds a maintenance cost.
-- **NEG-003**: The current runner has known gaps (no retries, no checkpoints, a `pipe` value that is echoed but not forwarded). These gaps must be fixed in the runtime work before agent steps are added.
+- **NEG-003**: The current runner has no retries and no checkpoints. Agent steps are added only after the runtime work adds them.
 
 ## Alternatives Considered
 
@@ -59,16 +58,16 @@ Two formats create drift. The planned agentic workflow runtime needs control flo
 ### Move the state-machine runner into core now
 
 - **ALT-005**: **Description**: Move `ServerlessWorkflowRunner` into `brave.core.workflow` in this change.
-- **ALT-006**: **Rejection Reason**: Deferred. The runner needs the kernel and run-state work in phase 1 of the spec first. Moving it now would copy gaps into core.
+- **ALT-006**: **Rejection Reason**: Deferred. The runner needs kernel and run-state work first. Moving it now would copy the current runner limits into core.
 
 ## Implementation Notes
 
 - **IMP-001**: Contract: [core-workflow.md](../architecture/core-workflow.md).
-- **IMP-002**: Runtime code and tests: [extensions/workflows](../../extensions/workflows). The phased plan that used to live in `docs/specs/` is no longer in the repo.
+- **IMP-002**: Runtime code and tests: [extensions/brave-workflows](../../extensions/brave-workflows).
 - **IMP-003**: Removed files: `src/brave/core/workflow/workflow_dsl_engine.py` and `tests/core/workflow/test_workflow_dsl_engine.py`.
 
 ## References
 
 - **REF-001**: ADR-0010, "Use fail-fast declarative workflow dispatch with shared context". Deleted. Superseded by this ADR.
 - **REF-002**: [core-workflow.md](../architecture/core-workflow.md)
-- **REF-003**: [extensions/workflows/AGENTS.md](../../extensions/workflows/AGENTS.md)
+- **REF-003**: [extensions/brave-workflows/AGENTS.md](../../extensions/brave-workflows/AGENTS.md)

@@ -23,13 +23,11 @@ from brave_tui_sdk.sdk_runtime import TuiSdkRuntime
 from brave_tui_sdk.sdk_state import TuiSdkState
 from brave_tui_sdk.sdk_status import TuiSdkStatus
 from brave_tui_sdk.sdk_surfaces import TuiSdkSurfaces
-from brave_tui_sdk.sdk_workflow import TuiSdkWorkflow
 from brave_tui_sdk.screen_templates import (
     BsmlTemplateEngine,
     BsmlTemplateError,
     RenderedBsmlComponent,
 )
-from brave_tui_sdk.step_def import StepDef
 from brave_tui_sdk.surface_descriptor import (
     LIFETIME_MODAL,
     LIFETIME_OVERLAY,
@@ -38,7 +36,17 @@ from brave_tui_sdk.surface_descriptor import (
     LIFETIME_WORKFLOW,
     SurfaceDescriptor,
 )
-from brave_tui_sdk.workflow_definition import WorkflowDefinition
+from brave_tui_sdk.workspace_layout import (
+    BsmlNode,
+    ButtonNode,
+    CodeNode,
+    CollapsibleNode,
+    ContainerNode,
+    MarkdownNode,
+    PreviewNode,
+    ScrollNode,
+    TextNode,
+)
 
 __all__ = [
     "BraveApp",
@@ -59,7 +67,15 @@ __all__ = [
     "BsmlTemplateError",
     "RenderedBsmlComponent",
     "SurfaceDescriptor",
-    "StepDef",
+    "BsmlNode",
+    "ButtonNode",
+    "CodeNode",
+    "CollapsibleNode",
+    "ContainerNode",
+    "MarkdownNode",
+    "PreviewNode",
+    "ScrollNode",
+    "TextNode",
     "TuiExtensionSdk",
     "TuiSdkArtifacts",
     "TuiSdkBreadcrumbs",
@@ -71,9 +87,7 @@ __all__ = [
     "TuiSdkState",
     "TuiSdkStatus",
     "TuiSdkSurfaces",
-    "TuiSdkWorkflow",
     "UIEvent",
     "UINode",
-    "WorkflowDefinition",
     "parse_markup",
 ]

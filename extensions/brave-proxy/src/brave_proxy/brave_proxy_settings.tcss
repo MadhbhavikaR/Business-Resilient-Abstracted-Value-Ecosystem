@@ -1,0 +1,36 @@
+#brave-proxy-settings {
+  align: left top;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: round #6fc7ff;
+  background: $surface;
+  padding: 0 1;
+  overflow-y: auto;
+}
+
+#brave-proxy-title {
+  text-style: bold;
+  color: #88dfff;
+}
+
+#brave-proxy-columns {
+  layout: horizontal;
+  height: auto;
+}
+
+#brave-proxy-blacklist-column,
+#brave-proxy-whitelist-column {
+  width: 1fr;
+  height: auto;
+}
+
+#brave-proxy-move-column {
+  width: 7;
+  height: auto;
+  align: center middle;
+}
+
+#brave-proxy-feedback {
+  color: $error;
+}

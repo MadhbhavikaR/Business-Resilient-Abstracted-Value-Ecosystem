@@ -1,0 +1,27 @@
+exit=0
+stdout=usage: brave [-h] [--config FILE]
+             [--master-key-mode {auto,prompt,env,managed}]
+             [extensions ...]
+
+Run BRAVE with discovered extensions.
+
+positional arguments:
+  extensions            extension sources: local paths, local:<path>,
+                        pypi:<pkg>==<ver>, git:<repo>, zip:<archive>
+
+options:
+  -h, --help            show this help message and exit
+  --config FILE         central config file, repeatable in precedence order
+  --master-key-mode {auto,prompt,env,managed}
+                        secrets master-key mode: auto|prompt|env|managed (auto
+                        prompts on TTY, otherwise managed unless env key
+                        exists)
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

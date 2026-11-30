@@ -1,32 +1,43 @@
 # Core workflow
 
-This page explains workflows. It explains the file format, the operations that a workflow can call, how inputs are set, and how runs are stored.
+Scope: this page explains workflows. A workflow is a Serverless Workflow YAML file that the `brave-workflows` extension runs. Source: `extensions/brave-workflows/src/brave_workflows/` and `src/brave_core_sdk/workflow*.py`.
 
 ## Summary
 
-- A workflow is a Serverless Workflow 0.8 YAML file.
-- The `workflows` extension finds, runs, and resumes workflows.
-- A workflow calls operations. The `brave://command` operation runs a command of a started extension.
-- A workflow stores its inputs in `metadata`.
+- A workflow is a YAML file with `states` and `functions`.
+- The `brave-workflows` extension lists, runs, and resumes workflows.
+- A `brave://` operation calls a capability, a command, a harness, or a JSON Schema check.
+- A workflow declares its input defaults and input schema in `metadata`.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `workflow:list` | List the workflows in the workflows folder. |
+| `workflow:list` | List the workflows. Each entry has the id, the default inputs, and the input schema. |
 | `workflow:run <id> [--inputs JSON]` | Run one workflow. `--inputs` takes a JSON object. |
-| `workflow:resume <run_id>` | Resume a run that stopped. |
+| `workflow:resume <run_id>` | Resume a stopped run from its checkpoint. |
 
-Each command runs through `brave exec`. See [extension-cli.md](./extension-cli.md).
+## Workflow locations
+
+The extension loads workflows from two places:
+
+- The folder `workflows_dir`. Each `.yaml` or `.yml` file in the folder is a workflow. The workflow id is the `id` field of the file. The extension raises `ValueError` when the folder does not exist, when it has no YAML file, or when a file has no `id`.
+- The `workflows` list in the `extension.yaml` of each extension. See [core-extensions.md](./core-extensions.md).
+
+A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. The extension loads declared workflows at start. A declared workflow id that already exists raises `WorkflowError` with the text `declared twice`.
+
+The extension registers each declared workflow as a TUI slash command, `/<extension>:<id>`. The slash command reads arguments as `key=value` tokens. A value that is valid JSON keeps its JSON type. Any other value is text.
+
+Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
 
 ## Options
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `workflows_dir` | `workflows` | The folder with the workflow files. A relative path starts in the extension folder. Use an absolute path in an override file. |
-| `runs_dir` | `.brave/workflow-runs` | The folder for run records. A relative path starts in the current folder. |
+| `workflows_dir` | `workflows` | The folder with the workflow files. A relative path resolves against the extension folder. |
+| `runs_dir` | `.brave/workflow-runs` | The folder with one sub-folder for each run. A relative path resolves against the current working directory. |
 
-Set an option with an override file:
+Set an option in an override file. See [core-config.md](./core-config.md):
 
 ```yaml
 extensions:
@@ -40,47 +51,63 @@ A workflow file has these parts:
 
 | Part | Purpose |
 | --- | --- |
-| `id` | The workflow name. The command `workflow:run` uses it. |
-| `specVersion` | Must be `"0.8"`. |
+| `id` | The workflow id. |
+| `specVersion` | The Serverless Workflow version. The example files use `"0.8"`. |
 | `start` | The name of the first state. |
-| `states` | The states. Each state has an `operation` type and actions. |
-| `functions` | The operations that the states call. |
-| `metadata.brave.inputs` | The default input values, as a JSON object in text form. |
-| `metadata.brave.inputSchema` | The input schema, as a JSON Schema object in text form. |
+| `states` | The states. Each state has a `name`, a `type`, `actions`, and a `transition`. |
+| `functions` | The operations. Each function has a `name` and an `operation` URI. |
+| `metadata` | The keys `brave.inputs` and `brave.inputSchema`. Each key holds JSON text. |
 
-The guide [extension-guide.md](./extension-guide.md), section 9, shows a complete workflow that runs.
+`brave.inputs` holds a JSON object with the default input values. `brave.inputSchema` holds a JSON Schema object for the inputs. The extension raises an error when either value is not a JSON object.
+
+This example sets the input defaults and the input schema. It omits the other parts of the file:
+
+```yaml
+id: sdk_onboarding
+specVersion: "0.8"
+metadata:
+  brave.inputs: '{"developer":"Extension developer"}'
+  brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer"}}}'
+```
+
+This example defines a function. A state calls it through `functionRef`:
+
+```yaml
+functions:
+  - name: writerMetadata
+    operation: brave://capability/inter.demo.path
+```
 
 ## Inputs
 
-Inputs are set in this order. An earlier source wins:
+The run merges inputs in this order. A later source wins:
 
-1. Values given with `--inputs`.
-2. Values saved from an earlier run.
-3. Values from standard input, when the input is piped.
-4. The defaults in `metadata.brave.inputs`.
-5. The `default` key of the property in `inputSchema`.
-5. The answer to a question, for each required input that is still missing.
+1. The `default` key of each property in `brave.inputSchema`.
+2. The values of `brave.inputs`.
+3. The values of `--inputs`.
 
-Put defaults in `brave.inputs` or in the `default` key of `inputSchema`. A value from `brave.inputs` wins over a schema `default`. A run that has no value for the input fails with `unresolved expression`.
+The merged inputs must match `brave.inputSchema`. The extension raises `ValueError` with the text `invalid inputs` when they do not match.
 
 ## Operations
 
-| Operation | Status | Purpose |
-| --- | --- | --- |
-| `brave://command` | Works | Runs a command by name. Pass the command name and its arguments. |
-| `brave://capability/<service>:<method>` | Works (not verified on a live host) | Calls a public method on a peer extension service. The service must exist and the method must be public. |
-| `brave://harness/invoke` | Not verified on a live host | Calls an agents harness. |
-| `brave://validate/json-schema` | Not verified on a live host | Checks a value against a JSON Schema. |
+A function `operation` uses one of these URIs:
 
-Example of a `brave://command` function:
+| URI | Required arguments | Behaviour |
+| --- | --- | --- |
+| `brave://capability/<service>:<method>` | None in the URI. Pass the method arguments in `arguments`. | Calls a public method (a name that does not start with `_`) on the service `<service>` from the service registry. A missing service or method raises `WorkflowError`. |
+| `brave://command` | `command` (text). Optional: `arguments` (object). | Runs the command `command` with `arguments`. |
+| `brave://harness/invoke` | `prompt` (text). Optional: `harness` (text), `outputSchema` (object). | Calls the service `agents.invoke.<harness>:invoke`. It runs the prompt again only when the output does not match `outputSchema`. |
+| `brave://validate/json-schema` | `schema` (object). `value` is the value to check. | Returns `valid: true` when `value` matches `schema`. Otherwise it fails the step and lists every error. |
+
+A URI that does not start with `brave://` raises `WorkflowError`. A URI that the parser does not know also raises `WorkflowError`.
+
+This function calls a command. Pass the command name in `command` and the arguments in `arguments`:
 
 ```yaml
 functions:
   - name: greet
     operation: brave://command
 ```
-
-The state passes the command name and the arguments in `arguments`:
 
 ```yaml
 arguments:
@@ -89,28 +116,26 @@ arguments:
     who: "${ .inputs.who }"
 ```
 
-### Note on `brave://capability`
-
-The workflows extension resolves `<service>` in the engine service registry with `get()`. It reads the method with `getattr`. The method must be public and must return a mapping or a dataclass. A missing service or method raises `WorkflowError` at run time. The call is covered by unit tests, but it is not verified on a live host.
-
 ## Run records
 
-Each run creates a folder in `runs_dir`. The folder name starts with `run-` and a unique text value. The folder holds the result of each step. Use `workflow:resume <run_id>` to continue a run that stopped.
+Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. The folder holds these files:
+
+| File | Content |
+| --- | --- |
+| `checkpoint.json` | The saved state of the run, including its inputs. |
+| `events.jsonl` | The run events, one JSON object for each line. |
+
+`workflow:resume <run_id>` loads `checkpoint.json` and runs the workflow again from the saved position. The command uses the saved inputs. It raises an error when the checkpoint does not exist or when the run already succeeded.
 
 ## SDK helpers
 
-The SDK provides helpers for workflow files:
+The SDK in `brave_core_sdk` provides these workflow types:
 
 | Name | Purpose |
 | --- | --- |
-| `ServerlessWorkflowCatalog` | Loads all workflow files of a folder. Use `load_from_directory(path)`, `get(id)`, and `ids()`. |
-| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, `source_path`. Properties: `default_inputs`, `input_schema`. |
-| `WorkflowInputResolver` | Builds the inputs of a run in the order above. |
-| `WorkflowInputError` | The error for a bad input. It is a `ValueError`. |
+| `ServerlessWorkflowCatalog` | Loads workflow files. Use `load_from_directory(path)`, `load_from_files(paths)`, `get(id)`, and `ids()`. |
+| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, and `source_path`. Properties: `default_inputs` and `input_schema`. |
+| `WorkflowInputResolver` | Resolves run inputs. It reads arguments, standard input, defaults, and prompts. |
+| `WorkflowInputError` | The error for a bad input. It is a subclass of `ValueError`. |
 
-These names come from `brave_core_sdk`. See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md).
-
-## Not verified on a live host
-
-- `brave://harness/invoke` and `brave://validate/json-schema`.
-- Resume after a failed step. The resume command was not run on a live host.
+See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md).

@@ -67,7 +67,13 @@ Adopt and enforce a stable BSML-to-Textual abstraction contract:
 - **ALT-005**: **Description**: Accept only kebab-case event keys (`on-change`, `on-click`).
 - **ALT-006**: **Rejection Reason**: Rejected because HTML-style DOM event attributes are the primary authoring form for BSML.
 
-## Supported Components
+## Implementation Notes
+
+- **IMP-001**: Attribute validation for supported HTML-style events is implemented in [markup_parser.py](../../src/brave_tui_sdk/parser/markup_parser.py).
+- **IMP-002**: Runtime event binding/dispatch is implemented in [brave_app.py](../../src/brave_tui_sdk/app/brave_app.py).
+- **IMP-003**: Supported component registry is implemented in [builtin_components.py](../../src/brave_tui_sdk/app/builtin_components.py).
+
+### Supported Components
 
 Component source-of-truth is the registry in `brave_tui_sdk.app.builtin_components`.
 
@@ -102,12 +108,6 @@ HTML-style DOM event attributes are supported:
 Tooltip linkage contract:
 
 - **EVT-017**: when present, `tooltip`/`title`/`help` is attached to pointer/focus/load event payloads.
-
-## Implementation Notes
-
-- **IMP-001**: Attribute validation for supported HTML-style events is implemented in [markup_parser.py](../../src/brave_tui_sdk/parser/markup_parser.py).
-- **IMP-002**: Runtime event binding/dispatch is implemented in [brave_app.py](../../src/brave_tui_sdk/app/brave_app.py).
-- **IMP-003**: Supported component registry is implemented in [builtin_components.py](../../src/brave_tui_sdk/app/builtin_components.py).
 
 ## References
 

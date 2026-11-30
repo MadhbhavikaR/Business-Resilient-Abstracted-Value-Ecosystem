@@ -17,4 +17,4 @@ Renders the command center. It has exactly three screen families.
 - Use these root tags only: `<header>`, `<footer>`, `<workspace>`, `<tui>`.
 
 ## Verification
-- `uv run --system-certs pytest -q tests/extensions/brave_tui`
+- `uv run --system-certs pytest -q extensions/brave_tui/tests`

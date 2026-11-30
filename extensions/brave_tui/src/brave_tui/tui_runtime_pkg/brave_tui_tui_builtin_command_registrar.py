@@ -41,7 +41,9 @@ class TuiBuiltinCommandRegistrar:
         runtime: Any,
         method_name: str,
     ) -> Callable[[object, list[str]], str]:
-        def _handler(app: object, _args: list[str]) -> str:
+        def _handler(app: object, args: list[str]) -> str:
+            if args:
+                return f"This command takes no arguments. Remove: {' '.join(args)}"
             method = getattr(runtime, method_name)
             return method(app)
 

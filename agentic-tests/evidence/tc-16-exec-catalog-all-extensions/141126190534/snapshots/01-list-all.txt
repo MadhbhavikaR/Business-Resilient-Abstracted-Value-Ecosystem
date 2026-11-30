@@ -1,0 +1,25 @@
+exit=0
+stdout=auth:check                        auth  Acquire a token for a provider and report success (token is not printed)
+auth:popup:authorization_header   auth  Validate authorization header popup input (authorization_header).
+auth:popup:basic                  auth  Validate basic auth popup input (username and password).
+auth:popup:client_credentials     auth  Confirm the client credentials auth popup (no input).
+auth:popup:device                 auth  Validate device-code popup input (code and verification URL).
+auth:popup:environment            auth  Confirm the environment auth popup (no input).
+auth:popup:mode                   auth  Validate input for an auth mode popup. Pass kind and the kind inputs.
+auth:popup:personal_access_token  auth  Validate personal access token popup input (token).
+auth:providers                    auth  List the configured auth providers
+http:get                          http-client  Send a GET request through the shared http.client service
+http:request                      http-client  Send a request with any supported method and an optional body
+terminal:run                      terminal  Run one shell command and print its output and exit code
+workflow:list                     workflows  List Serverless agentic workflows
+workflow:resume                   workflows  Continue a stopped workflow run from its last checkpoint
+workflow:run                      workflows  Run a Serverless agentic workflow
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

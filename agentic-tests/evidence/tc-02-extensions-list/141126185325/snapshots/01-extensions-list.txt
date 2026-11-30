@@ -1,0 +1,39 @@
+╭───────────────────────────────────────────────────────────────────────────────────────────╮
+│ ◥◣ BRAVE ◢◤                                                                         🔔 0  │
+│ Business Resilient Abstracted Value Ecosystem                                             │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯
+╭───────────────────────────────────────────────────────────────────────────────────────────╮
+│ WORKSPACE                                                                                 │
+│                                                                                           │
+│ ╭───────────────────────────────────────────────────────────────────────────────────────╮ │
+│ │ Extensions > Installed                                                                │ │
+│ │ Installed Extensions                                                                  │ │
+│ │ Use arrows + Enter, or click a row to open settings. Press F2 to edit the selected    │ │
+│ │ cell. Esc/B returns.                                                                  │ │
+│ │  Name         Version    Description                                                  │ │
+│ │  general      framework  Framework-wide settings (logging and shared runtime controls │ │
+│ │  auth         0.1.0      Auth token provider using configured identity flows.         │ │
+│ │  brave_tui    0.1.0      Interactive Textual shell runtime for BRAVE workflows.       │ │
+│ │  http-client  0.1.0      Shared HTTP request provider for other BRAVE extensions.     │ │
+│ │  terminal     0.1.0      Foundational shell bridge for the command center. Supports ! │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                                                                       │ │
+│ │                                     ▍                                                 │ │
+│ │ Recorded sources: none                                                                │ │
+│ ╰───────────────────────────────────────────────────────────────────────────────────────╯ │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯
+╭───────────────────────────────────────────────────────────────────────────────────────────╮
+│ /help for help | /extensions:list view installed extensions| /notifications view...       │
+│                                                       extensions: 5 loaded, 0 source(s)   │
+│                                                                                           │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯

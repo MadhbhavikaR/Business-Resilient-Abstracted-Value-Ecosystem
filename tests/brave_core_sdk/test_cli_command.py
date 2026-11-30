@@ -39,7 +39,7 @@ def test_resolve_inputs_reports_missing_required_key_with_fix() -> None:
 
     message = str(error.value)
     assert "missing required input(s) for contracts:get: contract_id" in message
-    assert "fix: brave exec contracts:get contract_id=<value>" in message
+    assert "fix: brave exec contracts:get --contract-id <value>" in message
 
 
 def test_resolve_inputs_rejects_unknown_key() -> None:

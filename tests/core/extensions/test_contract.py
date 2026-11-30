@@ -2,15 +2,7 @@
 
 import pytest
 
-from brave.core.bus.output import Output as CoreOutput
 from brave.core.extensions import CliExtensionContract, CliInvocation, ExtensionContract
-from brave.core.extensions.cli_contract import CliExtensionContract as CoreCliExtensionContract
-from brave.core.extensions.cli_contract import CliInvocation as CoreCliInvocation
-from brave.core.extensions.contract import ExtensionContract as CoreExtensionContract
-from brave_core_sdk import CliExtensionContract as SdkCliExtensionContract
-from brave_core_sdk import CliInvocation as SdkCliInvocation
-from brave_core_sdk import ExtensionContract as SdkExtensionContract
-from brave_core_sdk import Output as SdkOutput
 from doubles.core.extensions.echo_extension import EchoExtension
 
 
@@ -89,10 +81,3 @@ def test_cli_contract_defaults_to_cli_first_for_non_tui_extensions():
             summary="Run extension entrypoint via BRAVE command runtime.",
         ),
     )
-
-
-def test_core_contract_paths_re_export_sdk_types():
-    assert CoreOutput is SdkOutput
-    assert CoreCliInvocation is SdkCliInvocation
-    assert CoreCliExtensionContract is SdkCliExtensionContract
-    assert CoreExtensionContract is SdkExtensionContract

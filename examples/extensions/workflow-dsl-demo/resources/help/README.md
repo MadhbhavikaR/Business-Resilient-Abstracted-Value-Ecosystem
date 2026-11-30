@@ -32,7 +32,7 @@ JSON file.
 Input order: command-line or `--input-json` values, then saved values, then defaults. The
 command never prompts. A required input that has no value stops the command with exit code `1`.
 The message names the missing inputs. Supply them with flags or `--input-json`. Saved values
-are encrypted and need the master password. Set `BRAVE_MASTER_KEY_MODE=env` and
+are encrypted and need the master key. Set `BRAVE_MASTER_KEY_MODE=env` and
 `BRAVE_MASTER_KEY`, or use `--master-key-mode prompt`. `inputs:saved` prints names only.
 
 Exit codes: `0` success, `1` a missing input, the workflow, or the store failed, `2` a usage or

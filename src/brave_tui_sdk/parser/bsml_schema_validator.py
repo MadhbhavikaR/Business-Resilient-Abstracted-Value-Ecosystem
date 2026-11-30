@@ -370,6 +370,8 @@ class BsmlSchemaValidator:
             "h2": (False, frozenset({"id"})),
             "p": (False, frozenset({"id"})),
             "text": (False, frozenset({"id"})),
+            "label": (False, frozenset({"id", "for"})),
+            "canvas-diagram": (False, frozenset({"id"})),
             "heading": (False, frozenset({"id", "level"})),
             "code": (False, frozenset({"id"})),
             "button": (False, frozenset({"id", "command"})),

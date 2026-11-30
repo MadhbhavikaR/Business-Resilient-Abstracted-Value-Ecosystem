@@ -1,0 +1,4 @@
+exit=2
+stdout=
+stderr=usage: brave serve [-h] [--host HOST] [--port PORT] [--title TITLE] [--dev]
+brave serve: error: argument --port: invalid int value: 'notanumber'

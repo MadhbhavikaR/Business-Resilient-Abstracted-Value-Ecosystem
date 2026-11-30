@@ -9,9 +9,10 @@ import sys
 from types import ModuleType
 
 from brave.core.exceptions.extension_load_error import ExtensionLoadError
-from brave.core.extensions.contract import ExtensionContract
+from brave_core_sdk.extension import ExtensionContract
 from brave.core.extensions.managed_venv import ManagedExtensionVenv
 from brave.core.extensions.manifest import ExtensionManifest
+from brave.core.extensions.tui_sdk_range_check import TuiSdkRangeCheck
 
 log: logging.Logger = logging.getLogger(__name__)
 
@@ -27,6 +28,7 @@ class ExtensionLoader:
 
         module_name, _, attribute = manifest.entry_point.partition(":")
         ManagedExtensionVenv().activate()
+        TuiSdkRangeCheck().check(manifest)
         self._ensure_importable(manifest)
         try:
             module: ModuleType = importlib.import_module(module_name)
@@ -77,14 +79,17 @@ class ExtensionLoader:
 
         manifest_dir: Path = manifest.source_path.parent.resolve()
         source_root: Path = manifest_dir / "src"
+        module_name: str = manifest.entry_point.partition(":")[0].strip()
+        top_level: str = module_name.split(".", 1)[0] if module_name else ""
         if not source_root.is_dir():
+            # An installed wheel has no src/ folder. Its packages are already importable.
+            if top_level and importlib.util.find_spec(top_level) is not None:
+                return
             raise ExtensionLoadError(
                 f"extension source layout invalid for '{manifest.name}': missing src/ directory"
             )
 
         candidates: list[Path] = [source_root]
-        module_name: str = manifest.entry_point.partition(":")[0].strip()
-        top_level: str = module_name.split(".", 1)[0] if module_name else ""
         if top_level:
             for parent in (manifest_dir, *manifest_dir.parents):
                 if parent.name == top_level and parent.parent not in candidates:

@@ -1,0 +1,20 @@
+# Default values for the brave-browser-cdp extension.
+browser: "auto"
+browser_path: ""
+cdp_port: 9222
+profile_dir: "~/.brave/brave-browser-cdp/browser-profile"
+capture_timeout_seconds: 30
+auth_provider: ""
+auth_env: ""
+
+settings_schema:
+  descriptions:
+    exact:
+      browser: "Browser to drive: auto (first installed of edge, chrome, brave), edge, chrome, or brave."
+      browser_path: "Optional full path to the browser executable. Leave empty to auto-detect it."
+      cdp_port: "Local port for the Chrome DevTools Protocol endpoint. Bound to 127.0.0.1."
+      profile_dir: "Dedicated browser user-data directory for captures. Log in to the target site in this profile."
+      capture_timeout_seconds: "Seconds to wait for the browser and for page loads."
+      auth_provider: "Optional auth provider name used to read a token for a swagger URL."
+      auth_env: "Optional auth environment name passed to the auth provider."
+    regex: {}

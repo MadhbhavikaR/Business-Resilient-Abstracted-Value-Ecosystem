@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from brave_tui_sdk.sdk_artifacts import TuiSdkArtifacts
 from brave_tui_sdk.sdk_breadcrumbs import TuiSdkBreadcrumbs
+from brave_tui_sdk.sdk_canvas import TuiSdkCanvas
 from brave_tui_sdk.sdk_capabilities import TuiSdkCapabilities
 from brave_tui_sdk.sdk_commands import TuiSdkCommands
 from brave_tui_sdk.sdk_events import TuiSdkEvents
@@ -13,7 +14,6 @@ from brave_tui_sdk.sdk_shared import TuiSdkShared
 from brave_tui_sdk.sdk_state import TuiSdkState
 from brave_tui_sdk.sdk_status import TuiSdkStatus
 from brave_tui_sdk.sdk_surfaces import TuiSdkSurfaces
-from brave_tui_sdk.sdk_workflow import TuiSdkWorkflow
 
 
 def build_tui_sdk_namespaces(runtime: object, owner: str | None = None) -> dict[str, object]:
@@ -34,7 +34,7 @@ def build_tui_sdk_namespaces(runtime: object, owner: str | None = None) -> dict[
         "artifacts": TuiSdkArtifacts(runtime),
         "state": TuiSdkState(runtime),
         "breadcrumbs": TuiSdkBreadcrumbs(),
-        "workflow": TuiSdkWorkflow(runtime),
+        "canvas": TuiSdkCanvas(runtime),
         "runtime": TuiSdkRuntime(runtime, owner=owner),
         "shared": TuiSdkShared(runtime, owner=owner),
     }

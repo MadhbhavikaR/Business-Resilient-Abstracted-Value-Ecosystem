@@ -1,0 +1,1390 @@
+{
+  "exit_reason": "max_iterations",
+  "original_description": "Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.",
+  "best_description": "Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.",
+  "best_score": "6/8",
+  "best_train_score": "10/12",
+  "best_test_score": "6/8",
+  "final_description": "Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave. Prioritize prompts involving and. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave.",
+  "iterations_run": 5,
+  "holdout": 0.4,
+  "train_size": 12,
+  "test_size": 8,
+  "history": [
+    {
+      "iteration": 1,
+      "description": "Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.",
+      "train_passed": 10,
+      "train_failed": 2,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 6,
+      "test_failed": 2,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Explain how the BRAVE master key is derived and stored",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Package the herdr skill into a .skill archive for distribution",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "passed": 10,
+      "failed": 2,
+      "total": 12,
+      "results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "description": "Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave.",
+      "train_passed": 9,
+      "train_failed": 3,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 4,
+      "test_failed": 4,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Explain how the BRAVE master key is derived and stored",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Package the herdr skill into a .skill archive for distribution",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        }
+      ],
+      "passed": 9,
+      "failed": 3,
+      "total": 12,
+      "results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "description": "Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave.",
+      "train_passed": 8,
+      "train_failed": 4,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 5,
+      "test_failed": 3,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Explain how the BRAVE master key is derived and stored",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Package the herdr skill into a .skill archive for distribution",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        }
+      ],
+      "passed": 8,
+      "failed": 4,
+      "total": 12,
+      "results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "description": "Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave. Prioritize prompts involving and. Avoid triggering for near-miss intents centered on the, brave.",
+      "train_passed": 10,
+      "train_failed": 2,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 4,
+      "test_failed": 4,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Explain how the BRAVE master key is derived and stored",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Package the herdr skill into a .skill archive for distribution",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        }
+      ],
+      "passed": 10,
+      "failed": 2,
+      "total": 12,
+      "results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "description": "Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave. Prioritize prompts involving and. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave.",
+      "train_passed": 10,
+      "train_failed": 2,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 5,
+      "test_failed": 3,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+          "should_trigger": false,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Explain how the BRAVE master key is derived and stored",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Package the herdr skill into a .skill archive for distribution",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        }
+      ],
+      "passed": 10,
+      "failed": 2,
+      "total": 12,
+      "results": [
+        {
+          "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+          "should_trigger": true,
+          "trigger_rate": 0.6667,
+          "triggers": 2,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Fix the ruff lint errors in src/brave/cli.py",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Run the uv lock update and bump the pillow dependency version",
+          "should_trigger": false,
+          "trigger_rate": 0.3333,
+          "triggers": 1,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Update the docs/architecture page about extension manifest fields",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Write a pytest unit test for the BRAVE session manager Python module",
+          "should_trigger": false,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": false
+        },
+        {
+          "query": "Write a Playwright end to end test for our React login page",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,45 +1,47 @@
 # Core extensions: manifest, layout, and entry point
 
-An extension is a folder. The folder has a manifest file named `extension.yaml`. The manifest tells BRAVE the name, the version, the Python entry point, and the capabilities of the extension.
+Scope: the manifest file, the folder layout, and the entry point of an extension.
+
+An extension is a folder. The folder has a manifest file named `extension.yaml`. The manifest sets the name, version, Python entry point, and capabilities of the extension.
 
 ## Folder layout
 
 ```text
 my-extension/
-  extension.yaml          required: the manifest
-  config.yaml             required for settings: default values and descriptions
-  pyproject.toml          required: Python package metadata and third-party imports
+  extension.yaml            required: the manifest
+  config.yaml               settings: default values and the settings schema
+  pyproject.toml            Python package metadata and third-party imports
   resources/help/README.md  required: help text
-  src/<package>/          Python code. BRAVE adds src/ to the import path.
-  tests/                  tests. Run them with the extension CLI.
-  workflows/              optional: Serverless workflow files (.yaml)
-  dist/                   created by the package command
+  src/<package>/            Python code
+  workflows/                optional: workflow files (.yaml or .yml)
 ```
 
 Every extension folder with `extension.yaml` must contain `resources/help/README.md`.
 
 Use one Python package under `src/`. The package name must start with the extension name. Replace hyphens with underscores in the package name. For example, the extension `my-ext` uses the package `my_ext`.
 
-Do not place an `*.egg-info` folder in `src/`. Validation fails when that folder exists at the top level of `src/`.
+Do not place an `*.egg-info` folder at the top level of `src/`. Validation fails when that folder exists.
 
 ## Manifest fields
 
-The manifest is a YAML mapping. BRAVE rejects unknown field names. Every field in the table is the complete list of allowed fields.
+The manifest is a YAML mapping. BRAVE rejects unknown field names. The table lists every allowed field.
 
 | Field | Type | Required | Default | Rules |
 | --- | --- | --- | --- | --- |
-| `name` | string | yes | none | Lowercase. Starts with a letter. Uses only letters, digits, `_`, and `-`. The class `name` passed to `super().__init__` must equal this value. |
-| `version` | string | no | `"0.1.0"` | Starts with `N.N.N`. For example `1.0.0`. |
+| `name` | string | yes | none | A non-empty string. The entry point class must pass the same value to `super().__init__`. The `validate` command checks this. |
+| `version` | string | no | `"0.1.0"` | A non-empty string. |
 | `description` | string | no | `""` | Text that describes the extension. |
-| `sdk` | string | yes for validation | none | A version range. The range must include `0.1.2`. Use `">=0.1,<0.2"`. |
+| `sdk` | string | yes for `validate` | none | A version range for the SDK. Use `">=0.1,<0.2"`. The `validate` command checks the range against the SDK version. |
+| `tui_sdk` | string | no | `""` | A PEP 440 version range. Use `">=0.1,<0.2"`. Leave empty to skip the check. |
 | `entry_point` | string | yes | none | Form `module:Class`. For example `greeter.extension:GreeterExtension`. |
 | `dependencies` | list | no | `[]` | Other extensions. See below. |
 | `capabilities` | list of strings | no | `[]` | Names of services that this extension provides. |
 | `required_capabilities` | list of strings | no | `[]` | Names of services that this extension needs. |
 | `input_types` | list of strings | no | `[]` | Message types that this extension accepts. |
 | `output_types` | list of strings | no | `[]` | Message types that this extension publishes. |
-| `constraints` | mapping | no | `{}` | Free-form mapping. Its effect is not verified on a live host. |
+| `constraints` | mapping | no | `{}` | A mapping with string keys. The loader stores it. |
 | `import_paths` | list of strings | no | `[]` | Extra folders for imports. Each path is relative to the extension folder. |
+| `workflows` | list of strings | no | `[]` | Workflow files that this extension declares. Each entry has the form `workflows/<file>.yaml` or `workflows/<file>.yml`. The file must sit directly under `workflows/`. The `brave-workflows` extension registers each file as a slash command `/<extension>:<id>` and as a CLI id `<extension>:<id>`. |
 
 ### Example manifest
 
@@ -57,31 +59,29 @@ capabilities:
 
 Each entry in `dependencies` takes one of two forms.
 
-String form:
+String form. The version must be an exact pin in the form `<name>==<version>`:
 
 ```yaml
 dependencies:
-  - "http-client==0.1.0"
+  - "brave-http-client==0.1.0"
 ```
 
-Object form:
+Object form. It takes `name`, `version`, and `source`:
 
 ```yaml
 dependencies:
-  - name: http-client
+  - name: brave-http-client
     version: "0.1.0"
-    source: "local:../http-client"
+    source: "local:../brave-http-client"
 ```
 
-The `source` value starts with one of these schemes: `local:`, `git:`, `pypi:`, or `zip:`. Each dependency must name an extension that BRAVE can find.
+The `source` value starts with one of these schemes: `local:`, `git:`, `pypi:`, or `zip:`.
 
-Python packages from PyPI go in `pyproject.toml`. Do not list them in `dependencies`.
-
-The string form was not run on a live host. Use the object form when the string form fails.
+Put Python packages from PyPI in `pyproject.toml`. Do not list them in `dependencies`.
 
 ## Entry point
 
-The `entry_point` value names a Python class. The class must be a subclass of `ExtensionContract`. Its import path is `brave_core_sdk.ExtensionContract`.
+The `entry_point` value names a Python class. The class must be a subclass of `ExtensionContract`. Import it from `brave_core_sdk`.
 
 ```python
 from brave_core_sdk import ExtensionContract
@@ -92,11 +92,9 @@ class GreeterExtension(ExtensionContract):
         super().__init__(name="greeter", version="1.0.0")
 ```
 
-The `name` in `super().__init__` must equal the `name` in `extension.yaml`. The host stops when the two names differ.
+The `name` in `super().__init__` must equal the `name` in `extension.yaml`.
 
-The class must have a constructor that takes no arguments. The starter extension uses this form. The host creates the object with no arguments.
-
-The methods that the host calls are described in [brave-core-sdk-reference.md](./brave-core-sdk-reference.md). The host calls them in this order: `on_initialize`, `on_activate`, `provide_services`, `run`, and `on_stop`. See [engine.md](./engine.md).
+The contract methods are described in [brave-core-sdk-reference.md](./brave-core-sdk-reference.md). The engine calls `on_initialize`, `on_activate`, `provide_services`, and `on_stop`. See [engine.md](./engine.md).
 
 ## Python packaging
 
@@ -118,7 +116,7 @@ dependencies = []
 where = ["src"]
 ```
 
-List every third-party import in `[project].dependencies`. The validator checks these declarations. Run `validate` after you change the imports. The check of each import was not run on a live host.
+List every third-party import in `[project].dependencies`. Run `validate` after you change the imports.
 
 ## Settings file
 
@@ -126,10 +124,4 @@ List every third-party import in `[project].dependencies`. The validator checks 
 
 ## Help file
 
-`resources/help/README.md` holds the help text for the extension. Write it in plain words. Describe each command and each setting.
-
-## Not verified on a live host
-
-- The `constraints` field. The code stores this value. No code path checked in this review reads a key from it.
-- The string form of `dependencies` on a live host.
-- How BRAVE finds extensions that are not named with `--extension`. The host starts an empty platform when no `--extension` is given.
+`resources/help/README.md` holds the help text for the extension. Write the help text in plain words. Describe each command and each setting.

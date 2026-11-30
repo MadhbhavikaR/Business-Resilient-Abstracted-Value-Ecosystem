@@ -20,7 +20,9 @@ class ConfigFileLayerLoader:
     def __call__(self, path: str | Path) -> tuple[str, dict[str, Any]]:
         file = Path(path)
         if not file.is_file():
-            raise FileNotFoundError(f"config file not found: {file}")
+            raise ConfigError(
+                f"config file not found: {file}. fix: pass an existing .yaml or .json file to --config"
+            )
 
         data = self._parse_document(file)
         if not isinstance(data, dict):

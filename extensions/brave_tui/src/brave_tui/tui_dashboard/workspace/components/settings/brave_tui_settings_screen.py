@@ -12,6 +12,7 @@ from textual.events import Key, Resize
 from textual.message import Message
 from textual.widgets import DataTable, Input, Static
 from brave_tui_sdk.bsml_screen_contract import BsmlScreenContract
+from brave_tui_sdk.screen_components.breadcrump.breadcrump_model import BreadcrumbSegmentSelected
 from brave_tui_sdk.screen_components.breadcrump.breadcrump_screen import Breadcrumb
 from brave_tui_sdk.screen_components.table.table_screen_scaffold_service import TableScreenScaffold
 from brave_tui_sdk.workspace_activity_panel import WorkspaceActivityPanel
@@ -65,6 +66,9 @@ class ExtensionSettingsScreen(TableScreenScaffold, WorkspaceActivityPanel):
             super().__init__()
             self.extension_name = extension_name
             self.dirty = bool(dirty)
+
+    class BackRequested(Message):
+        """Raised when the user goes back from the settings page to the extensions list."""
 
     def __init__(
         self,
@@ -212,7 +216,7 @@ class ExtensionSettingsScreen(TableScreenScaffold, WorkspaceActivityPanel):
             return True
 
         simple_actions = {
-            self._dismiss_key: self._close_screen,
+            self._dismiss_key: self._go_back,
             self._group_key: self._cycle_group_focus,
             self._next_page_key: self._next_page,
             self._prev_page_key: self._previous_page,
@@ -538,6 +542,18 @@ class ExtensionSettingsScreen(TableScreenScaffold, WorkspaceActivityPanel):
     def _close_screen(self) -> None:
         self.post_message(self.SessionClosed(self._extension_name, self._session_dirty))
         self.close_panel()
+
+    def _go_back(self) -> None:
+        self.post_message(self.SessionClosed(self._extension_name, self._session_dirty))
+        self.close_panel()
+        self.post_message(self.BackRequested())
+
+    def on_breadcrumb_segment_selected(self, event: BreadcrumbSegmentSelected) -> None:
+        if event.breadcrumb_id != "settings-page-breadcrumb":
+            return
+        event.stop()
+        if event.index == 0:
+            self._go_back()
 
     def _cycle_group_focus(self) -> None:
         filtered = self._filtered_keys()

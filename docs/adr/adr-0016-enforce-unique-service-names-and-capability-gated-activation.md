@@ -45,7 +45,7 @@ Adopt strict service/capability coordination:
 
 - **NEG-001**: Teams must coordinate service naming conventions to avoid collisions.
 - **NEG-002**: Startup can fail more often during early integration of new extensions.
-- **NEG-003**: Capability ordering constraints may reduce flexibility in ad hoc extension activation.
+- **NEG-003**: Capability ordering constraints can reduce flexibility in ad hoc extension activation.
 
 ## Alternatives Considered
 

@@ -1,0 +1,10 @@
+# Default values for the {{name}} extension.
+base_url: "{{base_url}}"
+auth_provider: ""
+
+settings_schema:
+  descriptions:
+    exact:
+      base_url: "Base URL of the API. Set it to the API host, without a trailing slash."
+      auth_provider: "Auth provider name that sends each request. Configure the provider under extensions.brave-auth.providers. Use flow: capture with an origin to reuse a browser-captured token."
+    regex: {}

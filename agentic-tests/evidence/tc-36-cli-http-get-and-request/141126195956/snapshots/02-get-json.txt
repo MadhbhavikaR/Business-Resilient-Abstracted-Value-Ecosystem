@@ -1,0 +1,11 @@
+exit=0
+stdout={"command": "http:get", "data": {"body": "hello-from-tc36\n", "headers": {"content-length": "16", "content-type": "text/plain", "date": "Sat, 14 Nov 2026 14:30:00 GMT", "last-modified": "Sat, 14 Nov 2026 14:29:56 GMT", "server": "SimpleHTTP/0.6 Python/3.9.6"}, "status": 200}, "exit_code": 0, "text": "hello-from-tc36\n"}
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

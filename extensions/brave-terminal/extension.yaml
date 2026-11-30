@@ -1,0 +1,11 @@
+name: brave-terminal
+description: Foundational shell bridge for the command center. Supports !<command> output replacement and !!<command> blocking runs.
+version: "0.1.0"
+sdk: ">=0.1,<0.2"
+entry_point: brave_terminal.brave_terminal_ext:TerminalExtension
+dependencies:
+  - name: brave_tui
+    version: "0.1.0"
+capabilities:
+  - terminal.shell
+  - terminal.output

@@ -1,7 +1,8 @@
 """Extension discovery, loading and lifecycle services for the BRAVE core."""
 
-from brave.core.extensions.cli_contract import CliExtensionContract, CliInvocation
-from brave.core.extensions.contract import ExtensionContract
+from brave_core_sdk.cli_extension_contract import CliExtensionContract
+from brave_core_sdk.cli_invocation import CliInvocation
+from brave_core_sdk.extension import ExtensionContract
 from brave.core.extensions.dependency import ExtensionDependency
 from brave.core.extensions.discovery import discover_extensions
 from brave.core.extensions.lifecycle import ExtensionLifecycle

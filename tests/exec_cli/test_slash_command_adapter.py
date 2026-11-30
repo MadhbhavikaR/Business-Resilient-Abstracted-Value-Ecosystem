@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from brave.core.config.models import Config
 from brave.exec_cli.command_catalog import CommandCatalog
 from brave.exec_cli.slash_command_adapter import SlashCommandAdapter
 from brave_core_sdk import CliCommand, CliParameter, CliResult
@@ -24,7 +25,9 @@ def _adapter(calls: list[dict[str, str]]) -> SlashCommandAdapter:
         ),
     )
 
-    return SlashCommandAdapter(CommandCatalog.build({"demo": CommandsExtension((command,))}))  # type: ignore[dict-item]
+    return SlashCommandAdapter(
+        CommandCatalog.build({"demo": CommandsExtension((command,))}, Config(values={}))
+    )  # type: ignore[dict-item]
 
 
 def test_execute_passes_key_value_inputs_to_handler() -> None:

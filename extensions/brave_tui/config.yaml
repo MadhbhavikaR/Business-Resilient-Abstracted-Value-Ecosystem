@@ -2,6 +2,8 @@ interactive: true
 interactive_non_tty: false
 command_suggestion_rows: 5
 home_root: ~/.brave/tui
+canvas_default_theme: default
+canvas_default_zoom: auto
 
 settings_schema:
   descriptions:
@@ -10,4 +12,6 @@ settings_schema:
       interactive_non_tty: "Set to true to start the TUI when there is no terminal, such as in web server mode (serve) or in scripts and tests. Keep false to skip the TUI in that case."
       command_suggestion_rows: "Maximum visible command suggestion rows."
       home_root: "Filesystem root used for TUI runtime state and persistence."
+      canvas_default_theme: "Default color theme for canvas:render. Must name a theme such as default, monochrome, ascii, or high-contrast."
+      canvas_default_zoom: "Default detail level for canvas:render. One of auto, overview, compact, normal, or detailed."
     regex: {}

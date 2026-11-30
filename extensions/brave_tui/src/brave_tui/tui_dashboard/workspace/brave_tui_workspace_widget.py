@@ -31,6 +31,11 @@ from brave_tui.tui_dashboard.workspace.components.command_center.brave_tui_comma
     CommandCenterWidget,
 )
 from brave_tui.tui_dashboard.workspace.brave_tui_workspace_preview_service import WorkspacePreviewRenderer
+from brave_tui.tui_dashboard.workspace.brave_tui_workspace_markdown_actions_service import (
+    COMMAND_LINK_PREFIX,
+    FORM_LINK_PREFIX,
+    WorkspaceMarkdownActionsService,
+)
 
 _CONTENT_REGION_SELECTORS: tuple[str, ...] = (
     "#workspace-page-scroll",
@@ -38,6 +43,15 @@ _CONTENT_REGION_SELECTORS: tuple[str, ...] = (
     "#workspace-scroll",
     "#workspace-tree",
 )
+
+
+def _form_value_args(value: object) -> list[str]:
+    """Return one command argument for a form value, so field positions stay aligned."""
+    if isinstance(value, bool):
+        return ["true" if value else "false"]
+    if isinstance(value, list):
+        return [",".join(str(item) for item in value)]
+    return ["" if value is None else str(value)]
 
 
 class WorkspaceWidget(Vertical):
@@ -72,6 +86,7 @@ class WorkspaceWidget(Vertical):
         self._action_commands: dict[str, str] = {}
         self._action_counter = 0
         self._preview_renderer = WorkspacePreviewRenderer()
+        self._markdown_actions = WorkspaceMarkdownActionsService()
         self._defaults = WorkspaceDefaultsService()
         self._bottom_panel = WorkspaceBottomPanel()
         self._suspended_region: tuple[str, ...] | None = None
@@ -95,7 +110,10 @@ class WorkspaceWidget(Vertical):
             self._defaults.title_default(),
             id="workspace-title",
         )
-        yield WorkspaceScrollContainer(Markdown("", id="workspace-page"), id="workspace-page-scroll")
+        yield WorkspaceScrollContainer(
+            Markdown("", id="workspace-page", open_links=False),
+            id="workspace-page-scroll",
+        )
         yield WorkspaceScrollContainer(
             Vertical(id="workspace-layout-root"),
             id="workspace-layout-scroll",
@@ -116,10 +134,13 @@ class WorkspaceWidget(Vertical):
         yield self._command_center
 
     def show_bottom_panel(self, title: str, text: str) -> None:
-        self._bottom_panel.show_text(title, text)
+        self._bottom_panel.append_text(title, text)
 
     def append_bottom_panel(self, block: BottomPanelBlock) -> None:
         self._bottom_panel.append_block(block)
+
+    def replace_last_bottom_panel(self, block: BottomPanelBlock) -> None:
+        self._bottom_panel.replace_last_block(block)
 
     def snapshot_bottom_panel(self) -> list[dict[str, object]]:
         return self._bottom_panel.snapshot_blocks()
@@ -135,6 +156,9 @@ class WorkspaceWidget(Vertical):
 
     def toggle_bottom_panel_expanded(self) -> None:
         self._bottom_panel.toggle_expanded()
+
+    def newest_bottom_panel_text(self) -> str | None:
+        return self._bottom_panel.newest_block_text()
 
     def hide_bottom_panel(self) -> None:
         self._bottom_panel.hide_panel()
@@ -257,11 +281,37 @@ class WorkspaceWidget(Vertical):
         next_command: str = "",
         previous_command: str = "",
     ) -> None:
+        markdown_text = self._markdown_actions.prepare(str(markdown or ""))
         self._page_loaded = True
         self._set_navigation(previous_command=previous_command, next_command=next_command)
         self._set_page_title(str(title or self._defaults.title_default()))
-        self.query_one("#workspace-page", Markdown).update(str(markdown or ""))
+        self.query_one("#workspace-page", Markdown).update(markdown_text)
         self._show_markdown_region()
+
+    def on_markdown_link_clicked(self, event: Markdown.LinkClicked) -> None:
+        href = event.href.strip()
+        if href.startswith(FORM_LINK_PREFIX):
+            event.stop()
+            self._open_markdown_form(self._markdown_actions.form(href))
+            return
+        if href.startswith(COMMAND_LINK_PREFIX):
+            event.stop()
+            self.app.execute_command(self._markdown_actions.command_line(href), clear_after=False)
+
+    def _open_markdown_form(self, schema: dict[str, object]) -> None:
+        self.app.open_input_form_popup(
+            schema=schema,
+            on_done=lambda values: self._submit_markdown_form(schema, values),
+        )
+
+    def _submit_markdown_form(self, schema: dict[str, object], values: object) -> None:
+        if not isinstance(values, dict):
+            return
+        args: list[str] = []
+        for field in schema["fields"]:
+            value = values.get(str(field.get("name") or "").strip())
+            args.extend(_form_value_args(value))
+        self.app.run_command_with_args(str(schema["command"]).strip(), args)
 
     def show_layout_page(
         self,

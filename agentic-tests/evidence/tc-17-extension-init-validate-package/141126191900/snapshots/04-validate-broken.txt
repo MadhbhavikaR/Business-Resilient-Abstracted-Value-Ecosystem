@@ -1,0 +1,15 @@
+exit=1
+stdout=error: extension.yaml: entry_point: required field is missing
+  fix: Add 'entry_point' to extension.yaml. Use module:ClassName. The module is a path under src/. Example: entry_point: my_extension.my_extension_ext:MyExtension
+error: config.yaml: -: config.yaml is missing
+  fix: Create config.yaml in the extension root with a settings_schema block, or run 'brave-core-sdk extension init' in a new directory.
+invalid: 2 error(s) in agentic-tests/.scratch/tc17-141126191900/broken
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

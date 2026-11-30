@@ -203,6 +203,22 @@
   background: black;
 }
 
+.bottom-panel-block {
+  height: auto;
+  width: 100%;
+}
+
+.bottom-panel-copy {
+  height: 1;
+  width: 100%;
+  text-align: right;
+  color: #5aa6d6;
+}
+
+.bottom-panel-copy:hover {
+  text-style: bold underline;
+}
+
 #workspace-live-terminal {
   height: 1fr;
   width: 100%;

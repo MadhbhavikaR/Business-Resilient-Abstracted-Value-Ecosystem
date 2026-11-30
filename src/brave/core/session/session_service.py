@@ -39,6 +39,13 @@ class SessionService:
         return self._payloads.available
 
     def create(self, name: str | None = None, cwd: str | None = None) -> SessionRecord:
+        if name is not None and not name.strip():
+            raise SessionError("session name is empty. fix: pass a non-empty name")
+        resolved_cwd = cwd or os.getcwd()
+        if not Path(resolved_cwd).is_dir():
+            raise SessionError(
+                f"working directory does not exist: {resolved_cwd}. fix: pass an existing directory to --cwd"
+            )
         session_id = uuid.uuid4().hex[:12]
         resolved_name = (name or "").strip() or f"session-{session_id[:6]}"
         self._ensure_name_free(resolved_name)
@@ -46,7 +53,7 @@ class SessionService:
         record = SessionRecord(
             session_id=session_id,
             name=resolved_name,
-            cwd=cwd or os.getcwd(),
+            cwd=resolved_cwd,
             created_at=now,
             updated_at=now,
         )

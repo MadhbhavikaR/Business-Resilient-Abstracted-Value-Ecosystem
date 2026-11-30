@@ -1,10 +1,10 @@
 # Extension CLI reference
 
-The extension CLI helps you create, check, test, and package an extension. Its package is `brave_core_sdk.extension_cli`.
+Scope: the `brave-core-sdk extension` commands. Use them to create, check, test, and package an extension. The code lives in `brave_core_sdk.extension_cli`.
 
 ## Run the CLI
 
-The CLI has one entry point. Its name is `brave-core-sdk`. Every command starts with `extension`.
+The `brave-core-sdk` package installs the `brave-core-sdk` command. Every extension command starts with `extension`.
 
 ```text
 brave-core-sdk extension init <directory>
@@ -15,91 +15,108 @@ brave-core-sdk extension package [directory]
 
 The `[directory]` argument is optional. When you omit it, the command uses the current folder.
 
-In a repository checkout, the `brave-core-sdk` script can be missing from the environment. Run the same CLI with this form. Replace the last part with the command you need:
+When the `brave-core-sdk` command is not on `PATH`, run the same entry point with Python:
 
 ```bash
 uv run --system-certs python -c "import sys; from brave_core_sdk.extension_cli.extension_command_router import main; sys.exit(main(sys.argv[1:]))" extension validate my-extension
 ```
 
-All examples in these docs use the `brave-core-sdk` name. Use the `uv run` form when the script is missing.
+The examples in these docs use the `brave-core-sdk` name.
 
 ## Commands
 
 ### `init <directory>`
 
-Creates a starter extension in `<directory>`. The command writes 11 files.
+Creates a starter extension in `<directory>`.
 
-- It prints `created 11 files in <path>`.
-- It exits with `0` on success.
-- It exits with `1` when the directory exists and is not empty.
+- The target directory must not exist, or it must be empty. Otherwise the command exits with `1`.
+- The command writes 19 files. It prints `created 19 files in <path>`.
+- The command prints the next step and exits with `0`.
 
-The starter files are listed in [quick-start.md](../quick-start.md).
+The starter folder has this layout:
+
+- `extension.yaml`, `config.yaml`, `pyproject.toml`, `README.md`, and `.gitignore`.
+- `src/<package>/` with the extension, CLI command, and service modules.
+- `src/<package>_main_screen/` with the screen, controller, and model modules.
+- `src/<package>_services/` with the default service module.
+- `tests/` with a starter test file.
+- `resources/help/README.md`.
 
 ### `validate [directory]`
 
-Checks the extension. It checks:
+Checks the extension in this order:
 
-- The `extension.yaml` manifest and its fields.
-- The `sdk` range and the SDK version.
-- The `entry_point` value.
-- The `config.yaml` settings schema.
-- The folder layout and the help file.
-- The dependency declarations.
+1. The `extension.yaml` manifest exists and parses. Duplicate keys are errors.
+2. The manifest fields match the schema.
+3. The `config.yaml` settings file is valid.
+4. The `sdk` range is valid for the installed SDK.
+5. The `entry_point` module and class exist.
+6. The folder layout is valid. The help file `resources/help/README.md` is required.
+7. The package namespace is valid.
+8. The dependency declarations match the imports.
+9. The source files have valid syntax and valid imports.
+
+Each finding prints in this form:
+
+```text
+error: <file>: <field>: <message>
+  fix: <what to change>
+```
 
 The result depends on the findings:
 
 - When no error exists, the command prints `valid: <path> (<n> warning(s))` and exits with `0`.
-- When an error exists, the command prints each finding and exits with `1`.
+- When an error exists, the command prints each finding, then `invalid: <n> error(s) in <path>`, and exits with `1`.
 
-Each error has a `fix:` line. Read the `fix:` line first. It tells you the change to make.
-
-Example of an error, from a folder that has no `pyproject.toml`:
+Example output for a folder that has no manifest:
 
 ```text
-error: pyproject.toml: -: pyproject.toml is missing
-  fix: Create pyproject.toml with a [project] table. List each third-party import in its dependencies.
+error: extension.yaml: -: no extension manifest found in <path>
+  fix: Run 'brave-core-sdk extension init <dir>', or run this command inside an extension directory.
+invalid: 1 error(s) in <path>
 ```
 
 ### `test [directory]`
 
-Runs the tests in the `tests/` folder of the extension. The command exits with the result of the test run. It exits with `0` when all tests pass.
+Runs `pytest` on the `tests/` folder of the extension. The command also adds the extension `src` folder to the Python path.
+
+- The command exits with the `pytest` exit code when tests run.
+- The command exits with `1` when `tests/` does not exist.
+- The command exits with `1` when `pytest` collects no test functions.
+- The command exits with `1` when `pytest` is not installed.
 
 ### `package [directory]`
 
-Validates the extension. When validation passes, the command writes a zip file:
+Validates the extension first. When validation passes, the command writes a zip archive:
 
 ```text
 <directory>/dist/<name>-<version>.zip
 ```
 
-For example, the `greeter` extension with version `1.0.0` writes `greeter/dist/greeter-1.0.0.zip`. The command prints `packaged: <path>` and exits with `0`.
+For example, an extension named `greeter` with version `1.0.0` writes `dist/greeter-1.0.0.zip`. The command prints `packaged: <path>` and exits with `0`.
 
-When validation fails, the command prints the same findings as `validate` and does not write the zip file.
+When validation fails, the command exits with `1`. It does not write the archive. Run `validate` to see the findings.
 
 ### `run [directory]`
 
-The `run` command appears only when a host gives the CLI a run handler. A standalone SDK install does not give that handler. Use `brave exec` to run commands instead. See [engine.md](./engine.md).
+The `run` command appears only when the host passes a run handler to the router. The standalone `brave-core-sdk` command does not pass one, so `run` is not listed.
 
-When the command appears, it validates the extension first. It stops with exit code `1` on errors. It accepts `--log-level` with one of `debug`, `info`, `warning`, `error`, or `critical`. The default is `warning`.
+When the command appears, it validates the extension first. When validation fails, it prints the errors and exits with `1`. Otherwise it calls the host handler with the extension root and the log level.
+
+The `--log-level` option accepts `debug`, `info`, `warning`, `error`, or `critical`. The default is `warning`.
+
+## Help
+
+Run `--help` on a command to list its options:
+
+```bash
+brave-core-sdk extension validate --help
+```
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | `0` | The command succeeded. |
-| `1` | The command ran and found an error. This includes validation errors, a non-empty `init` target, and a failed run. |
-| `2` | The command line is not valid. For example, the first word is not `extension`, or the command name is unknown. |
-
-## Help
-
-Run `--help` to list the options of a command:
-
-```bash
-uv run --system-certs python -c "import sys; from brave_core_sdk.extension_cli.extension_command_router import main; sys.exit(main(sys.argv[1:]))" extension validate --help
-```
-
-## Not verified on a live host
-
-- The `run` command. This path needs a host that gives a run handler.
-- The `--help` output. The text comes from the code, but the output was not run.
-- Whether the `brave-core-sdk` script runs after you install the `brave-core-sdk` package. Only the `uv run` form was run in a checkout.
+| `1` | The command found an error. Examples are a validation error, a non-empty `init` target, a missing `tests/` folder, or a failed `run` check. |
+| `2` | The command line is not valid. Examples are a first word other than `extension`, or an unknown subcommand. |

@@ -22,11 +22,15 @@
     "entry_point": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$",
-      "description": "Use module:ClassName. The module is a path under src/. Example: entry_point: my_extension.extension:MyExtension"
+      "description": "Use module:ClassName. The module is a path under src/. Example: entry_point: my_extension.my_extension_ext:MyExtension"
     },
     "sdk": {
       "type": "string",
       "description": "Use a PEP 440 version range for brave-core-sdk. Example: sdk: \">=0.1,<0.2\""
+    },
+    "tui_sdk": {
+      "type": "string",
+      "description": "Use a PEP 440 version range for brave-tui-sdk. The loader checks the installed brave-tui-sdk against it. Example: tui_sdk: \">=0.1,<0.2\""
     },
     "dependencies": {
       "type": "array",
@@ -53,6 +57,14 @@
     "capabilities": {
       "$ref": "#/$defs/stringList",
       "description": "Use a list of non-empty capability names."
+    },
+    "workflows": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^workflows/[^/]+\\.ya?ml$"
+      },
+      "description": "Use a list of workflow files directly under workflows/, for example workflows/run.yaml."
     },
     "required_capabilities": {
       "$ref": "#/$defs/stringList",

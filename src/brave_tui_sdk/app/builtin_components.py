@@ -57,6 +57,7 @@ from brave_tui_sdk.app.table_widget import TableWidget
 from brave_tui_sdk.parser.ui_node import UINode
 from brave_tui_sdk.registry.component_registry import ComponentRegistry
 from brave_tui_sdk.registry.component_spec import ComponentSpec
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_widget import DiagramCanvasWidget
 
 if TYPE_CHECKING:
     from brave_tui_sdk.app.brave_app import BraveApp
@@ -345,6 +346,12 @@ def editable_grid_factory(node: UINode, app: BraveApp) -> Widget:
     """Build an editable grid widget."""
     del app
     return EditableGridWidget(node)
+
+
+def canvas_diagram_factory(node: UINode, app: BraveApp) -> Widget:
+    """Build an empty diagram canvas. The host fills it with rows and regions."""
+    del node, app
+    return DiagramCanvasWidget()
 
 
 def list_factory(node: UINode, app: BraveApp) -> Widget:
@@ -700,6 +707,7 @@ class BuiltinComponentRegistryFactory:
             editable_grid_factory,
             attrs=frozenset({"onchange", "name", "disabled"}),
         )
+        register("canvas-diagram", canvas_diagram_factory)
         register(
             "cell",
             cell_placeholder_factory,
@@ -773,8 +781,8 @@ class BuiltinComponentRegistryFactory:
         """Register progress, status, alert, log, and markdown components."""
         register = partial(_register_component, registry)
 
-        register("toast", badge_factory, attrs=frozenset({"text", "severity"}))
-        register("notification", badge_factory, attrs=frozenset({"text", "severity"}))
+        register("toast", alert_factory, attrs=frozenset({"text", "severity"}))
+        register("notification", alert_factory, attrs=frozenset({"text", "severity"}))
         register(
             "progress",
             progress_factory,

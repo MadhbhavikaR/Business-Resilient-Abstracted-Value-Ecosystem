@@ -1,0 +1,30 @@
+# {{name}}
+
+Calls the API that brave-site-extender captured from {{base_url}}.
+The CLI and the TUI show the same screens and call the same endpoints.
+
+## Setup
+
+1. Enable the `brave-auth` extension.
+2. Configure an auth provider under `extensions.brave-auth.providers`. Set `flow: capture` and `origin: {{base_url}}` to reuse a token that you capture in the browser. Auth stores the token encrypted. Approve the capture consent when auth asks.
+3. Set `auth_provider` in `extensions.{{name}}` to that provider name.
+4. Check that `base_url` is `{{base_url}}`.
+
+## Commands
+
+- `{{name}}:screens` lists the captured screens.
+- `{{name}}:<operation>` calls one captured endpoint. Path parameters are required.
+- `/{{name}}:<operation>` runs the same call in the TUI. An operation with inputs opens a form.
+
+Exit code 0 means success. Exit code 2 means a bad input. Exit code 1 means the API returned an error.
+
+## Replay
+
+`workflows/{{name}}_replay_flow.yaml` calls every captured operation in capture order.
+Replay sends real requests, including writes. Review the inputs before you run it.
+
+## Limits
+
+- Captured values are placeholders. The generator does not record secrets or literal values.
+- The UI follows the captured screens and commands. It is not a pixel copy.
+- See [docs/api.md](docs/api.md) for every operation.

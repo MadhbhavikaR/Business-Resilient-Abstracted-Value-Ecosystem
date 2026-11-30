@@ -8,6 +8,8 @@ from pathlib import Path
 import sys
 from typing import Any, TextIO
 
+from brave.startup_banner import load_banner
+
 LEVELS = {
     "debug": 10,
     "info": 20,
@@ -78,6 +80,8 @@ class LoggingConfigurator:
 
         log_path = Path(path_raw).expanduser()
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        if not log_path.exists() or log_path.stat().st_size == 0:
+            log_path.write_text("\n".join(load_banner()) + "\n", encoding="utf-8")
         file_handler = RotatingFileHandler(
             log_path,
             maxBytes=max_mb * 1024 * 1024,

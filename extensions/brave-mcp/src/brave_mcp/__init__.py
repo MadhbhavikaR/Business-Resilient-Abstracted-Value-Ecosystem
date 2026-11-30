@@ -1,0 +1,1 @@
+"""brave-mcp BRAVE extension."""

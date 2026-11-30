@@ -14,6 +14,7 @@ def test_from_dict_defaults():
     assert manifest.description == ""
     assert manifest.version == "0.1.0"
     assert manifest.entry_point == ""
+    assert manifest.tui_sdk == ""
     assert manifest.dependencies == ()
     assert manifest.dependency_specs == ()
     assert manifest.capabilities == ()
@@ -22,6 +23,17 @@ def test_from_dict_defaults():
     assert manifest.output_types == ()
     assert manifest.constraints == {}
     assert manifest.import_paths == ()
+
+
+def test_tui_sdk_range_is_parsed_and_serialized():
+    manifest = ExtensionManifest.from_dict({"name": "catalog", "tui_sdk": ">=0.1,<0.2"})
+    assert manifest.tui_sdk == ">=0.1,<0.2"
+    assert manifest.to_dict()["tui_sdk"] == ">=0.1,<0.2"
+
+
+def test_tui_sdk_rejects_invalid_range():
+    with pytest.raises(InvalidManifestError, match="tui_sdk"):
+        ExtensionManifest.from_dict({"name": "catalog", "tui_sdk": "not a range"})
 
 
 def test_import_paths_rejects_non_string_entries():
@@ -178,4 +190,52 @@ def test_from_file_empty_document(tmp_path):
     path = tmp_path / "extension.yaml"
     path.write_text("# only a comment\n")
     with pytest.raises(InvalidManifestError, match="empty"):
+        ExtensionManifest.from_file(path)
+
+
+def test_workflows_resolve_next_to_manifest(tmp_path):
+    (tmp_path / "workflows").mkdir()
+    (tmp_path / "workflows" / "get-running.yaml").write_text("id: get_running")
+    path = tmp_path / "extension.yaml"
+    path.write_text("name: dataforge\nworkflows:\n  - workflows/get-running.yaml\n")
+    manifest = ExtensionManifest.from_file(path)
+    assert manifest.workflows == ("workflows/get-running.yaml",)
+    assert manifest.workflow_files() == ((tmp_path / "workflows" / "get-running.yaml").resolve(),)
+
+
+def test_resource_root_is_manifest_folder_in_source_checkout(tmp_path):
+    (tmp_path / "resources").mkdir()
+    path = tmp_path / "extension.yaml"
+    path.write_text("name: dataforge\n")
+    assert ExtensionManifest.from_file(path).resource_root() == tmp_path
+
+
+def test_resource_root_is_parent_of_meta_package_in_installed_wheel(tmp_path):
+    (tmp_path / "resources").mkdir()
+    meta_dir = tmp_path / "brave_ext_meta_dataforge"
+    meta_dir.mkdir()
+    path = meta_dir / "extension.yaml"
+    path.write_text("name: dataforge\n")
+    assert ExtensionManifest.from_file(path).resource_root() == tmp_path
+
+
+def test_resource_root_is_none_without_resources_folder(tmp_path):
+    path = tmp_path / "extension.yaml"
+    path.write_text("name: dataforge\n")
+    assert ExtensionManifest.from_file(path).resource_root() is None
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["get-running.yaml", "other/get-running.yaml", "workflows/get-running.json", "../workflows/a.yaml"],
+)
+def test_workflows_rejects_paths_outside_workflows_folder(entry):
+    with pytest.raises(InvalidManifestError, match="must be a file directly under 'workflows/'"):
+        ExtensionManifest.from_dict({"name": "dataforge", "workflows": [entry]})
+
+
+def test_from_file_rejects_missing_workflow_file(tmp_path):
+    path = tmp_path / "extension.yaml"
+    path.write_text("name: dataforge\nworkflows:\n  - workflows/missing.yaml\n")
+    with pytest.raises(InvalidManifestError, match="does not exist"):
         ExtensionManifest.from_file(path)

@@ -45,10 +45,6 @@ brave_tui_sdk
    :members:
    :show-inheritance:
 
-.. automodule:: brave_tui_sdk.sdk_workflow
-   :members:
-   :show-inheritance:
-
 .. automodule:: brave_tui_sdk.sdk_runtime
    :members:
    :show-inheritance:

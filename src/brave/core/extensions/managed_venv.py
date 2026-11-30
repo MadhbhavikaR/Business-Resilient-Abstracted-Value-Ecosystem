@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 import subprocess
 import sys
+import zipfile
 
 from brave_core_sdk.extension_cli.extension_cli_error import ExtensionCliError
 from brave_core_sdk.extension_cli.pyproject_reader import PyprojectReader
@@ -78,11 +79,42 @@ class ManagedExtensionVenv:
                 f"than this runtime; delete {self.root} and retry"
             )
 
+    def install_wheel(self, extension_name: str, wheel: Path) -> None:
+        """Install a built extension wheel and its missing third-party dependencies with uv."""
+        self._create_venv_if_missing()
+        python = str(self.python())
+        self._install_with_uv(extension_name, python, [str(wheel)], extra_flags=("--no-deps", "--reinstall"))
+        missing = self._unsatisfied(self._wheel_requirements(extension_name, wheel))
+        if missing:
+            self._install_with_uv(extension_name, python, missing)
+        self.activate()
+
     def _missing_requirements(self, extension_name: str, pyproject: Path) -> list[str]:
         try:
             declared = PyprojectReader.declared_requirements(pyproject)
         except ExtensionCliError as exc:
             raise InvalidManifestError(f"extension '{extension_name}': {exc}") from exc
+        return self._unsatisfied(declared)
+
+    @staticmethod
+    def _wheel_requirements(extension_name: str, wheel: Path) -> list[str]:
+        try:
+            with zipfile.ZipFile(wheel) as archive:
+                metadata_name = next(
+                    (n for n in archive.namelist() if n.endswith(".dist-info/METADATA")), None
+                )
+                if metadata_name is None:
+                    raise InvalidManifestError(f"extension '{extension_name}': wheel has no METADATA")
+                metadata = archive.read(metadata_name).decode("utf-8")
+        except (zipfile.BadZipFile, UnicodeDecodeError) as exc:
+            raise InvalidManifestError(f"extension '{extension_name}': invalid wheel {wheel}: {exc}") from exc
+        return [
+            line.removeprefix("Requires-Dist:").strip()
+            for line in metadata.splitlines()
+            if line.startswith("Requires-Dist:")
+        ]
+
+    def _unsatisfied(self, declared: list[str]) -> list[str]:
         missing: list[str] = []
         for entry in declared:
             requirement = Requirement(entry)
@@ -130,8 +162,14 @@ class ManagedExtensionVenv:
             )
         self._install_with_uv(extension_name, python, requirements)
 
-    def _install_with_uv(self, extension_name: str, python: str, requirements: list[str]) -> None:
-        command = ["uv", "--system-certs", "pip", "install", "--python", python, *requirements]
+    def _install_with_uv(
+        self,
+        extension_name: str,
+        python: str,
+        requirements: list[str],
+        extra_flags: tuple[str, ...] = (),
+    ) -> None:
+        command = ["uv", "--system-certs", "pip", "install", "--python", python, *extra_flags, *requirements]
         try:
             result = self._run(command)
         except FileNotFoundError as exc:

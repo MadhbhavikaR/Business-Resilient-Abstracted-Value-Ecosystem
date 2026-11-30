@@ -24,11 +24,11 @@ def _check(dependencies: object) -> list[str]:
 @pytest.mark.parametrize(
     "value",
     [
-        ["auth==1.0"],
-        ["auth==1.0.2"],
-        ["http-client==2.10"],
-        [{"name": "auth", "version": "1.0"}],
-        [{"name": "auth", "version": "1.0.2", "source": "local:../auth"}],
+        ["brave-auth==1.0"],
+        ["brave-auth==1.0.2"],
+        ["brave-http-client==2.10"],
+        [{"name": "brave-auth", "version": "1.0"}],
+        [{"name": "brave-auth", "version": "1.0.2", "source": "local:../brave-auth"}],
     ],
 )
 def test_accepted_dependency_forms(value: list[object]) -> None:
@@ -41,14 +41,14 @@ def test_accepted_dependency_forms(value: list[object]) -> None:
         ["openpyxl"],
         ["openpyxl>=3.1"],
         ["openpyxl~=3.1"],
-        ["auth==1.0rc1"],
-        ["auth==1"],
-        ["auth==1.0.0.0"],
-        ["auth == 1.0"],
-        [" auth==1.0"],
-        [{"name": "auth", "version": "==1.0"}],
-        [{"name": "auth"}],
-        [{"name": "auth", "version": "1.0", "extra": True}],
+        ["brave-auth==1.0rc1"],
+        ["brave-auth==1"],
+        ["brave-auth==1.0.0.0"],
+        ["brave-auth == 1.0"],
+        [" brave-auth==1.0"],
+        [{"name": "brave-auth", "version": "==1.0"}],
+        [{"name": "brave-auth"}],
+        [{"name": "brave-auth", "version": "1.0", "extra": True}],
     ],
 )
 def test_rejected_dependency_forms(value: list[object]) -> None:

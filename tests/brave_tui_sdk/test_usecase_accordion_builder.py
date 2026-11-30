@@ -54,6 +54,19 @@ def test_layout_wraps_markup_as_bsml_node() -> None:
     assert str(layout["value"]).startswith('<accordion id="usecases">')
 
 
+def test_description_is_hidden_by_default() -> None:
+    markup = UseCaseAccordionBuilder().markup([_usecase("a")])
+
+    assert "Description a" not in markup
+    assert 'id="uc-a-description"' not in markup
+
+
+def test_description_is_rendered_above_the_live_form_when_enabled() -> None:
+    markup = UseCaseAccordionBuilder(show_description=True).markup([_usecase("a")])
+
+    assert '<form id="uc-a-form"><p id="uc-a-description">Description a</p>' in markup
+
+
 def test_generated_markup_passes_bsml_schema_validation() -> None:
     usecases = [
         _usecase("pattern", bsml='<input id="code" pattern="^[a-z]{3}$" required />'),

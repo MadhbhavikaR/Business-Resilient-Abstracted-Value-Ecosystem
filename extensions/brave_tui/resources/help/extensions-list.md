@@ -6,8 +6,7 @@
 
 ## Description
 
-Displays installed extensions with version and entry point information.
-The list always includes a built-in `general` entry for framework settings.
+Displays installed extensions with name, version, and description.
 
 ## See Also
 

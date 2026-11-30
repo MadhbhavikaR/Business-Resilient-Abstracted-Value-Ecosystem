@@ -44,6 +44,7 @@ InputFormPopupScreen {
 .input-form-multiselect { height: 8; border: round $surface; }
 .input-form-combo-choices { height: 6; border: round $surface; }
 .input-form-textarea { height: 6; border: round $surface; }
+InputFormPopupScreen Input { border: round $primary; }
 #input-form-feedback { color: $error; margin-top: 1; min-height: 1; }
 #input-form-actions { margin-top: 1; width: 100%; height: auto; }
 #input-form-actions-spacer { width: 1fr; }

@@ -61,14 +61,17 @@ class BootstrapCompositionRoot:
         return Bus()
 
     @staticmethod
-    def build_extension_registry(paths: Iterable[str | Path]) -> ExtensionRegistry:
+    def build_extension_registry(
+        paths: Iterable[str | Path],
+        known: ExtensionRegistry | None = None,
+    ) -> ExtensionRegistry:
         """Resolve extension sources and register manifests in a fresh registry.
 
         Supports local filesystem paths and source references:
         ``local:<path>``, ``pypi:<package>==<version>``, ``git:<repo>``, ``zip:<path>``.
         Manifests are registered in deterministic name order.
         """
-        return build_extension_registry_from_sources(paths)
+        return build_extension_registry_from_sources(paths, known)
 
     @classmethod
     def build_config(

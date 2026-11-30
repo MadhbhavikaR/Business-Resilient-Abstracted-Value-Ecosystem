@@ -194,6 +194,69 @@ that owns the condition resolves it.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="brave_core_sdk.CliCatalogEntry">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_core_sdk.</span></span><span class="sig-name descname"><span class="pre">CliCatalogEntry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extension_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/cli_catalog_entry.html#CliCatalogEntry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.CliCatalogEntry" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Pair a command with the extension that declared it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>extension_name</strong> (<em>str</em>)</p></li>
+<li><p><strong>command</strong> (<a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand"><em>CliCommand</em></a>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brave_core_sdk.CliCatalogEntry.extension_name">
+<span class="sig-name descname"><span class="pre">extension_name</span></span><a class="headerlink" href="#brave_core_sdk.CliCatalogEntry.extension_name" title="Link to this definition">¶</a></dt>
+<dd><p>Name of the extension that returned the command.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brave_core_sdk.CliCatalogEntry.command">
+<span class="sig-name descname"><span class="pre">command</span></span><a class="headerlink" href="#brave_core_sdk.CliCatalogEntry.command" title="Link to this definition">¶</a></dt>
+<dd><p>The declared command.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand">brave_core_sdk.cli_command.CliCommand</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brave_core_sdk.CliCatalogService">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_core_sdk.</span></span><span class="sig-name descname"><span class="pre">CliCatalogService</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">provider</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/cli_catalog_service.html#CliCatalogService"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.CliCatalogService" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Expose the command catalog to extensions through the service registry.</p>
+<p>The engine supplies <code class="docutils literal notranslate"><span class="pre">provider</span></code>. It builds the catalog from the extensions
+that have started, so the list reflects the running engine. Each call to
+<a class="reference internal" href="#brave_core_sdk.CliCatalogService.entries" title="brave_core_sdk.CliCatalogService.entries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">entries()</span></code></a> runs <code class="docutils literal notranslate"><span class="pre">provider</span></code> again.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>provider</strong> (<em>Callable</em><em>[</em><em>[</em><em>]</em><em>, </em><em>list</em><em>[</em><a class="reference internal" href="#brave_core_sdk.CliCatalogEntry" title="brave_core_sdk.CliCatalogEntry"><em>CliCatalogEntry</em></a><em>]</em><em>]</em>) – Callable that returns the current catalog entries.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.CliCatalogService.entries">
+<span class="sig-name descname"><span class="pre">entries</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/cli_catalog_service.html#CliCatalogService.entries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.CliCatalogService.entries" title="Link to this definition">¶</a></dt>
+<dd><p>Return every command offered by the started extensions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[<a class="reference internal" href="#brave_core_sdk.CliCatalogEntry" title="brave_core_sdk.cli_catalog_entry.CliCatalogEntry"><em>CliCatalogEntry</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brave_core_sdk.CliCommand">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_core_sdk.</span></span><span class="sig-name descname"><span class="pre">CliCommand</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">summary</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">handler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/cli_command.html#CliCommand"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.CliCommand" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -683,17 +746,22 @@ services from extensions that started earlier.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="brave_core_sdk.ExtensionContract.cli_commands">
-<span class="sig-name descname"><span class="pre">cli_commands</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension.html#ExtensionContract.cli_commands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionContract.cli_commands" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">cli_commands</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension.html#ExtensionContract.cli_commands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionContract.cli_commands" title="Link to this definition">¶</a></dt>
 <dd><p>Return headless commands for <code class="docutils literal notranslate"><span class="pre">brave</span> <span class="pre">exec</span></code>.</p>
 <p>Each command runs without the TUI. The same name works as a slash
 command in the TUI. Declare commands in the extension’s <code class="docutils literal notranslate"><span class="pre">*_cli.py</span></code>
 module and return them here. Empty by default.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The commands this extension exposes.</p>
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em>) – The <code class="docutils literal notranslate"><span class="pre">extensions.&lt;name&gt;</span></code> settings section, the same
+mapping that <code class="docutils literal notranslate"><span class="pre">on_initialize</span></code> receives. Use it to build
+command choices from settings.</p>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>tuple[<a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand"><em>CliCommand</em></a>, …]</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The commands this extension exposes.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[<a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand"><em>CliCommand</em></a>, …]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -710,6 +778,63 @@ when the extension needs a custom command surface.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#brave_core_sdk.cli_extension_contract.CliExtensionContract" title="brave_core_sdk.cli_extension_contract.CliExtensionContract"><em>CliExtensionContract</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brave_core_sdk.ExtensionNameRegistry">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_core_sdk.</span></span><span class="sig-name descname"><span class="pre">ExtensionNameRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension_name_registry.html#ExtensionNameRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionNameRegistry" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Store installed extension names in one JSON file. Writes are atomic.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<em>Path</em>)</p>
+</dd>
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="brave_core_sdk.ExtensionNameRegistry.path">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Path</span></span><a class="headerlink" href="#brave_core_sdk.ExtensionNameRegistry.path" title="Link to this definition">¶</a></dt>
+<dd><p>File that holds the registry.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.ExtensionNameRegistry.names">
+<span class="sig-name descname"><span class="pre">names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension_name_registry.html#ExtensionNameRegistry.names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionNameRegistry.names" title="Link to this definition">¶</a></dt>
+<dd><p>Return the installed names in sorted order. An absent file means no names.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[str, …]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.ExtensionNameRegistry.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension_name_registry.html#ExtensionNameRegistry.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionNameRegistry.add" title="Link to this definition">¶</a></dt>
+<dd><p>Record an installed extension name. Adding a known name changes nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> (<em>str</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.ExtensionNameRegistry.remove">
+<span class="sig-name descname"><span class="pre">remove</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension_name_registry.html#ExtensionNameRegistry.remove"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ExtensionNameRegistry.remove" title="Link to this definition">¶</a></dt>
+<dd><p>Forget an uninstalled extension name. Removing an unknown name changes nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> (<em>str</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -879,6 +1004,26 @@ when the extension needs a custom command surface.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>ValueError</strong> – If the directory is missing, empty, a workflow has no id, or ids collide.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#brave_core_sdk.workflow.ServerlessWorkflowCatalog" title="brave_core_sdk.workflow.ServerlessWorkflowCatalog"><em>ServerlessWorkflowCatalog</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.ServerlessWorkflowCatalog.load_from_files">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">load_from_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/workflow.html#ServerlessWorkflowCatalog.load_from_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.ServerlessWorkflowCatalog.load_from_files" title="Link to this definition">¶</a></dt>
+<dd><p>Load and validate the given YAML workflow files.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>paths</strong> (<em>Iterable</em><em>[</em><em>Path</em><em>]</em>) – Workflow files, in the order that they load.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A catalog indexed by workflow id.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If a file is invalid, a workflow has no id, or ids collide.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#brave_core_sdk.workflow.ServerlessWorkflowCatalog" title="brave_core_sdk.workflow.ServerlessWorkflowCatalog"><em>ServerlessWorkflowCatalog</em></a></p>
@@ -1434,17 +1579,22 @@ services from extensions that started earlier.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="brave_core_sdk.extension.ExtensionContract.cli_commands">
-<span class="sig-name descname"><span class="pre">cli_commands</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension.html#ExtensionContract.cli_commands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.extension.ExtensionContract.cli_commands" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">cli_commands</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/extension.html#ExtensionContract.cli_commands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.extension.ExtensionContract.cli_commands" title="Link to this definition">¶</a></dt>
 <dd><p>Return headless commands for <code class="docutils literal notranslate"><span class="pre">brave</span> <span class="pre">exec</span></code>.</p>
 <p>Each command runs without the TUI. The same name works as a slash
 command in the TUI. Declare commands in the extension’s <code class="docutils literal notranslate"><span class="pre">*_cli.py</span></code>
 module and return them here. Empty by default.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The commands this extension exposes.</p>
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em>) – The <code class="docutils literal notranslate"><span class="pre">extensions.&lt;name&gt;</span></code> settings section, the same
+mapping that <code class="docutils literal notranslate"><span class="pre">on_initialize</span></code> receives. Use it to build
+command choices from settings.</p>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>tuple[<a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand"><em>CliCommand</em></a>, …]</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The commands this extension exposes.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[<a class="reference internal" href="#brave_core_sdk.CliCommand" title="brave_core_sdk.cli_command.CliCommand"><em>CliCommand</em></a>, …]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1536,6 +1686,26 @@ when the extension needs a custom command surface.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>ValueError</strong> – If the directory is missing, empty, a workflow has no id, or ids collide.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#brave_core_sdk.workflow.ServerlessWorkflowCatalog" title="brave_core_sdk.workflow.ServerlessWorkflowCatalog"><em>ServerlessWorkflowCatalog</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_core_sdk.workflow.ServerlessWorkflowCatalog.load_from_files">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">load_from_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_core_sdk/workflow.html#ServerlessWorkflowCatalog.load_from_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_core_sdk.workflow.ServerlessWorkflowCatalog.load_from_files" title="Link to this definition">¶</a></dt>
+<dd><p>Load and validate the given YAML workflow files.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>paths</strong> (<em>Iterable</em><em>[</em><em>Path</em><em>]</em>) – Workflow files, in the order that they load.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A catalog indexed by workflow id.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If a file is invalid, a workflow has no id, or ids collide.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#brave_core_sdk.workflow.ServerlessWorkflowCatalog" title="brave_core_sdk.workflow.ServerlessWorkflowCatalog"><em>ServerlessWorkflowCatalog</em></a></p>

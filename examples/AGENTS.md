@@ -15,7 +15,7 @@ Sample extensions and demo code. Use them as teaching material and as the templa
 - Give each example a `resources/help/README.md`.
 
 ## Verification
-- `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py`
+- `uv run --system-certs pytest -q examples/extensions/component-playground/tests/test_hello_world_example.py`
 - `./bin/build.sh --target extensions`
 
 ## Child DOX Index

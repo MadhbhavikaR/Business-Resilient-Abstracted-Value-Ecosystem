@@ -1,0 +1,24 @@
+exit=1
+stdout=
+stderr=copilot harness is not installed in the repo environment, so /copilot is unavailable. fix: uv pip install -e extensions/agents-harness-copilot
+.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-19 15:30:37,956 ERROR    brave.exec_cli.exec_command: command proxy:preflight failed
+Traceback (most recent call last):
+  File "src/brave/exec_cli/exec_command.py", line 94, in _run_command
+    result: CliResult = entry.command.invoke(self._builder.to_inputs(parsed, entry.command))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave_core_sdk/cli_command.py", line 103, in invoke
+    return self.handler(self.resolve_inputs(supplied))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensions/brave-proxy/src/brave_proxy/brave_proxy_cli_commands.py", line 73, in _preflight
+    raise RuntimeError(
+RuntimeError: brave-proxy preflight failed for 'lab': lab responded with HTTP 404. check credentials for 'lab' with auth:status
+error: command proxy:preflight failed; see logs for details

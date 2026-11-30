@@ -70,7 +70,7 @@ class ExecCommand:
             )
             return _EXIT_USAGE
         try:
-            catalog = CommandCatalog.build(engine.extensions)
+            catalog = CommandCatalog.build(engine.extensions, engine.config)
             if options.list:
                 entries = catalog.entries()
                 print(ExecOutputRenderer.render_list(entries, as_json=options.json))
@@ -100,7 +100,9 @@ class ExecCommand:
             print(f"error: command {name} failed; see logs for details", file=sys.stderr)
             return _EXIT_COMMAND_FAILED
 
-        print(ExecOutputRenderer.render_result(name, result, as_json=as_json))
+        rendered = ExecOutputRenderer.render_result(name, result, as_json=as_json)
+        if rendered:
+            print(rendered)
         return result.exit_code
 
     @staticmethod

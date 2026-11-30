@@ -1,95 +1,93 @@
 # TUI component catalog
 
-This page lists each component screen in the BRAVE TUI SDK.
-For each component, it gives the tags, the allowed attributes, the events, and a BSML example.
+This page lists the BSML component tags that the BRAVE TUI accepts.
+For each tag, it gives the allowed attributes, the events that you can bind, and a BSML example.
 
-## How to read this page
-
-- **Tag** is the BSML element name that you write in markup.
-- **Import path** is the Python module that holds the component screen class.
-- **Attributes** are the values that the component validator accepts.
-- **Events** are the bindings that you can set on a tag. An event attribute such as `onchange` runs an extension command with a payload.
-- **Examples** pass the runtime validator. Each example uses only verified tags and attributes.
+Every example on this page passes the runtime validator.
 
 Read [bsml.md](../bsml.md) for the markup rules.
 Read [tui-sdk-reference.md](tui-sdk-reference.md) for the Python SDK.
 
-## Rules that apply to every component
+## How to read this page
 
-1. Write an `id` on every component root. Event payloads and runtime lookups use the `id`.
-2. Use boolean attributes as `"true"` or `"false"`. The validator rejects other values for boolean attributes.
-3. Do not add attributes that the component does not list. The validator rejects them with `unsupported <name> attributes: <names>`.
-4. Do not bind an event attribute that the validator does not allow. Read the [Events](#event-summary) table.
+- **Tag** is the element name that you write in BSML.
+- **Attributes** are the names that the component validator accepts on that tag.
+- **Events** are the attributes that bind a handler. The value is the name of an extension command.
+- **Payload** is the value that the host sends to the bound command.
 
-## Import path pattern
+## Rules for every component
 
-Each component folder uses this pattern:
-
-```text
-brave_tui_sdk.screen_components.<folder>.<folder>_screen
-```
-
-Each folder also contains a `*_controller.py`, a `*_model.py`, a `*_service.py`, a `.bsml` template, and a `.tcss` style file.
-The `*_cli.py` file declares a CLI command name. See [CLI names](#cli-names).
+1. Write an `id` on every element that has an event. Write `id` on every component root.
+2. Write boolean attributes as `true` or `false`. Accepted literals are `true`, `false`, `1`, `0`, `yes`, `no`, `on`, `off`, and an empty value.
+3. Remove every attribute that the component does not list. The validator rejects it with `unsupported <name> attributes: <names>`.
+4. Bind only the events that the table in [Events](#events) lists for the tag. The validator rejects other event attributes.
+5. Use unique `id` values. The parser rejects duplicate ids.
 
 ## Component index
 
 | Component | Tags | Screen class | Import path |
 | --- | --- | --- | --- |
-| [accordion](#accordion) | `accordion`, `accordion-item` | `AccordionComponentScreen` | `brave_tui_sdk.screen_components.accordion.accordion_screen` |
-| [alert](#alert) | `alert` | `AlertComponentScreen` | `brave_tui_sdk.screen_components.alert.alert_screen` |
-| [badge](#badge) | `badge` | `BadgeComponentScreen` | `brave_tui_sdk.screen_components.badge.badge_screen` |
-| [breadcrumb](#breadcrumb) | `ul`, `li` | `BreadcrumpComponentScreen` | `brave_tui_sdk.screen_components.breadcrump.breadcrump_component_screen` |
-| [command-palette](#command-palette) | `command-palette`, `command-option` | `CommandPaletteComponentScreen` | `brave_tui_sdk.screen_components.command_palette.command_palette_screen` |
-| [dialog](#dialog) | `dialog`, `modal` | `DialogComponentScreen` | `brave_tui_sdk.screen_components.dialog.dialog_screen` |
-| [dropdown](#dropdown) | `dropdown`, `dropdown-option` | `DropdownComponentScreen` | `brave_tui_sdk.screen_components.dropdown.dropdown_screen` |
-| [form field](#form-field) | `form`, `label`, `input` | `FormFieldComponentScreen` | `brave_tui_sdk.screen_components.form_field.form_field_screen` |
-| [list](#list) | `ul`, `ol`, `menu`, `li` | `ListComponentScreen` | `brave_tui_sdk.screen_components.list.list_screen` |
-| [log viewer](#log-viewer) | `log-viewer`, `line` | `LogViewerComponentScreen` | `brave_tui_sdk.screen_components.log_viewer.log_viewer_screen` |
-| [markdown](#markdown) | `markdown` | `MarkdownComponentScreen` | `brave_tui_sdk.screen_components.markdown.markdown_screen` |
-| [notification toast](#notification-toast) | `toast`, `notification` | `NotificationToastComponentScreen` | `brave_tui_sdk.screen_components.notification_toast.notification_toast_screen` |
-| [progress bar](#progress-bar) | `progress` | `ProgressBarComponentScreen` | `brave_tui_sdk.screen_components.progress_bar.progress_bar_screen` |
-| [sparkline](#sparkline) | `sparkline` | `SparklineComponentScreen` | `brave_tui_sdk.screen_components.sparkline.sparkline_screen` |
-| [spinner](#spinner) | `spinner` | `SpinnerComponentScreen` | `brave_tui_sdk.screen_components.spinner.spinner_screen` |
-| [status](#status) | `status` | `StatusComponentScreen` | `brave_tui_sdk.screen_components.status.status_screen` |
-| [table](#table) | `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` | `TableComponentScreen` | `brave_tui_sdk.screen_components.table.table_screen` |
-| [tabs](#tabs) | `tabs`, `tab` | `TabsComponentScreen` | `brave_tui_sdk.screen_components.tabs.tabs_screen` |
-| [text box](#text-box) | `textarea` | `TextBoxComponentScreen` | `brave_tui_sdk.screen_components.text_box.text_box_screen` |
-| [tree view](#tree-view) | `tree-view`, `tree-item` | `TreeViewComponentScreen` | `brave_tui_sdk.screen_components.tree_view.tree_view_screen` |
+| [Accordion](#accordion) | `accordion`, `accordion-item` | `AccordionComponentScreen` | `brave_tui_sdk.screen_components.accordion.accordion_screen` |
+| [Alert](#alert) | `alert` | `AlertComponentScreen` | `brave_tui_sdk.screen_components.alert.alert_screen` |
+| [Badge](#badge) | `badge` | `BadgeComponentScreen` | `brave_tui_sdk.screen_components.badge.badge_screen` |
+| [Command palette](#command-palette) | `command-palette`, `command-option` | `CommandPaletteComponentScreen` | `brave_tui_sdk.screen_components.command_palette.command_palette_screen` |
+| [Dialog](#dialog) | `dialog`, `modal` | `DialogComponentScreen` | `brave_tui_sdk.screen_components.dialog.dialog_screen` |
+| [Dropdown](#dropdown) | `dropdown`, `dropdown-option` | `DropdownComponentScreen` | `brave_tui_sdk.screen_components.dropdown.dropdown_screen` |
+| [Form](#form) | `form` | Runtime container | Not applicable |
+| [Input controls](#input-controls) | `input`, `checkbox`, `switch`, `radio-group`, `radio`, `button`, `date-picker`, `time-picker`, `calendar-picker` | Runtime widgets | Not applicable |
+| [List](#list) | `ul`, `ol`, `menu`, `li` | `ListComponentScreen` | `brave_tui_sdk.screen_components.list.list_screen` |
+| [Log viewer](#log-viewer) | `log-viewer`, `line` | `LogViewerComponentScreen` | `brave_tui_sdk.screen_components.log_viewer.log_viewer_screen` |
+| [Markdown](#markdown) | `markdown` | `MarkdownComponentScreen` | `brave_tui_sdk.screen_components.markdown.markdown_screen` |
+| [Notification toast](#notification-toast) | `toast`, `notification` | `NotificationToastComponentScreen` | `brave_tui_sdk.screen_components.notification_toast.notification_toast_screen` |
+| [Progress bar](#progress-bar) | `progress` | `ProgressBarComponentScreen` | `brave_tui_sdk.screen_components.progress_bar.progress_bar_screen` |
+| [Sparkline](#sparkline) | `sparkline` | `SparklineComponentScreen` | `brave_tui_sdk.screen_components.sparkline.sparkline_screen` |
+| [Spinner](#spinner) | `spinner` | `SpinnerComponentScreen` | `brave_tui_sdk.screen_components.spinner.spinner_screen` |
+| [Status](#status) | `status` | `StatusComponentScreen` | `brave_tui_sdk.screen_components.status.status_screen` |
+| [Table](#table) | `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` | `TableComponentScreen` | `brave_tui_sdk.screen_components.table.table_screen` |
+| [Data grid](#data-grid) | `data-grid`, `row`, `cell` | Runtime widget | Not applicable |
+| [Tabs](#tabs) | `tabs`, `tab` | `TabsComponentScreen` | `brave_tui_sdk.screen_components.tabs.tabs_screen` |
+| [Text box](#text-box) | `textarea` | `TextBoxComponentScreen` | `brave_tui_sdk.screen_components.text_box.text_box_screen` |
+| [Tree view](#tree-view) | `tree-view`, `tree-item` | `TreeViewComponentScreen` | `brave_tui_sdk.screen_components.tree_view.tree_view_screen` |
 
-Each folder also has a controller class.
-The controller class name follows the pattern `<Name>ComponentController`.
-The breadcrumb controller is `BreadcrumbComponentController`.
+The text and layout tags (`div`, `p`, `h1` to `h6`, `code`, `a`, `link`, `hr`, `details`, and `summary`) are described in [bsml.md](../bsml.md).
 
-## Event summary
+## Events
 
-| Component | Event attribute that the validator accepts | Payload that the host sends |
+Event attributes start with `on`. The parser accepts these attribute names on elements that have an `id`:
+
+`onclick`, `ondblclick`, `oninput`, `onchange`, `onfocus`, `onkeydown`, `onkeyup`, `onsubmit`, `onreset`, `oninvalid`, `onmouseover`, `onmouseout`, `onmouseenter`, `onmouseleave`, `onload`, `onscroll`, `on-row-select`, and `on-sort`.
+
+`on-row-select` and `on-sort` work only on `table`.
+An element that binds an event must have an `id`.
+
+| Tag | Accepted event attributes | Payload sent to the bound command |
 | --- | --- | --- |
-| accordion | none | Not bindable. The host sends `{"item_id", "title"}` JSON when the user changes an item. |
-| breadcrumb (`ul`) | `onchange` | The selected `value`. |
-| command-palette | `onchange` | The selected command `value`. |
-| dropdown | none | Not bindable. The host sends the selected value, or an empty string for a blank selection. |
-| form (`form`) | `onsubmit`, `onreset`, `oninvalid` | See [Form events](#form-field). |
-| list (`ul`, `ol`, `menu`) | `onchange` | The selected `li` `value`. |
-| table | `on-row-select`, `on-sort` | `{"row_id"}` JSON, and `{"column_key", "reverse"}` JSON. |
-| tabs | `onchange` | `{"tab_id", "label"}` JSON. |
-| text box (`textarea`) | none | Not bindable. The host sends the text when the user edits it. |
-| tree view | `onchange` | The selected item `label`. |
-| input, checkbox, switch, radio group, button | `oninput`, `onchange`, `onclick` (see [bsml.md](../bsml.md)) | The value as a string. |
+| `button` | `onclick`, `onkeydown`, `onkeyup` | No payload for `onclick`. Key events send the key details. |
+| `input`, `textarea`*, `date-picker`, `time-picker` | `oninput`, `onchange` | The current text as a string. Both attributes receive the same value. |
+| `checkbox`, `switch`, `radio-group` | `onchange` | `true` or `false` for checkbox and switch. The selected radio `value` for radio group. |
+| `calendar-picker` | `onchange` | No payload is defined in this release. |
+| `dropdown`* | none | Not bindable. |
+| `list`: `ul`, `ol`, `menu` | `onchange` | The selected `li` `value`. |
+| `tree-view` | `onchange` | The selected `tree-item` `label`. |
+| `command-palette` | `onchange` | The selected `command-option` `value`. |
+| `tabs` | `onchange` | JSON: `{"tab_id", "label"}`. |
+| `table` | `on-row-select`, `on-sort` | JSON: `{"row_id"}` for row select. JSON: `{"column_key", "reverse"}` for sort. |
+| `data-grid` | `onchange` | JSON: `{"row_id", "column_key", "value"}` after a cell edit. |
+| `form` | `onsubmit`, `onreset`, `oninvalid` | Submit sends the JSON object of field values. Invalid sends `{"errors", "values"}`. Reset has no payload. |
+| `accordion` | none | Not bindable. |
+| `alert`, `badge`, `dialog`, `markdown`, `progress`, `sparkline`, `spinner`, `status`, `toast`, `log-viewer` | none | Not bindable. |
 
-When the value changes, the host sends the same value to both `oninput` and `onchange` bindings on the element.
-Bind `onchange` for value changes. Not verified on a live host for the order of the two calls.
+`*` The validator rejects every event attribute on `textarea` and `dropdown`.
+Do not bind an event to these tags.
+
+Generic elements such as `div` and `p` accept `onclick`. Give them an `id`.
 
 ## Accordion
 
 - **Tags:** `accordion` (root), `accordion-item` (child).
-- **Import path:** `brave_tui_sdk.screen_components.accordion.accordion_screen`.
 - **Root attributes:** `id`.
-- **Item attributes:** `title`, `collapsed` (boolean).
-- **Events:** The validator rejects `onchange` on `accordion`. You cannot bind an event to an accordion from BSML. The host code sends `{"item_id", "title"}` JSON on item change. Not verified on a live host.
-- **CLI name (declared):** `tui component accordion`.
-
-Example:
+- **Item attributes:** `title`, `collapsed`.
+- **Events:** none. The validator rejects every event attribute on `accordion`.
 
 ```xml
 <accordion id="faq">
@@ -105,13 +103,9 @@ Example:
 ## Alert
 
 - **Tag:** `alert`. It is a void element.
-- **Import path:** `brave_tui_sdk.screen_components.alert.alert_screen`.
 - **Attributes:** `id`, `text`, `severity`.
-- **Severity values:** `info`, `success`, `warning`, `warn`, `error`. Other values fail with `alert severity must be info, success, warning/warn, or error`.
+- **Severity values:** `info` (default), `success`, `warning`, `warn` (same as `warning`), `error`. The alert shows a framed block in the severity colour. Other values fail with `<alert> severity 'x' is invalid. Use one of: ...`.
 - **Events:** none.
-- **CLI name (declared):** `tui component alert`.
-
-Example:
 
 ```xml
 <alert id="save-result" severity="success" text="Profile saved." />
@@ -120,223 +114,173 @@ Example:
 ## Badge
 
 - **Tag:** `badge`. It is a void element.
-- **Import path:** `brave_tui_sdk.screen_components.badge.badge_screen`.
 - **Attributes:** `id`, `text`.
 - **Events:** none.
-- **CLI name (declared):** `tui component badge`.
-
-Example:
 
 ```xml
-<badge id="unread-count" text="3 new" />
-```
-
-## Breadcrumb
-
-- **Tags:** `ul` (root) with `li` children. The folder name is `breadcrump`.
-- **Import path:** `brave_tui_sdk.screen_components.breadcrump.breadcrump_component_screen`.
-  The module `brave_tui_sdk.screen_components.breadcrump.breadcrump_screen` defines a separate class named `Breadcrumb`.
-- **Root attributes:** `id`, `onchange`.
-- **Item attributes:** `value`.
-- **Events:** `onchange` on the root `ul`. The payload is the selected `li` `value`. Not verified on a live host.
-- **CLI name (declared):** `tui component breadcrumb`.
-
-Example:
-
-```xml
-<ul id="breadcrumb" onchange="open_breadcrumb">
-  <li value="home">Home</li>
-  <li value="workspace">Workspace</li>
-  <li value="current">Current</li>
-</ul>
+<badge id="unread" text="3 new" />
 ```
 
 ## Command palette
 
-- **Tags:** `command-palette` (root), `command-option` (child).
-- **Import path:** `brave_tui_sdk.screen_components.command_palette.command_palette_screen`.
+- **Tags:** `command-palette` (root), `command-option` (child, void).
 - **Root attributes:** `id`, `onchange`.
-- **Option attributes:** `value`, `label`.
-- **Events:** `onchange`. The payload is the selected option `value`. Not verified on a live host.
-- **CLI name (declared):** `tui component command-palette`.
-
-Example:
+- **Option attributes:** `label`, `value`.
+- **Payload:** The `value` of the selected `command-option`.
 
 ```xml
-<command-palette id="palette" onchange="run_palette_command">
-  <command-option label="Status" value="/status" />
-  <command-option label="Help" value="/help" />
+<command-palette id="commands" onchange="run_command">
+  <command-option label="Show status" value="/status" />
+  <command-option label="Show help" value="/help" />
 </command-palette>
 ```
 
 ## Dialog
 
-- **Tags:** `dialog`, and the alias `modal`. Both map to the same component.
-- **Import path:** `brave_tui_sdk.screen_components.dialog.dialog_screen`.
+- **Tags:** `dialog`, `modal`. Both tags use the same validator.
 - **Attributes:** `id`, `title`.
-- **Events:** none.
-- **CLI name (declared):** `tui component dialog`.
-
-Example:
+- **Events:** none documented for BSML.
 
 ```xml
-<dialog id="confirm-dialog" title="Confirm">
-  <p>Do you want to continue?</p>
-  <button id="confirm-yes" onclick="confirm_yes">Yes</button>
+<dialog id="confirm" title="Confirm">
+  <p>Delete this item?</p>
 </dialog>
 ```
 
 ## Dropdown
 
-- **Tags:** `dropdown` (root), `dropdown-option` (child).
-- **Import path:** `brave_tui_sdk.screen_components.dropdown.dropdown_screen`.
-- **Root attributes:** `id`, `name`, `prompt`, `value`, `required` (boolean), `readonly` (boolean), `disabled` (boolean), `allow-blank` (boolean).
-- **Option attributes:** `value`, `label`, `selected` (boolean), `disabled` (boolean). The option text is the label.
-- **Events:** The validator rejects `onchange` on `dropdown`. The host code sends the selected value, or an empty string for a blank selection, to change bindings. You cannot bind the event from BSML. Not verified on a live host.
-- **CLI name (declared):** `tui component dropdown`.
-
-Example:
+- **Tags:** `dropdown` (root), `dropdown-option` (child, void).
+- **Root attributes:** `id`, `name`, `prompt`, `value`, `allow-blank`, `disabled`, `required`, `readonly`.
+- **Option attributes:** `value`, `label`.
+- **Boolean attributes:** `allow-blank`, `disabled`, `required`, `readonly`. The validator checks these.
+- **Events:** none. The validator rejects `onchange` and `oninput`.
 
 ```xml
-<dropdown id="environment" name="environment" prompt="Select environment">
-  <dropdown-option value="dev" selected="true">Development</dropdown-option>
-  <dropdown-option value="prod">Production</dropdown-option>
+<dropdown id="environment" name="environment" prompt="Choose an environment">
+  <dropdown-option value="dev" label="Development" />
+  <dropdown-option value="prod" label="Production" />
 </dropdown>
 ```
 
-## Form field
+## Form
 
-- **Tags:** `form` (root), with `label` and `input` children. The shipped template uses these tags.
-- **Import path:** `brave_tui_sdk.screen_components.form_field.form_field_screen`.
-- **Root attributes:** `id`, `onsubmit`, `onreset`, `oninvalid`.
-  The runtime parser rejects `name` on the `form` tag: `Unsupported attribute 'name' on <form>.`
-  Do not write `name` on `form`. Use `name` on `input` children.
-- **Input attributes:** `id`, `name`, `type`, `value`, `placeholder`, `password`, `disabled`, `required`, `readonly`, `checked`, `minlength`, `maxlength`, `pattern`, `size`.
-- **Events:**
-  - `onsubmit`: the host sends the field values as JSON.
-  - `oninvalid`: the host sends `{"errors", "values"}` JSON.
-  - `onreset`: the host sends no value.
-- **CLI name (declared):** `tui component form_field`.
-
-Example:
+- **Tag:** `form`.
+- **Attributes:** `id`, `onsubmit`, `onreset`, `oninvalid`.
+- **Submit payload:** A JSON object. Its keys are the `name` values of the controls. Its values are the current control values.
+- **Invalid payload:** A JSON object with `errors` and `values`.
+- **Reset payload:** None. The form resets every control to its initial value.
 
 ```xml
-<form id="profile-form" onsubmit="save_profile" oninvalid="show_profile_errors">
+<form id="profile" onsubmit="save_profile" oninvalid="show_errors">
   <label for="display-name">Display name</label>
-  <input id="display-name" name="display-name" type="text" placeholder="Enter name" required="true" />
+  <input id="display-name" name="display_name" required="true" placeholder="Name" />
+  <button id="save" type="submit">Save</button>
 </form>
+```
+
+## Input controls
+
+- **Tags:** `input`, `checkbox`, `switch`, `radio-group` (with `radio` children), `button`, `date-picker`, `time-picker`, `calendar-picker`.
+- **Radio label:** The text inside a `radio` element is its label. The `radio` attributes are `value`, `checked`, `disabled`, `name`, and `required`.
+- **Events:**
+  - `input` accepts `oninput` and `onchange`. Both attributes receive the text as a string.
+  - `checkbox` and `switch` accept `onchange`. The payload is `true` or `false`.
+  - `radio-group` accepts `onchange`. The payload is the `value` of the selected `radio`.
+  - `button` accepts `onclick`, `onkeydown`, and `onkeyup`. A button with `type="submit"` submits its enclosing `form`.
+  - `date-picker` and `time-picker` are `Input` subclasses. They accept `oninput` and `onchange`, and send the text value as a string.
+  - `calendar-picker` accepts `onchange`. No payload is defined in this release.
+- **Calendar month:** `calendar-picker` `month` uses the `YYYY-MM` format. Any other format fails with `calendar-picker month must use YYYY-MM format.`
+
+```xml
+<input id="search" name="search" type="text" placeholder="Search" oninput="filter_items" />
+<checkbox id="notify" name="notify" checked="true" onchange="set_notify" />
+<switch id="dark-mode" name="dark_mode" onchange="set_theme" />
+<radio-group id="size" name="size" onchange="set_size">
+  <radio value="small">Small</radio>
+  <radio value="large">Large</radio>
+</radio-group>
+<button id="go" type="button" onclick="run_report">Run report</button>
+<date-picker id="start" name="start" value="2026-01-31" />
+<time-picker id="start-time" name="start_time" value="09:30" />
+<calendar-picker id="calendar" name="calendar" month="2026-01" />
 ```
 
 ## List
 
-- **Tags:** `ul`, `ol`, or `menu` (root), with `li` children. The validator accepts `onchange` on `ul`, `ol`, and `menu`.
-- **Import path:** `brave_tui_sdk.screen_components.list.list_screen`.
-- **Root attributes:** `id`, `onchange`.
+- **Tags:** `ul`, `ol`, `menu` (containers), and `li` (item).
+- **Container attributes:** `id`, `onchange`.
 - **Item attributes:** `value`.
-- **Events:** `onchange`. The payload is the selected `li` `value`. Not verified on a live host.
-- **CLI name (declared):** `tui component list`.
-
-Example:
+- **Payload:** The `value` of the selected `li`.
 
 ```xml
-<ul id="item-list" onchange="open_item">
-  <li value="item-1">Item 1</li>
-  <li value="item-2">Item 2</li>
+<ul id="services" onchange="open_service">
+  <li value="billing">Billing</li>
+  <li value="support">Support</li>
 </ul>
 ```
 
 ## Log viewer
 
 - **Tags:** `log-viewer` (root), `line` (child).
-- **Import path:** `brave_tui_sdk.screen_components.log_viewer.log_viewer_screen`.
-- **Attributes:** `id`, `highlight` (boolean), `auto-scroll` (`"true"` or `"false"`).
+- **Attributes:** `id`, `highlight`, `auto-scroll`.
 - **Events:** none.
-- **CLI name (declared):** `tui component log-viewer`.
-
-The validator requires `highlight` to be a boolean. `highlight="ERROR"` fails with `<log-viewer> attribute 'highlight' must be one of: , 0, 1, false, no, off, on, true, yes.`
-
-Example:
 
 ```xml
 <log-viewer id="build-log" highlight="true" auto-scroll="true">
-  <line>Build started</line>
-  <line>Build finished</line>
+  <line>Build started.</line>
+  <line>Build finished.</line>
 </log-viewer>
 ```
 
 ## Markdown
 
-- **Tag:** `markdown`.
-- **Import path:** `brave_tui_sdk.screen_components.markdown.markdown_screen`.
-- **Attributes:** `id`, `text`. The shipped template uses the element body for the markdown text.
+- **Tag:** `markdown`. It is a void element.
+- **Attributes:** `id`, `text`.
 - **Events:** none.
-- **CLI name (declared):** `tui component markdown`.
-
-Example:
 
 ```xml
-<markdown id="help-text">
-  # Help
-
-  - Use **markdown** for formatted text.
-  - Keep each line short.
-</markdown>
+<markdown id="notes" text="**Ready** for review." />
 ```
 
 ## Notification toast
 
-- **Tags:** `toast` and `notification`. Both map to the same component.
-- **Import path:** `brave_tui_sdk.screen_components.notification_toast.notification_toast_screen`.
+- **Tags:** `toast`, `notification`. Both tags use the same validator and render as an alert block.
 - **Attributes:** `id`, `text`, `severity`.
-- **Severity values:** `info`, `success`, `warning`, `warn`, `error`.
+- **Severity values:** `info` (default), `success`, `warning`, `warn` (same as `warning`), `error`.
 - **Events:** none.
-- **CLI name (declared):** `tui component notification_toast`.
-
-Example:
 
 ```xml
-<toast id="sync-toast" text="Sync complete" severity="info" />
+<toast id="saved" severity="info" text="Changes saved." />
 ```
 
 ## Progress bar
 
-- **Tag:** `progress`.
-- **Import path:** `brave_tui_sdk.screen_components.progress_bar.progress_bar_screen`.
-- **Attributes:** `id`, `total` (number), `value` (number), `show-percentage` (boolean), `show-eta` (boolean).
+- **Tag:** `progress`. It is a void element.
+- **Attributes:** `id`, `total`, `value`, `show-percentage`, `show-eta`.
+- **Numeric attributes:** `total` and `value` must be numeric. Other values fail with `progress_bar attribute 'X' must be numeric`.
+- **Boolean attributes:** `show-percentage` and `show-eta`.
 - **Events:** none.
-- **CLI name (declared):** `tui component progress_bar`.
-
-The validator requires `total` and `value` to be numeric. `value="abc"` fails with `value must be numeric.`
-
-Example:
 
 ```xml
-<progress id="download" total="100" value="35" show-percentage="true" />
+<progress id="import" total="10" value="4" show-percentage="true" />
 ```
 
 ## Sparkline
 
-- **Tag:** `sparkline`.
-- **Import path:** `brave_tui_sdk.screen_components.sparkline.sparkline_screen`.
-- **Attributes:** `id`, `data`. `data` is a comma-separated list of numbers. A list in square brackets, such as `[1,2,3]`, is also accepted.
+- **Tag:** `sparkline`. It is a void element.
+- **Attributes:** `id`, `data`.
+- **Data format:** A comma-separated list of numbers. Other values fail with `sparkline attribute 'data' must contain numeric values`.
 - **Events:** none.
-- **CLI name (declared):** `tui component sparkline`.
-
-Example:
 
 ```xml
-<sparkline id="cpu-trend" data="1,2,3,4,3,2,5" />
+<sparkline id="latency" data="12,18,9,22,15" />
 ```
 
 ## Spinner
 
 - **Tag:** `spinner`. It is a void element.
-- **Import path:** `brave_tui_sdk.screen_components.spinner.spinner_screen`.
 - **Attributes:** `id`.
 - **Events:** none.
-- **CLI name (declared):** `tui component spinner`.
-
-Example:
 
 ```xml
 <spinner id="loading" />
@@ -345,69 +289,69 @@ Example:
 ## Status
 
 - **Tag:** `status`. It is a void element.
-- **Import path:** `brave_tui_sdk.screen_components.status.status_screen`.
 - **Attributes:** `id`, `text`.
 - **Events:** none.
-- **CLI name (declared):** `tui component status`.
-
-Example:
 
 ```xml
-<status id="connection" text="ready" />
+<status id="connection" text="Connected" />
 ```
 
 ## Table
 
-- **Tags:**
-  - `table` (root, with `name`, `border`, `disabled`, `on-row-select`, `on-sort`).
-  - `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`.
-  - `th` (header cell, with `key`).
-  - `td` (body cell, with `column`).
-- **Import path:** `brave_tui_sdk.screen_components.table.table_screen`.
-- **Root attributes:** `id`, `name`, `border` (boolean), `disabled` (boolean), `on-row-select`, `on-sort`.
-- **Column attributes on `col`:** `span`, `key`, `label`, `format` (`text`, `int`, `float`, `bool`, `json`), `sortable`.
+- **Tags:** `table` (root), `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`.
+- **Root attributes:** `id`, `name`, `on-row-select`, `on-sort`, `disabled`, `border`.
+- **Boolean attributes:** `disabled`. Other values fail with `table attribute 'disabled' must be true or false`.
 - **Events:**
-  - `on-row-select`: the host sends `{"row_id"}` JSON for the selected row.
-  - `on-sort`: the host sends `{"column_key", "reverse"}` JSON when the user sorts.
-- **CLI name (declared):** `tui component table`.
-
-Example:
+  - `on-row-select` sends `{"row_id"}`.
+  - `on-sort` sends `{"column_key", "reverse"}`.
+- Column attributes are listed in `builtin_components.py`.
 
 ```xml
-<table id="hosts" name="hosts" on-row-select="select_host" on-sort="sort_hosts">
-  <caption>Hosts</caption>
+<table id="services" on-row-select="open_service" on-sort="sort_services">
   <thead>
     <tr>
-      <th key="name">Name</th>
-      <th key="status">Status</th>
+      <th>Name</th>
+      <th>Status</th>
     </tr>
   </thead>
   <tbody>
-    <tr id="host-1">
-      <td column="name">alpha</td>
-      <td column="status">ready</td>
+    <tr id="billing">
+      <td>Billing</td>
+      <td>Running</td>
     </tr>
   </tbody>
 </table>
 ```
 
+## Data grid
+
+- **Tags:** `data-grid` (root), `row` (child), `cell` (child).
+- **Root attributes:** `id`, `name`, `onchange`.
+- **Cell attributes:** `column`.
+- **Payload:** After a cell edit, the grid sends JSON with `row_id`, `column_key`, and `value`. A failed commit sends the same keys plus `reason`.
+
+```xml
+<data-grid id="inventory" name="inventory" onchange="save_cell">
+  <row>
+    <cell column="sku">A-100</cell>
+    <cell column="qty">4</cell>
+  </row>
+</data-grid>
+```
+
 ## Tabs
 
 - **Tags:** `tabs` (root), `tab` (child).
-- **Import path:** `brave_tui_sdk.screen_components.tabs.tabs_screen`.
-- **Root attributes:** `id`, `name`, `disabled` (boolean), `onchange`.
-- **Tab attributes:** `id`, `label`.
-- **Events:** `onchange`. The payload is `{"tab_id", "label"}` JSON. Not verified on a live host.
-- **CLI name (declared):** `tui component tabs`.
-
-Example:
+- **Root attributes:** `id`, `name`, `disabled`, `onchange`.
+- **Tab attributes:** `label`.
+- **Payload:** JSON with `tab_id` and `label` of the active tab.
 
 ```xml
-<tabs id="main-tabs" name="main-tabs" onchange="tab_changed">
-  <tab id="tab-overview" label="Overview">
-    <p>Overview content</p>
+<tabs id="views" onchange="switch_view">
+  <tab label="Summary">
+    <p>Summary content</p>
   </tab>
-  <tab id="tab-details" label="Details">
+  <tab label="Details">
     <p>Details content</p>
   </tab>
 </tabs>
@@ -416,55 +360,39 @@ Example:
 ## Text box
 
 - **Tag:** `textarea`.
-- **Import path:** `brave_tui_sdk.screen_components.text_box.text_box_screen`.
-- **Attributes:** `id`, `name`, `value`, `disabled` (boolean), `required` (boolean), `readonly` (boolean). The element body sets the initial text.
-- **Events:** The validator rejects `onchange` on `textarea`. You cannot bind an event to a text box from BSML. Not verified on a live host.
-- **CLI name (declared):** `tui component text_box`.
-
-Example:
+- **Attributes:** `id`, `name`, `value`, `disabled`, `required`, `readonly`.
+- **Boolean attributes:** `disabled`, `required`, `readonly`.
+- **Events:** none. The validator rejects every event attribute on `textarea`.
 
 ```xml
-<textarea id="notes" name="notes" required="true">Enter text here</textarea>
+<textarea id="description" name="description" value="Draft text" required="true" />
 ```
 
 ## Tree view
 
 - **Tags:** `tree-view` (root), `tree-item` (child).
-- **Import path:** `brave_tui_sdk.screen_components.tree_view.tree_view_screen`.
 - **Root attributes:** `id`, `label`, `onchange`.
 - **Item attributes:** `label`.
-- **Events:** `onchange`. The payload is the selected item `label` as a string. Not verified on a live host.
-- **CLI name (declared):** `tui component tree-view`.
-
-Example:
+- **Payload:** The `label` of the selected `tree-item`.
 
 ```xml
-<tree-view id="file-tree" label="Root" onchange="open_node">
-  <tree-item label="Branch A">
-    <tree-item label="Leaf A1" />
-  </tree-item>
+<tree-view id="folders" label="Root" onchange="open_folder">
+  <tree-item label="Reports" />
+  <tree-item label="Archive" />
 </tree-view>
 ```
 
-## CLI names
+## Validation error reference
 
-Each `*_cli.py` file declares one command name in a `COMMANDS` tuple. These names follow this pattern:
-
-```text
-tui component <name>
-```
-
-The names are not uniform.
-The breadcrumb folder is `breadcrump`, and its command is `tui component breadcrumb`.
-The text box folder is `text_box`, and its command is `tui component text_box`.
-The log viewer command is `tui component log-viewer`, with a hyphen.
-
-The `COMMANDS` tuples are not read by any code in `src/` or `extensions/` at the time of writing.
-Do not rely on these commands until a human confirms that the CLI registers them.
-Not verified on a live host.
-
-## Verification
-
-- Each example above passes the runtime validator. The shipped `.bsml` template of each folder also passes.
-- Event payloads come from the render mixin code. They were not checked on a live host.
-- The validator rejects `onchange` on `accordion`, `dropdown`, and `textarea`. These events cannot be bound from BSML.
+| Error text | Cause |
+| --- | --- |
+| `unsupported <name> attributes: <names>` | The tag does not list the attribute. Remove it. |
+| `Unsupported element <tag>.` | The tag does not exist in the BSML registry. |
+| `Unsupported attribute 'x' on <tag>.` | The parser does not accept the attribute on the tag. |
+| `Duplicate attribute` | The same attribute appears twice on one tag. |
+| `The <event> attribute is supported only on <table>.` | `on-row-select` or `on-sort` appears on another tag. |
+| `Elements with events must have an id.` | An element binds an event but has no `id`. |
+| `<alert> severity 'x' is invalid. Use one of: ...` | The severity value is not in the list. Use `info`, `success`, `warning`, `warn`, or `error`. |
+| `<tag> attribute 'X' must be true or false` | A boolean attribute holds another value. |
+| `progress_bar attribute 'X' must be numeric` | A numeric attribute holds text. |
+| `sparkline attribute 'data' must contain numeric values` | The `data` list holds a non-numeric value. |

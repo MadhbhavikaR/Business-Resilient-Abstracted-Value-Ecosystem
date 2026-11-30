@@ -45,7 +45,7 @@ When locked, secret operations must fail with explicit lock-state errors.
 
 ### Negative
 
-- **NEG-001**: Users may need to re-authenticate more often in long-running interactive sessions.
+- **NEG-001**: Users need to re-authenticate more often in long-running interactive sessions.
 - **NEG-002**: Timeout configuration tuning is required to balance usability and security posture.
 - **NEG-003**: Additional unlock-state transitions increase implementation/test complexity.
 

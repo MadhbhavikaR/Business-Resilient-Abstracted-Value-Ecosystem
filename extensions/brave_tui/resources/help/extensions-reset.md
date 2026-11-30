@@ -10,7 +10,6 @@ Clears one persisted extension setting override for a specific key.
 
 - `<name>` must be an installed extension name, or `general` for framework settings.
 - `<key>` is the dotted settings key to remove from overrides.
-- If the key is not currently overridden, the command still succeeds and reports reset.
 
 If arguments are missing, the command returns:
 

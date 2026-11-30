@@ -1,1 +1,1 @@
-<template id="generic-how-it-works-template">`{{component}}` maps BSML contracts to Textual widget behavior.</template>
+<template id="generic-how-it-works-template">BSML creates `{{component}}` as a Textual widget. Each attribute sets one behavior. Change an attribute to change the result.</template>

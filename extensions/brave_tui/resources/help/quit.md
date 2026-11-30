@@ -6,7 +6,7 @@
 
 ## Description
 
-Requests the interactive shell to terminate.
+Closes the TUI.
 
 ## See Also
 

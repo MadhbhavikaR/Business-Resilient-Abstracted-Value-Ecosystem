@@ -1,6 +1,17 @@
 """Tests for the brave serve command builder."""
 
+import asyncio
+
+from brave.brave_serve_server import BraveServeServer
 from brave.serve_command import ServeCommand
+
+
+def test_startup_prints_serving_lines_without_textual_logo(capsys):
+    server = BraveServeServer("brave.run extension list", "localhost", 8000, title="BRAVE")
+    asyncio.run(server.on_startup(None))
+    out = capsys.readouterr().out
+    assert "Serving 'brave.run extension list' on" in out
+    assert "TEXTUAL" not in out.upper()
 
 
 def test_split_args_separates_serve_options_from_brave_args():

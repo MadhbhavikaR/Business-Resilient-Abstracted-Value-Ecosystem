@@ -18,6 +18,14 @@ from brave_core_sdk.extension_cli.templates import (
     MANIFEST_TEMPLATE,
     PACKAGE_INIT_TEMPLATE,
     PROJECT_README_TEMPLATE,
+    SCREEN_BSML_TEMPLATE,
+    SCREEN_CLI_TEMPLATE,
+    SCREEN_CONTROLLER_TEMPLATE,
+    SCREEN_MODEL_TEMPLATE,
+    SCREEN_PACKAGE_INIT_TEMPLATE,
+    SCREEN_TCSS_TEMPLATE,
+    SERVICES_DEFAULT_TEMPLATE,
+    SERVICES_PACKAGE_INIT_TEMPLATE,
     TEST_TEMPLATE,
 )
 
@@ -72,6 +80,8 @@ class ExtensionScaffolder:
             "class_name": plan.class_name,
             "sdk_range": plan.sdk_range,
             "description": plan.description,
+            "screen_package": f"{plan.package}_main_screen",
+            "services_package": f"{plan.package}_services",
         }
         files: dict[str, str] = {
             "extension.yaml": MANIFEST_TEMPLATE.substitute(values),
@@ -80,8 +90,28 @@ class ExtensionScaffolder:
             "README.md": PROJECT_README_TEMPLATE.substitute(values),
             ".gitignore": GITIGNORE_TEMPLATE.substitute(values),
             f"src/{plan.package}/__init__.py": PACKAGE_INIT_TEMPLATE.substitute(values),
-            f"src/{plan.package}/extension.py": EXTENSION_TEMPLATE.substitute(values),
-            f"src/{plan.package}/hello_cli.py": CLI_TEMPLATE.substitute(values),
+            f"src/{plan.package}/{plan.package}_ext.py": EXTENSION_TEMPLATE.substitute(values),
+            f"src/{plan.package}/{plan.package}_cli_commands.py": CLI_TEMPLATE.substitute(values),
+            f"src/{plan.package}_main_screen/__init__.py": SCREEN_PACKAGE_INIT_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_main_screen/{plan.package}_main_screen_cli.py"
+            ): SCREEN_CLI_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_main_screen/{plan.package}_main_screen_controller.py"
+            ): SCREEN_CONTROLLER_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_main_screen/{plan.package}_main_screen_model.py"
+            ): SCREEN_MODEL_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_main_screen/{plan.package}_main_screen.bsml"
+            ): SCREEN_BSML_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_main_screen/{plan.package}_main_screen.tcss"
+            ): SCREEN_TCSS_TEMPLATE.substitute(values),
+            f"src/{plan.package}_services/__init__.py": SERVICES_PACKAGE_INIT_TEMPLATE.substitute(values),
+            (
+                f"src/{plan.package}_services/{plan.package}_default_service.py"
+            ): SERVICES_DEFAULT_TEMPLATE.substitute(values),
             "tests/__init__.py": "",
             f"tests/test_{plan.package}.py": TEST_TEMPLATE.substitute(values),
             "resources/help/README.md": HELP_README_TEMPLATE.substitute(values),

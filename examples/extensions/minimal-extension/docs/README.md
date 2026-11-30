@@ -13,7 +13,7 @@ brave extension package    # build dist/minimal-extension-1.0.0.zip
 
 ## Files
 
-- `extension.yaml`: manifest. Only `name`, `version`, and `entry_point` are required.
+- `extension.yaml`: manifest. Only `name` and `entry_point` are required.
 - `src/minimal_extension/extension.py`: the extension class.
 - `config.yaml`: default values.
 - `tests/`: pytest tests.

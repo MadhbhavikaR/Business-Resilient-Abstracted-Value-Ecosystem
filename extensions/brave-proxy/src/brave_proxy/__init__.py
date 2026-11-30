@@ -1,0 +1,1 @@
+"""brave-proxy BRAVE extension."""

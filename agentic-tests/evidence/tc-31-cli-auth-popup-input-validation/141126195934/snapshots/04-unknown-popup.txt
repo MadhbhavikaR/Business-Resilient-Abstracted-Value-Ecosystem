@@ -1,0 +1,12 @@
+exit=2
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+error: unknown command: 'auth:popup:nosuchkind'. available: auth:check, auth:popup:authorization_header, auth:popup:basic, auth:popup:client_credentials, auth:popup:device, auth:popup:environment, auth:popup:mode, auth:popup:personal_access_token, auth:providers, http:get, http:request, terminal:run, workflow:list, workflow:resume, workflow:run. fix: run 'brave exec --list' to see every command

@@ -1,0 +1,39 @@
+next to each other! Anyone with access to your home folder can decrypt your sessions. This is
+ not safe. Recommended: use the master password. fix: use --master-key-mode prompt, or set BR
+AVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env
+=================================================================Warning: master key mode 'ma
+naged' stores the session key and secrets next to each other! Anyone with access to your home
+ folder can decrypt your sessions. This is not safe. Recommended: use the master password. fi
+x: use --master-key-mode prompt, or set BRAVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env
+2026-11-14 19:19:32,917 WARNING  brave.core.secrets.secret_store: generated new managed maste
+r key at 'agentic-tests/.scratch/tc24-141126191931/home/secrets.key'
+2026-11-14 19:19:33,109 ERROR    brave.tui.updates: update check skipped: http.client service
+ is unavailable for update check. fix: enable the http-client extension
+Traceback (most recent call last):
+  File "extensio
+ns/brave_tui/src/brave_tui/tui_runtime_pkg/brave_tui_tui_runtime.py", line 415, in _publish_u
+pdate_notifications_once
+    actions = self._update_notifier.check(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensio
+ns/brave_tui/src/brave_tui/tui_runtime_pkg/brave_tui_release_update_notifier.py", line 40, in
+ check
+    payload = self._fetch_latest_release_payload(http_client=http_client)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "extensio
+ns/brave_tui/src/brave_tui/tui_runtime_pkg/brave_tui_release_update_notifier.py", line 90, in
+ _fetch_latest_release_payload
+    raise RuntimeError(
+RuntimeError: http.client service is unavailable for update check. fix: enable the http-clien
+t extension
+2026-11-14 19:19:33,110 ERROR    brave.tui.updates: update check skipped: http.client service
+ is unavailable for update check. fix: enable the http-client extension
+2026-11-14 19:19:33,124 INFO     auth.auth_ext: auth providers loaded: marketplace
+2026-11-14 19:19:33,129 INFO     brave.engine.engine: engine start complete (4 extension(s))
+2026-11-14 19:19:33,142 INFO     brave.tui.styles: loaded 7 extension stylesheet(s)
+2026-11-14 19:19:35,556 INFO     brave.engine.engine: engine run complete (0 output(s))
+2026-11-14 19:19:35,556 INFO     brave.engine.engine: engine stopped
+
+Business-Resilient-Abstracted-Value-Ecosystem on  harness [$✘!?] is 📦 v0.1.0 via 🐍 v3.11.4
+ on ☁️  prasad.madhbhavikar@lloydsbanking.com took 3s
+❯

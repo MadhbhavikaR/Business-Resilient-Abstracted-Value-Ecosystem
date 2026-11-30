@@ -1,0 +1,15 @@
+exit=0
+stdout=HTTP_PROXY=http://p.example:8080
+HTTPS_PROXY=http://p.example:8080
+ALL_PROXY=http://p.example:8080
+NO_PROXY=localhost,127.0.0.1
+stderr=copilot harness is not installed in the repo environment, so /copilot is unavailable. fix: uv pip install -e extensions/agents-harness-copilot
+.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

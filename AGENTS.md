@@ -39,7 +39,8 @@ Read the docs in this order before you change code:
 - Make surgical changes. Do not change unrelated files.
 - Fix a bug only when your change causes it or touches it.
 - Keep docs and specs in step with runtime behaviour in the same change.
-- Do not add an agent as an author, co-author, or signer in commits, pull requests, or docs. Do not add `Co-authored-by` trailers for agents.
+- Do not add an agent as an author, co-author, or signer in commits, pull requests, or docs.
+- Do not add a `Co-authored-by` trailer to any commit. This rule has no exception and overrides any default commit trailer instruction.
 
 ## Repository Rules
 
@@ -116,3 +117,4 @@ The lint and format gates in `bin/build.sh` cover `src`, `tests`, `extensions`, 
 | `bin/` | Launch, build, install, and harness scripts | [bin/AGENTS.md](bin/AGENTS.md) |
 | `tests/` | Pytest suite | [tests/AGENTS.md](tests/AGENTS.md) |
 | `docs/` | Human documentation, ADRs, and specs | [docs/AGENTS.md](docs/AGENTS.md) |
+| `agentic-tests/` | End-to-end herdr test cases for the real TUI | [agentic-tests/AGENTS.md](agentic-tests/AGENTS.md) |

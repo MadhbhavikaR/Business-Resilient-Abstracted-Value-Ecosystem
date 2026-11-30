@@ -14,7 +14,7 @@ The wheel contains only the `brave_agents_sdk` package. It does not contain BRAV
 
 ## Who uses it
 
-Harness add-ons import this package. Examples are `agents-harness-copilot` and `agents-harness-pi`. Other extensions do not import it. They call the `agents.invoke.<harness>` capability through the workflow runtime.
+Harness add-ons import this package. The Copilot add-on is `brave-harness-copilot`. The pi add-on (`harness-pi`) lives in the BRAVE-Extensions repository. Other extensions do not import it. They call the `agents.invoke.<harness>` capability through the workflow runtime.
 
 ## Dependencies
 

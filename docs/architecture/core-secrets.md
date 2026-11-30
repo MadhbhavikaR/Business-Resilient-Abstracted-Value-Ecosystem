@@ -1,13 +1,13 @@
 # Core secrets
 
-This page explains how BRAVE stores secret values. It explains the master key, the storage files, the lock state, and how an extension reads a secret.
+Scope: where the secret store keeps its files, the master key modes, the lock state, the store methods, and how an extension reads a secret.
 
 ## Summary
 
 - BRAVE stores secrets in an encrypted file named `secrets.enc`.
-- A master key unlocks the file. The master key is held only in memory while the store is unlocked.
+- A master key unlocks the file. The master key is kept in memory while the store is unlocked.
 - The host provides the store to extensions as the service `secrets.store`.
-- An extension must not store secrets in `config.yaml` or in plain text.
+- Store secrets with `secrets.store`. Do not store secrets in `config.yaml`.
 
 ## Where the files are
 
@@ -24,10 +24,10 @@ Set the mode with the `--master-key-mode` option of `brave exec`, or with the va
 
 | Mode | How the master key is found |
 | --- | --- |
-| `auto` | The host selects a mode. This is the default. The selection rules were not verified on a live host. |
+| `auto` | The default. The host uses the first source that applies: the config key `security.master_key.mode`, then `BRAVE_MASTER_KEY_MODE`, then `BRAVE_MASTER_KEY`, then a terminal prompt. When no source applies, the command fails. |
 | `prompt` | The host asks for the master key in the terminal. |
 | `env` | The host reads the master key from the variable `BRAVE_MASTER_KEY`. |
-| `managed` | The host stores the master key in the key file `<stem>.key`. |
+| `managed` | The host stores the master key in the key file `<stem>.key`. The host creates the key file when it does not exist. |
 
 Use `env` for scripts and tests. Set `BRAVE_MASTER_KEY` before you run the command:
 
@@ -42,22 +42,22 @@ Do not put the master key in a file that you commit to source control.
 
 The store unlocks when the host gives it the master key.
 
-The host sets a session timeout with `configure_session_timeout`. When no timeout is set, the store does not lock on its own.
+The host sets a session timeout with `configure_session_timeout`. When no timeout is set, the store does not lock on its own. The store does not start the session clock in `managed` mode.
 
-The auth extension blocks its work while the store is locked. It uses the `secrets.locked` block. See [core-bus.md](./core-bus.md).
+The brave-auth extension checks the store lock before its work. It uses the `secrets.locked` gate. See [core-bus.md](./core-bus.md).
 
 ## Store methods
 
-These methods belong to the host store. The service `secrets.store` gives your extension this object.
+The service `secrets.store` gives your extension the store object.
 
-| Method | Purpose |
+| Member | Purpose |
 | --- | --- |
-| `unlock(master_key, confirm_master_key=None)` | Unlock the store. Pass a confirmation when the store is new. |
+| `unlock(master_key, *, confirm_master_key=None)` | Unlock the store. Pass `confirm_master_key` when you set up a new master key. |
 | `lock()` | Lock the store. |
 | `unlocked` | Property. `True` when the store is unlocked. |
 | `requires_master_key` | Property. `True` when the store needs a master key. |
-| `needs_master_key_setup` | Property. `True` when the store has no master key yet. |
-| `names()` | Return the names of all secrets. |
+| `needs_master_key_setup()` | Return `True` when first-time setup needs key confirmation. |
+| `names` | Property. Return the names of all secrets. |
 | `get(name)` | Return the value of one secret. |
 | `set(name, value)` | Save the value of one secret. |
 | `delete(name)` | Delete one secret. |
@@ -69,21 +69,16 @@ These methods belong to the host store. The service `secrets.store` gives your e
 Example of an extension that reads a secret:
 
 ```python
-def on_activate(self) -> None:
-    store = self._services.get("secrets.store")
+def run(self, context) -> list:
+    store = context.services.get("secrets.store")
     if not store.unlocked:
         raise RuntimeError("The secret store is locked.")
-    self._token = store.get("greeter.api-token")
+    token = store.get("greeter.api-token")
+    return []
 ```
 
-Use a name that identifies your extension, for example `greeter.api-token`.
+Name each secret with the extension name as a prefix, for example `greeter.api-token`.
 
 ## Cryptography
 
-The store uses AES-GCM for encryption. It derives the key from the master key with PBKDF2. The session check uses PBKDF2 with SHA-512 and 600000 iterations. Read `src/brave/core/secrets` for the exact format. The format is not verified on a live host.
-
-## Not verified on a live host
-
-- The default session timeout. The code sets no timeout until the host calls `configure_session_timeout`.
-- The unlock and lock flow in the terminal. This page was not checked with a live terminal session.
-- The store file format and the key file format. These were read in code only.
+The store encrypts the secrets file with AES-GCM. It derives the key with PBKDF2-HMAC-SHA256 and 480000 iterations. The master-key check uses PBKDF2-HMAC-SHA512 and 600000 iterations.

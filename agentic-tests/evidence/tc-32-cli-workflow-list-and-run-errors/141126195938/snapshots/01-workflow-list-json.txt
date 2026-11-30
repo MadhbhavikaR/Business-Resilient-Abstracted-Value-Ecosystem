@@ -1,0 +1,11 @@
+exit=0
+stdout={"command": "workflow:list", "data": {"workflows": [{"default_inputs": {"max_words": "120", "topic": "BRAVE agentic workflows"}, "id": "draft_summary", "input_schema": {"properties": {"max_words": {"description": "Upper word limit", "type": "string"}, "topic": {"description": "Subject of the summary", "type": "string"}}, "required": ["topic"], "type": "object"}}]}, "exit_code": 0, "text": "draft_summary"}
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

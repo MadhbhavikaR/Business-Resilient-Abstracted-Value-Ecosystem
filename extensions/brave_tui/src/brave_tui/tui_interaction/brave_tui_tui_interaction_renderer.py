@@ -44,6 +44,44 @@ class TuiInteractionRenderer:
         Raises:
             RuntimeError: When no answer arrives before the timeout.
         """
+        values = self._open_and_wait(self._schema(request))
+        if values is None:
+            return InteractionResponse(value=None, cancelled=True)
+        return InteractionResponse(value=self._answer(request, values.get(FIELD_NAME)))
+
+    def render_form(
+        self,
+        title: str,
+        message: str,
+        fields: list[dict[str, object]],
+        submit_label: str = "Submit",
+        timeout_seconds: float | None = None,
+    ) -> dict[str, object] | None:
+        """Show several named fields in one popup and return their values by name.
+
+        Each field uses the TUI form kinds: ``text``, ``password``, ``checkbox``,
+        or ``dropdown`` (with ``options``). Returns None when the user cancels.
+        ``timeout_seconds`` sets the answer wait. The popup shows a countdown
+        when it is set. None keeps the renderer default.
+
+        Raises:
+            RuntimeError: When no answer arrives before the timeout.
+        """
+        schema: dict[str, object] = {
+            "title": title,
+            "message": message,
+            "fields": fields,
+            "submit_label": submit_label,
+            "cancel_label": "Cancel",
+        }
+        if timeout_seconds is not None:
+            schema["timeout_seconds"] = timeout_seconds
+        return self._open_and_wait(schema, timeout_seconds)
+
+    def _open_and_wait(
+        self, schema: dict[str, object], timeout_seconds: float | None = None
+    ) -> dict[str, object] | None:
+        wait_seconds = self._timeout_seconds if timeout_seconds is None else float(timeout_seconds)
         done = threading.Event()
         outcome: dict[str, object] = {}
 
@@ -51,16 +89,15 @@ class TuiInteractionRenderer:
             outcome["values"] = values
             done.set()
 
-        self._runtime.open_input_form_popup(schema=self._schema(request), on_done=on_done)
-        if not done.wait(self._timeout_seconds):
+        self._runtime.open_input_form_popup(schema=schema, on_done=on_done)
+        if not done.wait(wait_seconds):
+            self._runtime.close_input_form_popup()
             raise RuntimeError(
-                f"interaction timed out after {self._timeout_seconds:g} seconds. "
-                "fix: answer the popup, or call interaction.request from a worker thread"
+                f"interaction timed out after {wait_seconds:g} seconds. "
+                "fix: answer the popup in time, or call interaction.request from a worker thread"
             )
         values = outcome.get("values")
-        if not isinstance(values, dict):
-            return InteractionResponse(value=None, cancelled=True)
-        return InteractionResponse(value=self._answer(request, values.get(FIELD_NAME)))
+        return values if isinstance(values, dict) else None
 
     def _answer(self, request: InteractionRequest, raw: object) -> InteractionValue:
         if request.kind is InteractionKind.CONFIRM and isinstance(raw, bool):

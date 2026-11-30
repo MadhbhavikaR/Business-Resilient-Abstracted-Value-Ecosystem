@@ -1,0 +1,118 @@
+exit=0
+stdout={
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brave-extensions.invalid/agents/agents-question.schema.json",
+  "title": "Agent question",
+  "description": "One question that an LLM agent sends to the user. Send one question at a time. Rules that JSON Schema cannot express are listed in the field descriptions and enforced by agents_question_parser.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message", "requestedSchema"],
+  "properties": {
+    "title": {"type": "string", "description": "Optional heading shown above the message. Default: 'Agent question'."},
+    "message": {"type": "string", "pattern": "\\S", "description": "The question text. Must not be blank."},
+    "context": {"type": "string", "description": "Why the agent asks. Not shown to the user. Returned in the confirm record as asked_because."},
+    "requestedSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["properties"],
+      "properties": {
+        "type": {"const": "object"},
+        "properties": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 10,
+          "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,39}$"},
+          "additionalProperties": {"$ref": "#/$defs/field"}
+        },
+        "required": {
+          "type": "array",
+          "items": {"type": "string"},
+          "uniqueItems": true,
+          "description": "Field names the user must answer. Each name must be a key in properties (enforced by agents_question_parser.py)."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["string", "boolean"]},
+        "title": {"type": "string", "description": "The label shown to the user."},
+        "description": {"type": "string", "description": "Help text shown in the field."},
+        "default": {},
+        "oneOf": {
+          "type": "array",
+          "minItems": 2,
+          "items": {"$ref": "#/$defs/option"},
+          "description": "Dropdown choices. Each const and each title must be unique (enforced by agents_question_parser.py). A default must equal one const (enforced by agents_question_parser.py)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "boolean"}}},
+          "then": {
+            "not": {"required": ["oneOf"]},
+            "properties": {"default": {"type": "boolean"}}
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "string"}}},
+          "then": {"properties": {"default": {"type": "string"}}}
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["const", "title"],
+      "properties": {
+        "const": {"type": "string", "pattern": "\\S", "description": "The value the agent receives. Must not be blank."},
+        "title": {"type": "string", "pattern": "\\S", "description": "The text the user sees. Must not be blank."}
+      }
+    }
+  },
+  "examples": [
+    {
+      "title": "Deployment",
+      "message": "Which environment do you deploy to?",
+      "context": "The deploy step needs a target before it can run.",
+      "requestedSchema": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment",
+            "oneOf": [
+              {"const": "dev", "title": "Development"},
+              {"const": "prod", "title": "Production"}
+            ]
+          },
+          "dry_run": {"type": "boolean", "title": "Dry run", "default": true}
+        },
+        "required": ["environment"]
+      }
+    },
+    {
+      "message": "What is your name?",
+      "requestedSchema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "title": "Name", "description": "Full name", "default": "Ada"}
+        }
+      }
+    }
+  ]
+}
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 20:11:57,512 WARNING  agents.agents_tui_controller: agents: no TUI runtime in services (tui.sdk); the /agents:confirm slash command is not registered

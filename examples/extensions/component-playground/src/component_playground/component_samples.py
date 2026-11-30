@@ -7,29 +7,153 @@ Ids follow the `<component>-sample` and `<component>-variant` patterns used by
 the page styles.
 """
 
+GENERIC_USECASE_VALUES: dict[str, dict[str, object]] = {
+    "textarea": {
+        "label": "Notes",
+        "baseline": "Baseline flow: execute standard rollout.",
+        "variant": "Phase 1: canary in one region. Phase 2: all regions.",
+    },
+    "checkbox": {"label": "I accept the terms", "baseline": False, "variant": True},
+    "switch": {"label": "Send notifications", "baseline": False, "variant": True},
+    "radio-group": {"label": "Tier", "baseline": "free", "variant": "pro"},
+    "dropdown": {"label": "Team", "baseline": "alpha", "variant": "beta"},
+    "time-picker": {"label": "Start time (HH:MM)", "baseline": "10:30", "variant": "09:30"},
+    "calendar-picker": {"label": "Scheduled date", "baseline": "2026-10-27", "variant": "2026-12-15"},
+    "button": {"label": "Button label", "baseline": "Run", "variant": "Confirm rollout"},
+    "progress": {"label": "Progress value", "baseline": 40, "variant": 92},
+    "mermaid": {
+        "label": "Mermaid source",
+        "baseline": "\n".join(
+            [
+                "flowchart LR",
+                "  A[Plan] --> B[Build]",
+                "  B --> C{Tests pass?}",
+                "  C --> D[Release]",
+                "  C --> E[Fix]",
+            ]
+        ),
+        "variant": "\n".join(
+            [
+                "flowchart LR",
+                "  Ingest --> Validate",
+                "  Validate -->|valid| Store",
+                "  Validate -->|invalid| Reject",
+            ]
+        ),
+        "sized": "\n".join(
+            [
+                "flowchart TD",
+                "  A[Plan release] --> B[Build artifacts]",
+                "  B --> C[Run unit tests]",
+                "  C --> D[Deploy canary]",
+                "  D --> E[Watch metrics]",
+                "  E --> F[Promote to all regions]",
+            ]
+        ),
+        "state": "\n".join(
+            [
+                "stateDiagram-v2",
+                "  [*] --> Draft",
+                "  Draft --> Review : submit",
+                "  Review --> Approved : approve",
+                "  Review --> Draft : reject",
+                "  Approved --> [*]",
+            ]
+        ),
+        "er": "\n".join(
+            [
+                "erDiagram",
+                "  CUSTOMER ||--o{ ORDER : places",
+                "  ORDER ||--|{ LINE_ITEM : contains",
+                "  CUSTOMER {",
+                "    string name",
+                "  }",
+            ]
+        ),
+        "class": "\n".join(
+            [
+                "classDiagram",
+                "  class Animal {",
+                "    +int age",
+                "    +eat()",
+                "  }",
+                "  class Duck",
+                "  Animal <|-- Duck",
+            ]
+        ),
+        "sequence": "\n".join(
+            [
+                "sequenceDiagram",
+                "  participant U as User",
+                "  participant S as Service",
+                "  U->>S: Request report",
+                "  S-->>U: Report ready",
+                "  Note over U,S: Report is cached",
+            ]
+        ),
+    },
+}
+
+GENERIC_USECASE_OPTIONS: dict[str, tuple[tuple[str, str], ...]] = {
+    "radio-group": (("free", "Free"), ("pro", "Pro"), ("team", "Team")),
+    "dropdown": (("alpha", "Alpha"), ("beta", "Beta"), ("gamma", "Gamma")),
+}
+
+
+def _text(component: str, key: str) -> str:
+    return str(GENERIC_USECASE_VALUES[component][key])
+
+
+def _checked(flag: object) -> str:
+    return " checked" if flag else ""
+
+
+def _radio_options(selected: str) -> str:
+    return "".join(
+        f'<radio value="{value}"{_checked(value == selected)}>{label}</radio>'
+        for value, label in GENERIC_USECASE_OPTIONS["radio-group"]
+    )
+
+
+def _dropdown_options() -> str:
+    return "".join(
+        f'<dropdown-option value="{value}">{label}</dropdown-option>'
+        for value, label in GENERIC_USECASE_OPTIONS["dropdown"]
+    )
+
+
 GENERIC_COMPONENT_SAMPLES: dict[str, str] = {
-    "textarea": '<textarea id="textarea-sample" name="notes" />',
-    "checkbox": '<checkbox id="checkbox-sample" name="agree">I accept the terms</checkbox>',
+    "textarea": f'<textarea id="textarea-sample" name="notes">{_text("textarea", "baseline")}</textarea>',
+    "checkbox": (
+        '<checkbox id="checkbox-sample" name="agree"'
+        f"{_checked(GENERIC_USECASE_VALUES['checkbox']['baseline'])}>"
+        f"{_text('checkbox', 'label')}</checkbox>"
+    ),
     "switch": (
         '<hstack id="switch-sample-row">'
-        '<switch id="switch-sample" name="notify" />'
-        '<p id="switch-sample-label">Send notifications</p>'
+        f'<switch id="switch-sample" name="notify"{_checked(GENERIC_USECASE_VALUES["switch"]["baseline"])} />'
+        f'<p id="switch-sample-label">{_text("switch", "label")}</p>'
         "</hstack>"
     ),
     "radio-group": (
-        '<radio-group id="radio-group-sample" name="tier">'
-        '<radio value="free" checked>Free</radio>'
-        '<radio value="pro">Pro</radio>'
+        f'<radio-group id="radio-group-sample" name="tier">{_radio_options(_text("radio-group", "baseline"))}'
         "</radio-group>"
     ),
     "dropdown": (
-        '<dropdown id="dropdown-sample" name="team" prompt="Pick a team">'
-        '<dropdown-option value="alpha">Alpha</dropdown-option>'
-        '<dropdown-option value="beta">Beta</dropdown-option>'
+        '<dropdown id="dropdown-sample" name="team" prompt="Pick a team" '
+        f'value="{_text("dropdown", "baseline")}">'
+        f"{_dropdown_options()}"
         "</dropdown>"
     ),
-    "time-picker": '<time-picker id="time-picker-sample" name="start_time" />',
-    "calendar-picker": '<calendar-picker id="calendar-picker-sample" name="day" />',
+    "time-picker": (
+        '<time-picker id="time-picker-sample" name="start_time" '
+        f'value="{_text("time-picker", "baseline")}" />'
+    ),
+    "calendar-picker": (
+        '<calendar-picker id="calendar-picker-sample" name="day" '
+        f'month="{_text("calendar-picker", "baseline")[:7]}" '
+        f'value="{_text("calendar-picker", "baseline")}" />'
+    ),
     "table": (
         '<table id="table-sample">'
         '<column key="id" label="ID" sortable />'
@@ -56,8 +180,8 @@ GENERIC_COMPONENT_SAMPLES: dict[str, str] = {
     "ul": ('<ul id="ul-sample"><li>First item</li><li>Second item</li></ul>'),
     "ol": ('<ol id="ol-sample" start="1"><li>First step</li><li>Second step</li></ol>'),
     "accordion": '<accordion id="accordion-sample" />',
-    "dialog": '<dialog id="dialog-sample" title="Sample dialog" />',
-    "modal": '<modal id="modal-sample" title="Sample modal" />',
+    "dialog": '<dialog id="dialog-sample" title="Sample dialog"><p>Dialog body text.</p></dialog>',
+    "modal": '<modal id="modal-sample" title="Sample modal"><p>Confirm the release to continue.</p></modal>',
     "command-palette": (
         '<vstack id="command-palette-sample-group">'
         '<command-palette id="command-palette-sample" onchange="sample.palette">'
@@ -68,7 +192,7 @@ GENERIC_COMPONENT_SAMPLES: dict[str, str] = {
         '<p id="command-palette-sample-message">Select a command to run it.</p>'
         "</vstack>"
     ),
-    "progress": '<progress id="progress-sample" value="40" />',
+    "progress": f'<progress id="progress-sample" value="{_text("progress", "baseline")}" />',
     "spinner": '<spinner id="spinner-sample" />',
     "badge": '<badge id="badge-sample" onclick="sample.badge">New</badge>',
     "status": '<status id="status-sample" onclick="sample.status">✔ Ready</status>',
@@ -82,49 +206,46 @@ GENERIC_COMPONENT_SAMPLES: dict[str, str] = {
         "<line>[warn] Cache is cold</line>"
         "</log-viewer>"
     ),
-    "sparkline": '<sparkline id="sparkline-sample" />',
+    "sparkline": '<sparkline id="sparkline-sample" data="2,4,3,5,4,6" />',
     "button": (
         '<vstack id="button-sample-group">'
-        '<button id="button-sample" onclick="sample.button">Run</button>'
-        '<p id="button-sample-message">Press Run to show the message.</p>'
+        '<button id="button-sample" class="component-playground-sample-button"'
+        f' onclick="sample.button">{_text("button", "baseline")}</button>'
+        f'<p id="button-sample-message">Press {_text("button", "baseline")} to show the message.</p>'
         "</vstack>"
     ),
 }
 
 GENERIC_VARIANT_SAMPLES: dict[str, str] = {
-    "textarea": (
-        '<textarea id="textarea-variant" name="notes">'
-        "Phase 1: canary in one region.\nPhase 2: all regions."
-        "</textarea>"
-    ),
+    "textarea": f'<textarea id="textarea-variant" name="notes">{_text("textarea", "variant")}</textarea>',
     "checkbox": (
-        '<checkbox id="checkbox-variant" name="agree" checked>I accept the terms (pre-checked)</checkbox>'
+        '<checkbox id="checkbox-variant" name="agree"'
+        f"{_checked(GENERIC_USECASE_VALUES['checkbox']['variant'])}>"
+        "I accept the terms (pre-checked)</checkbox>"
     ),
     "switch": (
         '<hstack id="switch-variant-row">'
-        '<switch id="switch-variant" name="notify" checked />'
+        f'<switch id="switch-variant" name="notify"{_checked(GENERIC_USECASE_VALUES["switch"]["variant"])} />'
         '<p id="switch-variant-label">Notifications are on</p>'
         "</hstack>"
     ),
     "radio-group": (
-        '<radio-group id="radio-group-variant" name="tier">'
-        '<radio value="free">Free</radio>'
-        '<radio value="pro" checked>Pro</radio>'
-        '<radio value="team">Team</radio>'
+        f'<radio-group id="radio-group-variant" name="tier">{_radio_options(_text("radio-group", "variant"))}'
         "</radio-group>"
     ),
     "dropdown": (
-        '<dropdown id="dropdown-variant" name="team" prompt="Pick a team" value="beta">'
-        '<dropdown-option value="alpha">Alpha</dropdown-option>'
-        '<dropdown-option value="beta">Beta</dropdown-option>'
-        '<dropdown-option value="gamma">Gamma</dropdown-option>'
+        '<dropdown id="dropdown-variant" name="team" prompt="Pick a team" '
+        f'value="{_text("dropdown", "variant")}">'
+        f"{_dropdown_options()}"
         "</dropdown>"
     ),
     "time-picker": (
-        '<time-picker id="time-picker-variant" name="start_time" value="09:30" min="08:00" max="18:00" />'
+        '<time-picker id="time-picker-variant" name="start_time" '
+        f'value="{_text("time-picker", "variant")}" />'
     ),
     "calendar-picker": (
-        '<calendar-picker id="calendar-picker-variant" name="day" month="2026-12" value="2026-12-15" />'
+        '<calendar-picker id="calendar-picker-variant" name="day" '
+        f'month="{_text("calendar-picker", "variant")[:7]}" value="{_text("calendar-picker", "variant")}" />'
     ),
     "table": (
         '<table id="table-variant">'
@@ -185,7 +306,7 @@ GENERIC_VARIANT_SAMPLES: dict[str, str] = {
         '<p id="command-palette-variant-message">Select a command to run it.</p>'
         "</vstack>"
     ),
-    "progress": '<progress id="progress-variant" total="100" value="92" />',
+    "progress": f'<progress id="progress-variant" total="100" value="{_text("progress", "variant")}" />',
     "spinner": (
         '<hstack id="spinner-variant-row">'
         '<spinner id="spinner-variant" />'
@@ -209,8 +330,39 @@ GENERIC_VARIANT_SAMPLES: dict[str, str] = {
     "sparkline": '<sparkline id="sparkline-variant" data="3,5,2,8,6,9" />',
     "button": (
         '<vstack id="button-variant-group">'
-        '<button id="button-variant" onclick="sample.button" disabled>Confirm rollout</button>'
+        '<button id="button-variant" class="component-playground-sample-button"'
+        f' onclick="sample.button" disabled>{_text("button", "variant")}</button>'
         '<p id="button-variant-message">Approve the change to enable this button.</p>'
         "</vstack>"
     ),
+}
+
+VARIANT_DIFFERENCES: dict[str, str] = {
+    "textarea": "The field starts with text.",
+    "checkbox": "The box starts checked.",
+    "switch": "The switch starts on, with a label.",
+    "radio-group": "Pro starts selected.",
+    "dropdown": "Beta starts selected.",
+    "time-picker": "Starts at 09:30.",
+    "calendar-picker": "Shows December 2026. Starts on the 15th.",
+    "table": "Sortable columns. Different rows.",
+    "data-grid": "Editable grid with different rows.",
+    "tabs": "Three tabs with different content.",
+    "tree-view": "Two child items under the root.",
+    "ul": "Three bullet items.",
+    "ol": "Numbering starts at 4 and uses letters.",
+    "accordion": "The item starts expanded.",
+    "dialog": "Shows a delete confirmation.",
+    "modal": "Shows a release confirmation.",
+    "command-palette": "Three commands for rollout actions.",
+    "progress": "Progress is at 92 percent.",
+    "spinner": "Shows a spinner with a task label.",
+    "badge": "Shows the Archived label.",
+    "status": "Shows the Failed state.",
+    "alert": "Uses the error severity.",
+    "toast": "Uses the error severity.",
+    "notification": "Uses the warning severity.",
+    "log-viewer": "Shows error, warning, and info lines.",
+    "sparkline": "Shows a different data series.",
+    "button": "The button is disabled until the change is approved.",
 }

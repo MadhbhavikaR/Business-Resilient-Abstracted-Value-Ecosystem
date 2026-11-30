@@ -70,7 +70,11 @@ def test_stdlib_local_and_runtime_imports_are_exempt(tmp_path: Path) -> None:
     root = _scaffold(tmp_path)
     _write_module(
         root,
-        "import json\nfrom my_extension import hello_cli\nfrom brave_core_sdk import CliCommand\n",
+        (
+            "import json\n"
+            "from my_extension import my_extension_cli_commands\n"
+            "from brave_core_sdk import CliCommand\n"
+        ),
     )
 
     assert DependencyDeclarationChecker().check(root) == []

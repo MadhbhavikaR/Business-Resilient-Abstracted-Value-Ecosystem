@@ -5,9 +5,13 @@ class Runtime:
     def __init__(self) -> None:
         self.popup_calls: list[dict[str, object]] = []
         self.workspace_page_calls: list[dict[str, str]] = []
+        self.workspace_screen_calls: list[dict[str, object]] = []
 
     def open_input_form_popup(self, **kwargs) -> None:
         self.popup_calls.append(dict(kwargs))
+
+    def open_workspace_screen(self, **kwargs) -> None:
+        self.workspace_screen_calls.append(dict(kwargs))
 
     def show_workspace_markdown_page(
         self,

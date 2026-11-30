@@ -1,6 +1,6 @@
 # Core configuration
 
-This page explains how BRAVE reads settings. It explains the layers, the key names, and the rules that an extension must follow.
+Scope: how BRAVE reads settings, the five config layers, the key names, and how an extension reads its own settings.
 
 ## Summary
 
@@ -21,7 +21,7 @@ Lowest priority first:
 | 4 | Environment variables | Variables that start with `BRAVE_`. |
 | 5 | Command line overrides | Overrides given at run time by the host. |
 
-The BRAVE home folder is the value of `BRAVE_HOME`. When `BRAVE_HOME` is not set, the folder is `~/.brave`.
+The BRAVE home folder is the value of `BRAVE_HOME`. When `BRAVE_HOME` is not set, the folder is `~/.brave`. The home config file is `config.yaml` in that folder.
 
 ## Key names
 
@@ -31,18 +31,16 @@ The BRAVE home folder is the value of `BRAVE_HOME`. When `BRAVE_HOME` is not set
 - Each `__` in the variable name starts a new level.
 - Each `_` inside one level becomes a dot.
 
-The rules give these results. Each line shows a variable and the key it sets:
+Each line shows a variable and the key it sets:
 
 ```text
 BRAVE_CORE_LOG_LEVEL=debug                  -> core.log.level = debug
 BRAVE_EXTENSIONS__GREETER__GREETING=Hi      -> extensions.greeter.greeting = Hi
 ```
 
-Use lower case in config files. Use upper case in environment variables.
-
 ## Config files for overrides
 
-An override file sets values for named extensions. Use this form:
+Pass an override file with `--config FILE` to `brave exec`. The file sets values for named extensions. Use this form:
 
 ```yaml
 extensions:
@@ -58,33 +56,28 @@ brave exec --extension ./greeter --config my-override.yaml greet --who Ada
 
 ## How an extension reads its settings
 
-The engine calls `on_initialize` with the settings of the extension. The settings are the section `extensions.<name>`.
+The engine calls `on_initialize` with the `extensions.<name>` section of the resolved config.
 
-Read a value with a default in your code:
+Read a value with a default:
 
 ```python
 def on_initialize(self, config=None) -> None:
-    self._greeting = (config or {}).get("greeting", "Hello")
+    self._greeting = config.get("greeting", "Hello")
 ```
 
-The `config` object has these methods:
+The config object has these members:
 
-| Method | Purpose |
+| Member | Purpose |
 | --- | --- |
 | `get(key, default=None)` | Return the value of one key, or `default` when the key is not set. |
 | `has(key)` | Return `True` when the key is set. |
-| `keys()` | Return all keys as a tuple. |
+| `keys` | Property. Return all keys as a tuple. |
 | `section(prefix)` | Return the keys under one prefix as a dictionary. |
 | `source_of(key)` | Return the name of the layer that set the key, or `None`. |
 | `as_dict()` | Return all values as a dictionary. |
 
-The `run` hook gets an `EngineContext`. Its `config` field is the complete config object. Use `section("extensions.<name>")` for your own keys.
+The `run` method gets an `EngineContext`. Its `config` field holds the full platform config. Use `section("extensions.<name>")` to read your own keys.
 
 ## Validation
 
-The package `brave.core.config` contains a schema validator named `validate_config`. The runtime does not call it for extension settings. Do not rely on it to check settings. Check your own values in `on_initialize` and raise an error when a value is wrong.
-
-## Not verified on a live host
-
-- The order of the layers was read in code. The layer order was not checked with a live home config file.
-- The variable form for the home config file was not run on a live host.
+The package `brave.core.config` defines `validate_config`. The runtime does not call it. Check your values in `on_initialize` and raise an error that names the key and the fix.

@@ -1,0 +1,162 @@
+"""Resume and timeout behaviour of the runner: checkpoints, TIMED_OUT, and resume points."""
+
+from pathlib import Path
+
+from brave_workflows.composition.brave_workflows_workflow_runner_factory import WorkflowRunnerFactory
+from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
+from brave_workflows.kernel.brave_workflows_execution_budget import ExecutionBudget
+from brave_workflows.kernel.brave_workflows_file_checkpoint_store import FileCheckpointStore
+from brave_workflows.kernel.brave_workflows_memory_run_event_sink import MemoryRunEventSink
+from brave_workflows.kernel.brave_workflows_run_event_type import RunEventType
+from brave_workflows.kernel.brave_workflows_run_status import RunStatus
+from brave_workflows.kernel.brave_workflows_system_clock import SystemClock
+from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
+from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
+from brave_workflows.workflow.brave_workflows_resume_point import ResumePoint
+from brave_workflows.workflow.brave_workflows_run_position import RunPosition
+from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
+from brave_core_sdk.workflow import ServerlessWorkflowCatalog
+from fakes.scripted_harness_port import ScriptedHarnessPort, outcome
+
+_TWO_STATE_WORKFLOW = """
+id: two_state
+name: Two states
+version: "1.0.0"
+specVersion: "0.8"
+start: Draft
+states:
+  - name: Draft
+    type: operation
+    actions:
+      - functionRef:
+          refName: draft
+          arguments:
+            prompt: "Draft ${ .inputs.topic }"
+            outputSchema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+    transition: Publish
+  - name: Publish
+    type: operation
+    actions:
+      - functionRef:
+          refName: draft
+          arguments:
+            prompt: "Publish ${ .inputs.topic }"
+            outputSchema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+    end: true
+functions:
+  - name: draft
+    operation: brave://harness/invoke
+"""
+
+_GOOD = outcome("completed", text='{"title": "T"}')
+_TIMED_OUT = outcome("timed_out")
+
+
+def _definition(tmp_path: Path):
+    (tmp_path / "two_state.yaml").write_text(_TWO_STATE_WORKFLOW, encoding="utf-8")
+    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("two_state")
+
+
+def _runner(harness: ScriptedHarnessPort):
+    settings = WorkflowSettings.from_config({"default_harness": "fake"}, Path(__file__).resolve().parents[2])
+    return WorkflowRunnerFactory(settings, harness).create()
+
+
+def _request(
+    tmp_path: Path,
+    definition,
+    sink: MemoryRunEventSink,
+    resume_point: ResumePoint | None = None,
+) -> WorkflowRunRequest:
+    return WorkflowRunRequest(
+        definition=definition,
+        run_id="run-resume",
+        inputs={"topic": "BRAVE"},
+        budget=ExecutionBudget(max_transitions=10, max_ai_attempts=10),
+        cancel_token=CancelToken(),
+        clock=SystemClock(),
+        id_source=UuidIdSource(),
+        checkpoint_store=FileCheckpointStore(tmp_path / "runs"),
+        sinks=[sink],
+        resume_point=resume_point,
+    )
+
+
+def _interrupted_run(tmp_path: Path):
+    """Run Draft to success, then time out Publish. Return the definition."""
+    definition = _definition(tmp_path)
+    harness = ScriptedHarnessPort("fake", [_GOOD, _TIMED_OUT])
+    result = _runner(harness).run(_request(tmp_path, definition, MemoryRunEventSink()))
+    assert result.status is RunStatus.TIMED_OUT
+    return definition
+
+
+def test_timeout_yields_timed_out_status_not_failed(tmp_path: Path) -> None:
+    definition = _definition(tmp_path)
+    sink = MemoryRunEventSink()
+    harness = ScriptedHarnessPort("fake", [_TIMED_OUT])
+    result = _runner(harness).run(_request(tmp_path, definition, sink))
+
+    assert result.status is RunStatus.TIMED_OUT
+    assert "timed out" in result.error_message.lower()
+    types = [event.event_type for event in sink.events]
+    assert RunEventType.WORKFLOW_TIMED_OUT.value in types
+    assert RunEventType.WORKFLOW_FAILED.value not in types
+
+
+def test_timed_out_run_checkpoint_holds_position_and_completed_steps(tmp_path: Path) -> None:
+    _interrupted_run(tmp_path)
+
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
+
+    assert checkpoint is not None
+    assert checkpoint["status"] == RunStatus.TIMED_OUT.value
+    assert checkpoint["inputs"] == {"topic": "BRAVE"}
+    assert checkpoint["position"] == {"stateName": "Publish", "actionIndex": 0}
+    assert set(checkpoint["steps"]) == {"Draft"}
+
+
+def test_resume_continues_from_timed_out_state_without_repeating_completed_steps(
+    tmp_path: Path,
+) -> None:
+    definition = _interrupted_run(tmp_path)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    sink = MemoryRunEventSink()
+    harness = ScriptedHarnessPort("fake", [_GOOD])
+    result = _runner(harness).run(_request(tmp_path, definition, sink, resume_point))
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert set(result.steps) == {"Draft", "Publish"}
+    assert len(harness.requests) == 1
+    assert harness.requests[0]["prompt"].startswith("Publish BRAVE")
+    types = [event.event_type for event in sink.events]
+    assert RunEventType.WORKFLOW_RESUMED.value in types
+    assert RunEventType.WORKFLOW_STARTED.value not in types
+
+
+def test_resume_point_past_last_action_fails_run(tmp_path: Path) -> None:
+    definition = _definition(tmp_path)
+    resume_point = ResumePoint(
+        steps={"Draft": {"title": "T"}},
+        position=RunPosition(state_name="Publish", action_index=5),
+    )
+    harness = ScriptedHarnessPort("fake", [])
+
+    request = _request(tmp_path, definition, MemoryRunEventSink(), resume_point)
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "past the last action" in result.error_message
+    assert harness.requests == []

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from brave_core_sdk.cli_command import CliCommand
 from brave_core_sdk.cli_extension_contract import CliExtensionContract
@@ -118,12 +119,17 @@ class ExtensionContract:
         """
         return {}
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
         """Return headless commands for ``brave exec``.
 
         Each command runs without the TUI. The same name works as a slash
         command in the TUI. Declare commands in the extension's ``*_cli.py``
         module and return them here. Empty by default.
+
+        Args:
+            config: The ``extensions.<name>`` settings section, the same
+                mapping that ``on_initialize`` receives. Use it to build
+                command choices from settings.
 
         Returns:
             The commands this extension exposes.

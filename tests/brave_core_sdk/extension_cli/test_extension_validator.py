@@ -120,7 +120,7 @@ def test_missing_module_is_an_error_naming_the_expected_file(tmp_path: Path) -> 
     manifest = root / "extension.yaml"
     manifest.write_text(
         manifest.read_text(encoding="utf-8").replace(
-            "entry_point: my_extension.extension:MyExtension",
+            "entry_point: my_extension.my_extension_ext:MyExtension",
             "entry_point: other_pkg.main:Thing",
         ),
         encoding="utf-8",
@@ -150,10 +150,15 @@ def test_missing_class_is_an_error(tmp_path: Path) -> None:
 
 def test_module_package_entry_point_resolves_to_init(tmp_path: Path) -> None:
     root = _scaffold(tmp_path)
-    (root / "src" / "my_extension" / "extension.py").rename(root / "src" / "my_extension" / "__init__.py")
+    (root / "src" / "my_extension" / "my_extension_ext.py").rename(
+        root / "src" / "my_extension" / "__init__.py"
+    )
     manifest = root / "extension.yaml"
     manifest.write_text(
-        manifest.read_text(encoding="utf-8").replace("my_extension.extension:", "my_extension:"),
+        manifest.read_text(encoding="utf-8").replace(
+            "my_extension.my_extension_ext:",
+            "my_extension:",
+        ),
         encoding="utf-8",
     )
 
@@ -164,13 +169,16 @@ def test_module_package_entry_point_resolves_to_init(tmp_path: Path) -> None:
 
 def test_syntax_error_in_entry_module_is_reported(tmp_path: Path) -> None:
     root = _scaffold(tmp_path)
-    (root / "src" / "my_extension" / "extension.py").write_text("class Broken(:\n", encoding="utf-8")
+    (root / "src" / "my_extension" / "my_extension_ext.py").write_text(
+        "class Broken(:\n",
+        encoding="utf-8",
+    )
 
     result = ExtensionValidator().validate(root)
 
     assert not result.is_valid
     assert "syntax error" in result.errors[0].message
-    assert result.errors[0].file.endswith("extension.py")
+    assert result.errors[0].file.endswith("my_extension_ext.py")
 
 
 def test_missing_help_index_is_an_error(tmp_path: Path) -> None:
@@ -185,7 +193,6 @@ def test_missing_help_index_is_an_error(tmp_path: Path) -> None:
 
 def test_generic_services_folder_is_rejected_and_prefixed_one_is_allowed(tmp_path: Path) -> None:
     root = _scaffold(tmp_path)
-    (root / "src" / "my_extension_services").mkdir()
     assert ExtensionValidator().validate(root).is_valid
 
     (root / "src" / "services").mkdir()

@@ -7,7 +7,7 @@ from string import Template
 MANIFEST_TEMPLATE: Template = Template(
     """name: $name
 version: $version
-entry_point: $package.extension:$class_name
+entry_point: $package.${package}_ext:$class_name
 sdk: "$sdk_range"
 description: "$description"
 """
@@ -46,9 +46,12 @@ EXTENSION_TEMPLATE: Template = Template(
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from brave_core_sdk import CliCommand, ExtensionContract
 
-from $package.hello_cli import HELLO_COMMAND
+from $package.${package}_cli_commands import HELLO_COMMAND
 
 
 class $class_name(ExtensionContract):
@@ -58,7 +61,7 @@ class $class_name(ExtensionContract):
         """Register the extension under its manifest name."""
         super().__init__(name="$name", version="$version")
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
         """Expose the headless ``hello`` command."""
         return (HELLO_COMMAND,)
 '''
@@ -88,11 +91,49 @@ HELLO_COMMAND: CliCommand = CliCommand(
 '''
 )
 
+SCREEN_PACKAGE_INIT_TEMPLATE: Template = Template('"""$screen_package package."""\n')
+
+SCREEN_CLI_TEMPLATE: Template = Template(
+    '''"""CLI wiring for the $screen_package package."""
+'''
+)
+
+SCREEN_CONTROLLER_TEMPLATE: Template = Template(
+    '''"""Controller for the $screen_package package."""
+'''
+)
+
+SCREEN_MODEL_TEMPLATE: Template = Template(
+    '''"""Model for the $screen_package package."""
+'''
+)
+
+SCREEN_BSML_TEMPLATE: Template = Template(
+    """<screen id="$screen_package">
+  <status id="${screen_package}-status" text="Ready" />
+</screen>
+"""
+)
+
+SCREEN_TCSS_TEMPLATE: Template = Template(
+    """#$screen_package {
+  layout: vertical;
+}
+"""
+)
+
+SERVICES_PACKAGE_INIT_TEMPLATE: Template = Template('"""$services_package package."""\n')
+
+SERVICES_DEFAULT_TEMPLATE: Template = Template(
+    '''"""Default service for the $name extension."""
+'''
+)
+
 TEST_TEMPLATE: Template = Template(
     '''"""Smoke tests for the $name extension."""
 
-from $package.extension import $class_name
-from $package.hello_cli import HELLO_COMMAND
+from $package.${package}_ext import $class_name
+from $package.${package}_cli_commands import HELLO_COMMAND
 
 
 def test_extension_name_matches_manifest() -> None:
@@ -155,15 +196,18 @@ brave exec --extension . --json hello     # print the result as JSON
 brave exec --extension . hello --help     # show the command's inputs
 ```
 
-The command is declared in `src/$package/hello_cli.py`. Add more commands
-there and return them from `cli_commands()` in `src/$package/extension.py`.
+The command is declared in `src/$package/${package}_cli_commands.py`. Add more commands
+there and return them from `cli_commands(config)` in `src/$package/${package}_ext.py`.
 
 ## Layout
 
 - `extension.yaml`: manifest (only `name`, `version`, and `entry_point` are required)
 - `config.yaml`: required. Holds default values and their `settings_schema` descriptions
 - `src/$package/`: extension code
-- `src/$package/hello_cli.py`: headless CLI commands
+- `src/$package/${package}_cli_commands.py`: headless CLI commands
+- `src/${package}_main_screen/`: screen package
+  (`*_cli.py`, `*_controller.py`, `*_model.py`, `.bsml`, `.tcss`)
+- `src/${package}_services/`: shared service modules
 - `tests/`: pytest tests
 - `resources/help/README.md`: help index shown to users
 """

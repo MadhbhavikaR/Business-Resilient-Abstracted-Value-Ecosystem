@@ -3,7 +3,7 @@
 import pytest
 
 from brave.core.bus.channel import Channel
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 
 
 def _out(type_name="lineage.graph", payload=None):

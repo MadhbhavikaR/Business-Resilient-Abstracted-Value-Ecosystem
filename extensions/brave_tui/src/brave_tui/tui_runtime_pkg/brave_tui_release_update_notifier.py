@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import json
 import re
-import ssl
-from urllib.parse import urlparse
-from urllib import request
 
 from brave_tui.tui_runtime_pkg.brave_tui_update_action import UpdateAction
+
+UPDATE_CHECK_CALLER = "brave_tui"
 
 
 class ReleaseUpdateNotifier:
@@ -87,31 +86,21 @@ class ReleaseUpdateNotifier:
             "Accept": "application/vnd.github+json",
             "User-Agent": "brave-tui-update-checker",
         }
-
-        raw = ""
-        if http_client is not None:
-            requester = getattr(http_client, "request", None)
-            if callable(requester):
-                response = requester("GET", url, headers=headers, allow_redirects=True)
-                status = int(getattr(response, "status", 0) or 0)
-                if not 200 <= status < 300:
-                    raise ValueError(f"latest release check failed with status {status}: {response.text}")
-                raw = str(getattr(response, "text", "") or "")
-
-        if not raw:
-            req = request.Request(url, headers=headers)
-            parsed_url = urlparse(url)
-            if parsed_url.scheme != "https":
-                raise ValueError("release URL must use https scheme")
-            with request.urlopen(
-                req,
-                timeout=5,
-                context=ssl.create_default_context(),
-                # Controlled BRAVE update endpoint with explicit HTTPS validation.
-                # nosec B310
-            ) as response:
-                raw = response.read().decode("utf-8")
-        payload = json.loads(raw)
+        if http_client is None:
+            raise RuntimeError(
+                "http.client service is unavailable for update check. fix: enable the http-client extension"
+            )
+        response = http_client.request(
+            "GET",
+            url,
+            caller=UPDATE_CHECK_CALLER,
+            headers=headers,
+            allow_redirects=True,
+        )
+        status = int(response.status or 0)
+        if not 200 <= status < 300:
+            raise ValueError(f"latest release check failed with status {status}: {response.text}")
+        payload = json.loads(response.text)
         if not isinstance(payload, dict):
             raise ValueError("release payload is not an object")
         return payload

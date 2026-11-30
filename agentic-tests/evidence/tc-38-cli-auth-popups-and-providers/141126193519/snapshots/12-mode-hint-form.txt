@@ -1,0 +1,17 @@
+exit=2
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+usage: brave exec auth:popup:mode [-h] [--json]
+                                  [--kind {basic,personal_access_token,authorization_header,environment,client_credentials}]
+                                  [--username USERNAME] [--password PASSWORD]
+                                  [--token TOKEN]
+                                  [--authorization-header AUTHORIZATION_HEADER]
+brave exec auth:popup:mode: error: unrecognized arguments: kind=environment

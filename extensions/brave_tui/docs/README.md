@@ -10,7 +10,14 @@ The brave_tui extension is the Textual terminal UI. It hosts the command center,
 
 - Type `/` in the command center to open command suggestions.
 - Use `Up` and `Down` to move through suggestions, `Tab` to insert, and `Enter` to run.
-- Commands are named `<extension>:<command>`. The help manual lists each command page under `resources/help/`.
+- Commands use the `<namespace>:<command>` form, such as `/session:list`. The help manual lists each command page under `resources/help/`.
+
+## Canvas commands
+
+- `canvas:render`: render a Mermaid flowchart as text. Help: [canvas-render.md](../resources/help/canvas-render.md).
+- `canvas:validate`: check a Mermaid flowchart. Help: [canvas-validate.md](../resources/help/canvas-validate.md).
+- `canvas:tui`: open an interactive viewer for a Mermaid flowchart. Help: [canvas-tui.md](../resources/help/canvas-tui.md).
+- Reference for inputs, settings, and exit codes: [api.md](./api.md).
 
 ## Published service
 
@@ -19,8 +26,6 @@ The brave_tui extension is the Textual terminal UI. It hosts the command center,
 ## Responsibilities
 
 - Renders the workspace, the command center, and the bottom panel.
-- Hosts the live terminal view used by `!!` commands listed in `interactive_commands`.
 - Applies extension setting descriptions from each extension's `config.yaml` (`settings_schema`).
-- Honors the `secrets.locked` blocking event. While it is open, the workspace shows the reason in the footer and does not apply settings changes. A successful master-key login in `/login` closes the event.
 
 Extension-specific behavior stays in each extension. The TUI reads only the public SDK surface in `src/brave_tui_sdk`.

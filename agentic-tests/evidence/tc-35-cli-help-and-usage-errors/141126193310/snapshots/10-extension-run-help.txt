@@ -1,0 +1,21 @@
+exit=0
+stdout=usage: brave-core-sdk extension run [-h]
+                                    [--log-level {debug,info,warning,error,critical}]
+                                    [directory]
+
+positional arguments:
+  directory             extension directory (default: current directory)
+
+options:
+  -h, --help            show this help message and exit
+  --log-level {debug,info,warning,error,critical}
+                        log level written to stderr (default: warning)
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

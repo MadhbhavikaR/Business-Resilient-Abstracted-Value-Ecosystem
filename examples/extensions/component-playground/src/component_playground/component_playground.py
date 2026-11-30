@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from datetime import datetime, timezone
 from html import escape
 import json
@@ -10,10 +13,17 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from brave_core_sdk import CliCommand, ExtensionContract, Output
+from brave_tui_sdk.events.ui_event import UIEvent
 from brave_tui_sdk.screen_templates import BsmlTemplateEngine
-from brave_examples.usecases.usecase_accordion_builder import UseCaseAccordionBuilder
 from component_playground.component_playground_cli import ComponentPlaygroundCliCommands
-from component_playground.component_samples import GENERIC_COMPONENT_SAMPLES, GENERIC_VARIANT_SAMPLES
+from component_playground.component_playground_usecase_accordion_builder import UseCaseAccordionBuilder
+from component_playground.component_samples import (
+    GENERIC_COMPONENT_SAMPLES,
+    GENERIC_USECASE_OPTIONS,
+    GENERIC_USECASE_VALUES,
+    GENERIC_VARIANT_SAMPLES,
+    VARIANT_DIFFERENCES,
+)
 from component_playground.sample_interactions import SampleInteractionHandler
 from component_playground.playground_models.component_page_descriptor import ComponentPageDescriptor
 from component_playground.playground_models.component_playground_settings import ComponentPlaygroundSettings
@@ -22,6 +32,14 @@ from component_playground.playground_models.snippet_selection import SnippetSele
 from component_playground.playground_screen.playground_controller import PlaygroundViewController
 from component_playground.services.playground_sdk_service import PlaygroundSdkService
 from component_playground.services.snippet_catalog import SnippetCatalog
+
+# Components whose /demo field reads the progress row of GENERIC_USECASE_VALUES.
+_DEMO_VALUE_SOURCE: dict[str, str] = {"spinner": "progress", "sparkline": "progress"}
+_DIAGRAM_SCREEN_ID = "component-playground-diagram"
+_DIAGRAM_ELEMENT_ID = "component-playground-diagram"
+_DIAGRAM_OPEN_BUTTON_ID = "component-playground-open-viewer"
+_DIAGRAM_KEY = "v"
+_MERMAID_OPEN_EVENT = "mermaid.open"
 
 
 class ComponentPlaygroundExtension(ExtensionContract):
@@ -37,15 +55,20 @@ class ComponentPlaygroundExtension(ExtensionContract):
         self._settings = ComponentPlaygroundSettings()
         self._commands_registered = False
         self._capability_registered = False
+        self._root: Path | None = None
         self._sdk = None
         self._view_controller = PlaygroundViewController()
         self._templates = BsmlTemplateEngine(self._screen_root())
         self._catalog = SnippetCatalog(self._templates)
-        self._component_pages = self._build_component_pages()
-        self._component_index = {
-            page.component_type: index for index, page in enumerate(self._component_pages)
-        }
+        self._component_pages: tuple[ComponentPageDescriptor, ...] = ()
+        self._component_index: dict[str, int] = {}
+        self._mermaid_viewers: dict[str, dict[str, object]] = {}
+        self._set_component_pages(self._build_component_pages())
         self._current_component_page = 0
+
+    def _set_component_pages(self, pages: tuple[ComponentPageDescriptor, ...]) -> None:
+        self._component_pages = pages
+        self._component_index = {page.component_type: index for index, page in enumerate(pages)}
 
     def on_initialize(self, config: object | None = None) -> None:
         payload = dict(config or {})
@@ -55,15 +78,18 @@ class ComponentPlaygroundExtension(ExtensionContract):
             raise ValueError(f"invalid component-playground config: {error}") from error
 
     def run(self, context: object) -> list[Output]:
+        self._root = getattr(context, "root", None)
         self._sdk = PlaygroundSdkService(getattr(context, "services", None)).get("tui.sdk")
         if self._sdk is not None:
+            # Rebuild the pages now that the SDK can draw the Mermaid diagrams.
+            self._set_component_pages(self._build_component_pages())
             self._register_capability()
             self._register_commands()
             self._set_tui_ready_state()
             return []
         return self._build_cli_outputs()
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
         return ComponentPlaygroundCliCommands(self._component_pages).commands()
 
     def _register_commands(self) -> None:
@@ -94,6 +120,13 @@ class ComponentPlaygroundExtension(ExtensionContract):
             "/component-playground:components",
             description="Show BSML/TCSS component showcase for extension authors",
             handler=lambda app, args: self._handle_components(app, args),
+            allow_when_locked=True,
+            man_page=self._load_help_page("components.md"),
+        )
+        self._sdk.commands.register(
+            "/component-playground:diagram",
+            description="Open an interactive Mermaid canvas in a workspace screen",
+            handler=lambda app, args: self._handle_diagram(app, args),
             allow_when_locked=True,
             man_page=self._load_help_page("components.md"),
         )
@@ -218,6 +251,29 @@ class ComponentPlaygroundExtension(ExtensionContract):
         if callable(footer):
             footer("Opened BSML component showcase")
         return "opened bsml component showcase"
+
+    def _handle_diagram(self, _app: object, _args: list[str]) -> str:
+        if self._sdk is None:
+            return "tui sdk unavailable"
+        screen_dir = Path(__file__).resolve().parent / "playground_screen"
+        self._sdk.runtime.open_workspace_screen(
+            screen_id=_DIAGRAM_SCREEN_ID,
+            bsml_path=str(screen_dir / "components" / "diagram-canvas-demo.bsml"),
+            tcss_path=str(screen_dir / "playground.tcss"),
+            model={},
+            on_event=self._on_diagram_event,
+            key_bindings={_DIAGRAM_KEY: _DIAGRAM_OPEN_BUTTON_ID},
+        )
+        return "opened interactive mermaid diagram"
+
+    def _on_diagram_event(self, element_id: str, payload: dict[str, object]) -> None:
+        if self._sdk is None:
+            return
+        source = str(GENERIC_USECASE_VALUES["mermaid"]["baseline"])
+        if payload.get("event") == "ready":
+            self._sdk.canvas.attach_diagram(_DIAGRAM_SCREEN_ID, _DIAGRAM_ELEMENT_ID, source)
+        elif payload.get("event") == "click" and element_id == _DIAGRAM_OPEN_BUTTON_ID:
+            self._sdk.canvas.open_viewer(source)
 
     def _handle_playground(self, app: object, _args: list[str]) -> str:
         if self._sdk is None:
@@ -361,14 +417,17 @@ class ComponentPlaygroundExtension(ExtensionContract):
             accordion_id="component-playground-usecases",
             item_class="component-playground-usecase",
             split_class="component-playground-usecase-split",
+            show_description=True,
         ).markup(page.usecases)
         markup = (
             '<vstack id="component-playground-page" class="component-playground-page">'
             f"{intro}{accordion}</vstack>"
         )
         layout: dict[str, object] = {"type": "bsml", "value": markup}
+        handlers: dict[str, object] = {_MERMAID_OPEN_EVENT: self._on_mermaid_open}
         if app is not None:
-            layout["event_handlers"] = SampleInteractionHandler(app).handlers()
+            handlers.update(SampleInteractionHandler(app).handlers())
+        layout["event_handlers"] = handlers
         return layout
 
     def _playground_intro_markdown(self) -> str:
@@ -479,7 +538,7 @@ class ComponentPlaygroundExtension(ExtensionContract):
                     "fields": [
                         {
                             "name": "start_date",
-                            "kind": "text",
+                            "kind": "date",
                             "label": "Start Date",
                             "placeholder": "YYYY-MM-DD",
                             "required": True,
@@ -488,7 +547,7 @@ class ComponentPlaygroundExtension(ExtensionContract):
                         },
                         {
                             "name": "start_time",
-                            "kind": "text",
+                            "kind": "time",
                             "label": "Start Time",
                             "placeholder": "HH:MM",
                             "required": True,
@@ -497,9 +556,9 @@ class ComponentPlaygroundExtension(ExtensionContract):
                         },
                         {
                             "name": "billing_date",
-                            "kind": "text",
+                            "kind": "calendar",
                             "label": "Calendar Date",
-                            "placeholder": "YYYY-MM-DD",
+                            "placeholder": "Select date",
                             "required": True,
                             "regex": r"\d{4}-\d{2}-\d{2}",
                             "value": "2026-10-15",
@@ -696,7 +755,7 @@ class ComponentPlaygroundExtension(ExtensionContract):
                             ),
                             {
                                 "name": "start_date",
-                                "kind": "text",
+                                "kind": "date",
                                 "label": "Start date (YYYY-MM-DD)",
                                 "required": True,
                                 "regex": r"\d{4}-\d{2}-\d{2}",
@@ -719,19 +778,15 @@ class ComponentPlaygroundExtension(ExtensionContract):
                     usecases=(
                         UseCaseDescriptor(
                             key="baseline",
-                            title=self._screen_component_text("components/generic-baseline-title.bsml"),
+                            title=f"Baseline: {component}",
                             description=self._screen_template_text(
                                 "components/generic-baseline-description-template.bsml",
                                 {"component": component},
                             ),
                             bsml=sample,
                             tcss=f"#{component}-sample {{ margin: 0 0 1 0; }}",
-                            python_logic=self._screen_component_text(
-                                "components/generic-baseline-python-logic.bsml"
-                            ),
-                            usage=self._screen_component_text(
-                                "components/generic-baseline-event-payload.bsml"
-                            ),
+                            python_logic=self._sample_python_logic(component, "baseline"),
+                            usage=self._sample_usage_json(component, "baseline"),
                             schema=self._generic_usecase_schema(
                                 component=component,
                                 usecase_key="baseline",
@@ -743,19 +798,12 @@ class ComponentPlaygroundExtension(ExtensionContract):
                         ),
                         UseCaseDescriptor(
                             key="variant",
-                            title=self._screen_component_text("components/generic-variant-title.bsml"),
-                            description=self._screen_template_text(
-                                "components/generic-variant-description-template.bsml",
-                                {"component": component},
-                            ),
+                            title=f"Variant: {component}",
+                            description=f"What differs: {VARIANT_DIFFERENCES[component]}",
                             bsml=GENERIC_VARIANT_SAMPLES[component],
                             tcss=f"#{component}-variant {{ border: round $accent; }}",
-                            python_logic=self._screen_component_text(
-                                "components/generic-variant-python-logic.bsml"
-                            ),
-                            usage=self._screen_component_text(
-                                "components/generic-variant-event-payload.bsml"
-                            ),
+                            python_logic=self._sample_python_logic(component, "variant"),
+                            usage=self._sample_usage_json(component, "variant"),
                             schema=self._generic_usecase_schema(
                                 component=component,
                                 usecase_key="variant",
@@ -768,7 +816,147 @@ class ComponentPlaygroundExtension(ExtensionContract):
                     ),
                 )
             )
+        pages.append(
+            ComponentPageDescriptor(
+                component_type="mermaid",
+                how_it_works=self._screen_component_text("components/mermaid-how-it-works.bsml"),
+                notes=self._screen_component_text("components/mermaid-notes.bsml"),
+                usecases=(
+                    self._mermaid_usecase(
+                        key="baseline",
+                        title="Baseline: flowchart LR",
+                        description="Render the source with its own direction and Unicode glyphs.",
+                        render_options={"direction": "source", "ascii_only": False},
+                    ),
+                    self._mermaid_usecase(
+                        key="variant",
+                        title="Variant: ASCII top-down",
+                        description=(
+                            "What differs: the header direction is replaced by TB and the glyphs are ASCII."
+                        ),
+                        render_options={"direction": "TB", "ascii_only": True},
+                    ),
+                    self._mermaid_usecase(
+                        key="sized",
+                        title="Sized: compact zoom in 40 cells",
+                        description=(
+                            "Set zoom, width, and height. Compact zoom drops the boxes so the diagram fits. "
+                            "Open the interactive view to move through it within the same limits."
+                        ),
+                        render_options={
+                            "direction": "source",
+                            "ascii_only": False,
+                            "zoom": "compact",
+                            "width": 40,
+                            "height": 12,
+                        },
+                    ),
+                    self._mermaid_usecase(
+                        key="state",
+                        title="State diagram: stateDiagram-v2",
+                        description=(
+                            "Render states and labeled transitions. Start and end states show as markers."
+                        ),
+                        render_options={"direction": "source", "ascii_only": False},
+                    ),
+                    self._mermaid_usecase(
+                        key="er",
+                        title="ER diagram: erDiagram",
+                        description="Render entities, attributes, and cardinality labels on relations.",
+                        render_options={"direction": "source", "ascii_only": False},
+                    ),
+                    self._mermaid_usecase(
+                        key="class",
+                        title="Class diagram: classDiagram",
+                        description="Render class members inside each box and relations between classes.",
+                        render_options={"direction": "source", "ascii_only": False},
+                    ),
+                    self._mermaid_usecase(
+                        key="sequence",
+                        title="Sequence diagram: sequenceDiagram",
+                        description=(
+                            "Render participant lanes, messages, and notes. Zoom and direction do not apply."
+                        ),
+                        render_options={"ascii_only": False},
+                    ),
+                ),
+            )
+        )
         return tuple(pages)
+
+    def _mermaid_usecase(
+        self,
+        *,
+        key: str,
+        title: str,
+        description: str,
+        render_options: dict[str, object],
+    ) -> UseCaseDescriptor:
+        source = str(GENERIC_USECASE_VALUES["mermaid"][key])
+        rendered = self._mermaid_render(source, **render_options)
+        self._mermaid_viewers[key] = {"source": source, "options": dict(render_options)}
+        options_text = "".join(f", {name}={value!r}" for name, value in render_options.items())
+        open_button = (
+            f'<button id="mermaid-{key}-open" class="component-playground-sample-button"'
+            f' onclick="{_MERMAID_OPEN_EVENT}">Open interactive view</button>'
+        )
+        return UseCaseDescriptor(
+            key=key,
+            title=title,
+            description=description,
+            bsml=f'<pre id="mermaid-{key}">{escape(rendered)}</pre>{open_button}',
+            tcss=f"#mermaid-{key} {{ color: $text; }}",
+            python_logic=f"diagram = sdk.canvas.render_mermaid(source{options_text})",
+            usage=json.dumps({"source": source, **render_options}, indent=2),
+            schema={
+                "title": self._screen_template_text(
+                    "components/usecase-schema-title-template.bsml",
+                    {"component": "Mermaid", "usecase": key},
+                ),
+                "message": "Validate and submit this usecase.",
+                "fields": [
+                    {
+                        "name": f"mermaid_{key}",
+                        "kind": "text",
+                        "label": "Mermaid source",
+                        "required": True,
+                        "value": source,
+                    }
+                ],
+                "submit_label": "Render result",
+                "cancel_label": "Cancel",
+            },
+        )
+
+    def _mermaid_render(self, source: str, **render_options: object) -> str:
+        """Draw the diagram through the SDK. Without the TUI, show a placeholder instead."""
+        if self._sdk is None:
+            return "Rendered in the TUI only. Start the TUI to draw this diagram."
+        return self._sdk.canvas.render_mermaid(source, **render_options)
+
+    def _on_mermaid_open(self, event: UIEvent) -> None:
+        """Open the interactive viewer with the same source and limits as the usecase."""
+        if self._sdk is None:
+            return
+        key = (event.element_id or "").removeprefix("mermaid-").removesuffix("-open")
+        request = self._mermaid_viewers.get(key)
+        if request is None:
+            return
+        self._sdk.canvas.open_viewer(str(request["source"]), **request["options"])
+
+    def _sample_python_logic(self, component: str, usecase_key: str) -> str:
+        return "\n".join(
+            [
+                f'sample = self.query_one("#{component}-{usecase_key}")',
+                "# Read or update the sample from an event handler.",
+            ]
+        )
+
+    def _sample_usage_json(self, component: str, usecase_key: str) -> str:
+        """Return the form result payload that the demo form sends for this usecase."""
+        schema = self._generic_usecase_schema(component=component, usecase_key=usecase_key, title="")
+        payload = {str(field["name"]): field["value"] for field in schema["fields"]}
+        return json.dumps(payload, indent=2)
 
     def _generic_usecase_schema(
         self,
@@ -777,93 +965,8 @@ class ComponentPlaygroundExtension(ExtensionContract):
         title: str,
     ) -> dict[str, object]:
         component_key = component.replace("-", "_")
-        is_variant = usecase_key == "variant"
-
-        if component == "time-picker":
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "text",
-                "label": "Start time (HH:MM)",
-                "required": True,
-                "regex": r"^(?:[01]\d|2[0-3]):[0-5]\d$",
-                "value": "20:45" if is_variant else "10:30",
-                "tooltip": "Use 24-hour HH:MM format.",
-            }
-        elif component in {"calendar-picker", "date-picker"}:
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "text",
-                "label": "Scheduled date",
-                "required": True,
-                "regex": r"^\d{4}-\d{2}-\d{2}$",
-                "value": "2026-12-31" if is_variant else "2026-10-27",
-                "tooltip": "Use ISO date format YYYY-MM-DD.",
-            }
-        elif component in {"dropdown", "radio-group"}:
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "radio" if component == "radio-group" else "dropdown",
-                "label": "Track",
-                "required": True,
-                "options": ["full", "fast", "guided"],
-                "value": "guided" if is_variant else "full",
-                "suggestion": "Pick the workflow track that matches your rollout depth.",
-            }
-        elif component in {"checkbox", "switch"}:
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": component,
-                "label": "Enable strict mode",
-                "required": True,
-                "value": not is_variant,
-                "warning": "Disable only for local experimentation.",
-            }
-        elif component == "textarea":
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "textarea",
-                "label": "Notes",
-                "required": True,
-                "regex": r"^.{10,}$",
-                "value": (
-                    "Variant flow: approve staged rollout in phases."
-                    if is_variant
-                    else "Baseline flow: execute standard rollout."
-                ),
-                "suggestion": "Provide at least 10 characters of context.",
-            }
-        elif component == "button":
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "text",
-                "label": "Button label",
-                "required": True,
-                "regex": r"^.{3,20}$",
-                "value": "Confirm rollout" if is_variant else "Run action",
-                "tooltip": "Keep labels short and action-oriented.",
-            }
-        elif component in {"progress", "spinner", "sparkline"}:
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "number",
-                "label": "Progress value",
-                "required": True,
-                "min": 0,
-                "max": 100,
-                "value": 92 if is_variant else 68,
-                "warning": "Values above 90 may indicate a long-running finalization step.",
-            }
-        else:
-            field = {
-                "name": f"{component_key}_{usecase_key}",
-                "kind": "text",
-                "label": "Scenario name",
-                "required": True,
-                "regex": r"^[a-z][a-z0-9_-]{2,30}$",
-                "value": f"{component_key}_{usecase_key}",
-                "suggestion": "Use lowercase snake/kebab style for portability.",
-            }
-
+        field = self._demo_field(component=component, usecase_key=usecase_key)
+        field["name"] = f"{component_key}_{usecase_key}"
         return {
             "title": title,
             "message": "Validate and submit this usecase.",
@@ -871,6 +974,67 @@ class ComponentPlaygroundExtension(ExtensionContract):
             "submit_label": "Render result",
             "cancel_label": "Cancel",
         }
+
+    def _demo_field(self, component: str, usecase_key: str) -> dict[str, object]:
+        """Build the /demo field from the same values the page sample uses."""
+        source = _DEMO_VALUE_SOURCE.get(component, component)
+        if source not in GENERIC_USECASE_VALUES:
+            return {
+                "kind": "text",
+                "label": "Scenario name",
+                "required": True,
+                "regex": r"^[a-z][a-z0-9_-]{2,30}$",
+                "value": f"{component.replace('-', '_')}_{usecase_key}",
+                "suggestion": "Use lowercase snake/kebab style for portability.",
+            }
+        values = GENERIC_USECASE_VALUES[source]
+        field: dict[str, object] = {
+            "label": values["label"],
+            "required": True,
+            "value": values[usecase_key],
+        }
+        if component == "time-picker":
+            field |= {
+                "kind": "time",
+                "regex": r"^(?:[01]\d|2[0-3]):[0-5]\d$",
+                "tooltip": "Use 24-hour HH:MM format.",
+            }
+        elif component == "calendar-picker":
+            field |= {
+                "kind": "calendar",
+                "regex": r"^\d{4}-\d{2}-\d{2}$",
+                "tooltip": "Use ISO date format YYYY-MM-DD.",
+            }
+        elif component in {"dropdown", "radio-group"}:
+            field |= {
+                "kind": "radio" if component == "radio-group" else "dropdown",
+                "options": [
+                    {"value": value, "label": label} for value, label in GENERIC_USECASE_OPTIONS[component]
+                ],
+                "suggestion": "Pick the option that matches your rollout depth.",
+            }
+        elif component in {"checkbox", "switch"}:
+            field |= {"kind": component, "required": False}
+        elif component == "textarea":
+            field |= {
+                "kind": "textarea",
+                "regex": r"^.{10,}$",
+                "suggestion": "Provide at least 10 characters of context.",
+            }
+        elif component == "button":
+            field |= {
+                "kind": "text",
+                "regex": r"^.{3,20}$",
+                "tooltip": "Keep labels short and action-oriented.",
+            }
+        else:
+            field |= {
+                "kind": "number",
+                "min": 0,
+                "max": 100,
+                "warning": "Values above 90 may indicate a long-running finalization step.",
+            }
+        return field
 
     def _code_markdown_for_usecase(self, usecase: UseCaseDescriptor) -> str:
         return "\n".join(
@@ -927,7 +1091,12 @@ class ComponentPlaygroundExtension(ExtensionContract):
         return outputs
 
     def _load_help_page(self, filename: str) -> str:
-        help_file = self._resource_root() / "resources" / "help" / filename
+        if self._root is None:
+            raise ValueError(
+                f"component-playground has no extension root for help page '{filename}'. "
+                "fix: load the extension through the engine or the TUI install path"
+            )
+        help_file = self._root / "resources" / "help" / filename
         return help_file.read_text(encoding="utf-8")
 
     def _screen_root(self) -> Path:
@@ -950,6 +1119,3 @@ class ComponentPlaygroundExtension(ExtensionContract):
         values: dict[str, str],
     ) -> str:
         return self._templates.render_template(relative_file, values)
-
-    def _resource_root(self) -> Path:
-        return Path(__file__).resolve().parent.parent.parent

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import zipfile
 
 import pytest
 
@@ -58,6 +59,27 @@ def recorded_runs(monkeypatch):
 
     monkeypatch.setattr(ManagedExtensionVenv, "_run", staticmethod(fake_run))
     return calls, results
+
+
+def test_install_wheel_uses_uv_without_deps_and_installs_missing_third_party(
+    tmp_path, sys_path_restored, recorded_runs
+):
+    _make_venv(tmp_path / "venv")
+    wheel = tmp_path / "demo-1.0.0-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr(
+            "demo-1.0.0.dist-info/METADATA",
+            "Name: demo\nRequires-Dist: brave-core-sdk>=0.1\nRequires-Dist: brave-test-missing-dep-xyz>=1\n",
+        )
+    calls, _ = recorded_runs
+
+    ManagedExtensionVenv(root=tmp_path / "venv").install_wheel("demo", wheel)
+
+    assert calls[0][:4] == ["uv", "--system-certs", "pip", "install"]
+    assert "--no-deps" in calls[0]
+    assert calls[0][-1] == str(wheel)
+    assert calls[1][-1] == "brave-test-missing-dep-xyz>=1"
+    assert len(calls) == 2
 
 
 def test_activate_appends_site_packages_once(tmp_path, sys_path_restored):

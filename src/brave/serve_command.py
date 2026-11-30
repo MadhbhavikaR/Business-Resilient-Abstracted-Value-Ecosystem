@@ -1,21 +1,16 @@
-"""Serve a BRAVE TUI session in a web browser.
-
-The command wraps the external ``textual serve`` tool. It does not import Textual.
-"""
+"""Serve a BRAVE TUI session in a web browser."""
 
 from __future__ import annotations
 
 import argparse
 import shlex
-import subprocess
 import sys
-from pathlib import Path
+
+from brave.brave_serve_server import BraveServeServer
 
 
 class ServeCommand:
-    """Build and run ``textual serve`` for a BRAVE CLI invocation."""
-
-    _TEXTUAL_BIN = "textual"
+    """Run a BRAVE CLI invocation in a web browser."""
 
     def main(self, argv: list[str]) -> int:
         """Parse serve options and run the browser server.
@@ -24,22 +19,24 @@ class ServeCommand:
             argv: Arguments after ``brave serve``. Use ``--`` before BRAVE arguments.
 
         Returns:
-            Process exit code from the serve tool.
+            Process exit code. ``0`` after Ctrl+C.
 
         """
         serve_args, brave_args = self._split_args(argv)
         parser = self._build_parser()
         options = parser.parse_args(serve_args)
-        textual_bin = self._textual_binary()
         command = self._brave_command(brave_args)
-        argv_out = [str(textual_bin), "serve", "--host", options.host, "--port", str(options.port)]
-        if options.title:
-            argv_out.extend(["--title", options.title])
-        if options.dev:
-            argv_out.append("--dev")
-        argv_out.extend(["-c", command])
-        completed = subprocess.run(argv_out, check=False)
-        return completed.returncode
+        server = BraveServeServer(command, options.host, options.port, title=options.title)
+        try:
+            server.serve(debug=options.dev)
+        except OSError as exc:
+            print(
+                f"error: cannot serve on {options.host}:{options.port}: {exc.strerror or exc}. "
+                "fix: pass --port <free port>",
+                file=sys.stderr,
+            )
+            return 1
+        return 0
 
     @staticmethod
     def _split_args(argv: list[str]) -> tuple[list[str], list[str]]:
@@ -60,15 +57,6 @@ class ServeCommand:
         parser.add_argument("--title", default="BRAVE", help="Browser tab title (default: BRAVE).")
         parser.add_argument("--dev", action="store_true", help="Enable Textual devtools.")
         return parser
-
-    def _textual_binary(self) -> Path:
-        candidate = Path(sys.executable).parent / self._TEXTUAL_BIN
-        if not candidate.exists():
-            raise SystemExit(
-                f"brave serve: '{self._TEXTUAL_BIN}' not found next to {sys.executable}. "
-                "Install the dev tools with: uv sync --system-certs"
-            )
-        return candidate
 
     @staticmethod
     def _brave_command(brave_args: list[str]) -> str:

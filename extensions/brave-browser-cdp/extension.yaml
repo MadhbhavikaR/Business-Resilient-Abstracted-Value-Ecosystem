@@ -1,0 +1,17 @@
+name: brave-browser-cdp
+version: "1.0.0"
+entry_point: brave_browser_cdp.brave_browser_cdp_ext:BraveBrowserCdpExtension
+sdk: ">=0.1,<0.2"
+description: "Capture a web page in Edge, Chrome, or Brave over CDP and rebuild its UI flow and API calls as screen specs."
+dependencies:
+  - name: brave-http-client
+    version: "0.1.0"
+    source: pypi:brave-extension-brave-http-client
+  - name: brave-auth
+    version: "0.1.0"
+    source: pypi:brave-extension-brave-auth
+capabilities:
+  - webui.analyze
+required_capabilities:
+  - http.client
+  - auth

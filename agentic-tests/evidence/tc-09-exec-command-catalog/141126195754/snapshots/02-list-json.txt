@@ -1,0 +1,11 @@
+exit=0
+stdout=[{"extension": "http-client", "name": "http:get", "parameters": [{"choices": [], "default": null, "description": "Path appended to the configured base URL", "name": "path", "positional": true, "required": true}], "summary": "Send a GET request through the shared http.client service"}, {"extension": "http-client", "name": "http:request", "parameters": [{"choices": ["GET", "POST", "PUT", "PATCH", "DELETE"], "default": null, "description": "HTTP method", "name": "method", "positional": true, "required": true}, {"choices": [], "default": null, "description": "Path appended to the configured base URL", "name": "path", "positional": true, "required": true}, {"choices": [], "default": null, "description": "Raw request body text. Omit for no body", "name": "body", "positional": false, "required": false}, {"choices": [], "default": null, "description": "Content-Type header for the body, for example application/json", "name": "content_type", "positional": false, "required": false}], "summary": "Send a request with any supported method and an optional body"}]
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

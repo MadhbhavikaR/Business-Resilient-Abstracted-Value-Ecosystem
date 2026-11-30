@@ -28,7 +28,7 @@ Usage: ./bin/build.sh [--target all|extensions|core] [--output-dir PATH] [--exte
 Builds BRAVE distributables from one entrypoint:
 - target=extensions: sync metadata and build one wheel per foundational/example extension
 - target=core: build brave-core-sdk, brave-tui-sdk, brave-tui-devtools-sdk, brave-agents-sdk, and brave-core wheels
-- target=all: run both extension and core build flows (default)
+- target=all: run both extension and core build flows, then write the signed catalogs (default)
 
 Before building, this script runs required checks:
 - uv --system-certs run ruff check src tests extensions examples
@@ -106,6 +106,9 @@ run_prerequisites() {
 
   echo "Running prerequisite test suite"
   run_uv_run pytest -q
+
+  echo "Running brave-mcp test suite with its own dependencies"
+  run_uv_run --with-editable extensions/brave-mcp pytest -q extensions/brave-mcp/tests
 }
 
 build_extensions() {
@@ -217,9 +220,9 @@ from brave_tui_sdk.parser.bsml_schema_validator import BsmlSchemaValidator
 from brave_tui_sdk.parser.markup_error import MarkupError
 
 DEPENDENCIES_BY_EXTENSION: dict[str, list[str]] = {
-  "http-client": [],
-  "terminal": ["pyte>=0.8.2"],
-  "auth": ["msal>=1.28,<3"],
+  "brave-http-client": [],
+  "brave-terminal": ["pyte>=0.8.2"],
+  "brave-auth": ["msal>=1.28,<3"],
   "brave_tui": ["textual>=8.2.8"],
 }
 
@@ -287,12 +290,15 @@ def _build_pyproject(
   stage_dir: Path,
   manifest: ExtensionManifest,
   meta_package: str,
+  source_packages: list[str],
 ) -> None:
   dist_name = f"brave-extension-{_slug(manifest.name)}"
   module_names = _module_names(stage_dir)
   dependencies = DEPENDENCIES_BY_EXTENSION.get(manifest.name, [])
 
   include_patterns = [meta_package, "resources", "tui_*", "tui_components*"]
+  for package_name in source_packages:
+    include_patterns.extend([package_name, f"{package_name}.*"])
   pyproject = (
     "[build-system]\n"
     "requires = [\"setuptools>=69\", \"wheel\"]\n"
@@ -309,12 +315,12 @@ def _build_pyproject(
     "where = [\".\"]\n"
     f"include = {_format_toml_list(include_patterns)}\n\n"
     "[tool.setuptools.package-data]\n"
-    "\"*\" = [\"*.yaml\", \"*.yml\", \"*.json\", \"*.tcss\", \"*.md\", \"help/*.md\", \"screens/*.bsml\", \"screens/*.tcss\", \"agent_docs/**/*\"]\n"
+    "\"*\" = [\"*.yaml\", \"*.yml\", \"*.json\", \"*.tcss\", \"*.md\", \"help/*.md\", \"screens/*.bsml\", \"screens/*.tcss\", \"**/*.bsml\", \"agent_docs/**/*\"]\n"
   )
   (stage_dir / "pyproject.toml").write_text(pyproject, encoding="utf-8")
 
 
-def _promote_source_tree(stage_dir: Path) -> None:
+def _promote_source_tree(stage_dir: Path) -> list[str]:
   source_dir = stage_dir / "src"
   if not source_dir.is_dir():
     raise SystemExit(f"extension missing required src/ directory: {stage_dir}")
@@ -338,6 +344,7 @@ def _promote_source_tree(stage_dir: Path) -> None:
       shutil.copytree(item, target)
     else:
       shutil.copy2(item, target)
+  return sorted(item.name for item in source_dir.iterdir() if item.is_dir())
 
 
 def _is_extension_dir(path: Path) -> bool:
@@ -393,11 +400,11 @@ def main() -> int:
         stage_dir,
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"),
       )
-      _promote_source_tree(stage_dir)
+      source_packages = _promote_source_tree(stage_dir)
       _validate_bsml_schema(stage_dir)
       _ensure_resources_package(stage_dir)
       meta_package = _write_meta_package(stage_dir, manifest.name)
-      _build_pyproject(stage_dir, manifest, meta_package)
+      _build_pyproject(stage_dir, manifest, meta_package, source_packages)
 
       subprocess.run(
         [
@@ -493,11 +500,19 @@ run_core_target() {
   build_core_wheels
 }
 
+build_catalogs() {
+  echo "Building signed catalogs from $OUTPUT_DIR"
+  run_uv_run python "$ROOT_DIR/bin/build-catalog.py" \
+    --wheel-dir "$OUTPUT_DIR" \
+    --out-dir "$OUTPUT_DIR"
+}
+
 run_all_target() {
   regenerate_extension_authoring_docs
   validate_sdk_docstrings
   build_extensions
   build_core_wheels
+  build_catalogs
 }
 
 dispatch_target() {

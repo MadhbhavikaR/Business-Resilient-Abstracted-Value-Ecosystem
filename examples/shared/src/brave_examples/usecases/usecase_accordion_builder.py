@@ -20,10 +20,12 @@ class UseCaseAccordionBuilder:
         accordion_id: str = "usecases",
         item_class: str = "",
         split_class: str = "",
+        show_description: bool = False,
     ) -> None:
         self._accordion_id = escape(accordion_id)
         self._item_class = escape(item_class)
         self._split_class = escape(split_class)
+        self._show_description = show_description
 
     def layout(self, usecases: Sequence[UseCaseDescriptor]) -> dict[str, object]:
         """Return a workspace layout node that renders the accordion."""
@@ -37,7 +39,12 @@ class UseCaseAccordionBuilder:
     def _item(self, usecase: UseCaseDescriptor, *, expanded: bool) -> str:
         key = escape(usecase.key)
         collapsed = "false" if expanded else "true"
-        live = f'<form id="uc-{key}-form">{usecase.bsml}</form>'
+        caption = (
+            f'<p id="uc-{key}-description">{escape(usecase.description)}</p>'
+            if self._show_description
+            else ""
+        )
+        live = f'<form id="uc-{key}-form">{caption}{usecase.bsml}</form>'
         code = (
             f'<tabs id="uc-{key}-code">'
             f'<tab label="TCSS"><pre>{escape(usecase.tcss)}</pre></tab>'

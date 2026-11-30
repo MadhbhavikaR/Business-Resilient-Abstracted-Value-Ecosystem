@@ -8,7 +8,7 @@ minimal-extension BRAVE extension.
 
 ## Usage
 
-Run the TUI with `brave`, then open the extension from the command center.
+Run `brave` to start the TUI.
 
 Run headless from the repository root:
 

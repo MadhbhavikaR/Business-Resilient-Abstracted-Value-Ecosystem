@@ -15,6 +15,7 @@ class HarnessCapabilities:
         structured_output: The harness enforces an output schema itself.
         tool_calls: The harness reports tool calls as events.
         resume: The harness continues a previous session.
+        mcp_servers: The harness starts the MCP servers in ``mcp_servers`` of each request.
     """
 
     streaming: bool = False
@@ -22,3 +23,4 @@ class HarnessCapabilities:
     structured_output: bool = False
     tool_calls: bool = False
     resume: bool = False
+    mcp_servers: bool = False

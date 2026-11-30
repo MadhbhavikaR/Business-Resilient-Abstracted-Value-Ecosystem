@@ -1,0 +1,17 @@
+exit=2
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+usage: brave exec [-h] [--extension SOURCE] [--config FILE]
+                  [--master-key-mode {auto,prompt,env,managed}]
+                  [--log-level {debug,info,warning,error,critical}] [--list]
+                  [--json]
+                  ...
+brave exec: error: argument --log-level: invalid choice: 'loud' (choose from 'debug', 'info', 'warning', 'error', 'critical')

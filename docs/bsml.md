@@ -17,16 +17,12 @@ BRAVE uses three binding layers. Each layer uses its own placeholder syntax.
 Write `{{ name }}` in template files.
 Write `${key}` only in the markup that `open_workspace_screen` reads. The host fills each `${key}` from the `model` argument. Values are XML-escaped.
 
-Not verified on a live host: the full set of template features in a running TUI.
-
 ## Document Rules
 
-1. Write one root element for each runtime document.
-2. Write tag names in lower case. A tag name must match `^[a-z][a-z0-9-]*$`.
-3. Write attribute names in lower case.
-4. Write each attribute once for each element.
-5. Close every element, except a void element.
-6. Quote each attribute value with double quotes.
+1. Write each attribute once for each element.
+2. Close every element, except a void element.
+3. Use only the tags and attributes that the registry and the validator accept.
+4. Give every element with an event attribute an `id`.
 
 The parser uses the Python `HTMLParser` with HTML syntax. It accepts only the tags and attributes listed in this page.
 
@@ -41,15 +37,13 @@ Use standard HTML entities for special characters.
 | `>` | `&gt;` |
 | `"` inside a double-quoted value | `&quot;` |
 
-The parser decodes entities in text and in attribute values. Not verified on a live host: the rendered output for each entity in each widget.
+The parser decodes entities in text and in attribute values.
 
 ## Void Elements
 
-A void element has no closing tag. The verified void elements are:
+A void element has no closing tag. The built-in void elements are:
 
-- `br`
-- `input`
-- `progress`
+- `br`, `calendar-picker`, `col`, `date-picker`, `hr`, `input`, `link`, `progress`, `sparkline`, `spinner`, `switch`, `time-picker`
 
 Write a void element without a closing tag:
 
@@ -57,20 +51,21 @@ Write a void element without a closing tag:
 <progress id="upload" total="10" value="3">
 ```
 
-Do not write `<br></br>`. The parser rejects it.
+Do not write `<br></br>`. The parser rejects it with `Void element <br> must not have a closing tag.`
 
 ## Nesting Rules
 
 Some tags accept only specific parents.
 
-| Child tag | Required parent | Verified |
-|---|---|---|
-| `dropdown-option` | `dropdown` | Yes |
-| `li` | `ul`, `ol`, or `menu` | Yes |
+| Child tag | Required parent |
+|---|---|
+| `dropdown-option` | `dropdown` |
+| `li` | `ul`, `ol`, or `menu` |
+| `radio` | `radio-group` |
+| `tab` | `tabs` |
+| `tree-item` | `tree-view` or another `tree-item` |
 
-A child in the wrong place raises a validator error. The parser alone accepts it. Run the validator for a complete check.
-
-The registry defines other parent rules, for example for `radio`, `tab`, `tree-item`, `accordion-item`, `command-option`, and `line`. Not verified on a live host: each of these rules. Read the parent tag page in the [component catalog](architecture/tui-component-catalog.md) before you use one.
+The parser accepts a child in the wrong place. The validator raises an error for it, for example `<li> must be a direct child of one of: menu, ol, ul`. Run the validator for a complete check.
 
 ## Common Attributes
 
@@ -79,10 +74,11 @@ The parser accepts these attributes on every tag.
 | Attribute | Purpose |
 |---|---|
 | `id` | Identifies the element. Events need an `id`. |
-| `class` | Adds a CSS class for the TCSS stylesheet. |
-| `hide`, `show`, `hidden` | Control visibility. Not verified on a live host: the visual result. |
-| `title`, `tooltip`, `help`, `suggestion`, `warning`, `error` | Set text for the element. |
+| `class` | Sets the CSS class for the TCSS stylesheet. |
+| `hidden` | Hides the element when the value is true. |
+| `title`, `tooltip`, `help`, `suggestion`, `warning`, `error` | Accepted text attributes. |
 | `data-*` | Any attribute name that starts with `data-`. |
+| Event attributes | See [Event Attributes](#event-attributes). |
 
 ## Event Attributes
 
@@ -102,8 +98,6 @@ An event attribute names a handler. The attribute value is the event name. The h
 | `on-row-select`, `on-sort` | A table row is selected or a column is sorted. Only `table` accepts these two attributes. |
 
 An event attribute requires an `id` on the same element. The validator rejects an event attribute without an `id`.
-
-Not verified on a live host: which events each control fires in a running TUI.
 
 ### What the host receives
 
@@ -145,30 +139,31 @@ The schema checks these formats where a tag declares them.
 
 ## Tag Reference
 
-The built-in registry defines 91 tags. Each group lists its tags.
+The built-in registry defines 92 tags.
 
 | Group | Tags |
 |---|---|
 | Containers and layout | `div`, `section`, `main`, `form`, `header`, `hgroup`, `center`, `nav`, `row`, `hstack`, `vstack`, `grid`, `column` |
-| Text and inline | `span`, `p`, `pre`, `b`, `cite`, `code`, `em`, `i`, `s`, `small`, `strong`, `sub`, `sup`, `u`, `marquee`, `title`, `br`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `label`, `a`, `link`, `hr`, `details`, `summary` |
-| Form controls | `button`, `input`, `textarea`, `checkbox`, `switch`, `date-picker`, `time-picker`, `calendar-picker`, `dropdown`, `radio-group` |
-| Data | `table`, `data-grid`, `row`, `cell`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` |
-| Navigation | `tabs`, `tree-view`, `ul`, `ol`, `menu`, `li`, `accordion`, `dialog`, `modal`, `command-palette` |
-| Feedback | `toast`, `notification`, `progress`, `spinner`, `badge`, `status`, `alert`, `log-viewer`, `sparkline`, `markdown` |
+| Text and inline | `a`, `b`, `cite`, `code`, `em`, `i`, `s`, `small`, `span`, `strong`, `sub`, `sup`, `u`, `p`, `pre`, `marquee`, `title`, `br`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `label`, `link`, `hr`, `details`, `summary` |
+| Form controls | `button`, `input`, `textarea`, `checkbox`, `switch`, `date-picker`, `time-picker`, `calendar-picker`, `dropdown`, `dropdown-option`, `radio`, `radio-group` |
+| Data | `table`, `data-grid`, `canvas-diagram`, `cell`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` |
+| Navigation | `tabs`, `tab`, `tree-view`, `tree-item`, `ul`, `ol`, `menu`, `li`, `accordion`, `accordion-item`, `dialog`, `modal`, `command-palette`, `command-option` |
+| Feedback | `toast`, `notification`, `progress`, `spinner`, `badge`, `status`, `alert`, `log-viewer`, `line`, `sparkline`, `markdown` |
 
 The `input` tag accepts the types `text`, `password`, and `radio`.
 
 ## Component Attributes
 
-Some tags accept more attributes. The validator rejects any attribute that the tag does not list.
+Some tags accept more attributes. The parser rejects any attribute that the tag does not list.
 
 | Tag | Extra attributes |
 |---|---|
 | `alert` | `text`, `severity` (`info`, `success`, `warning`, `warn`, `error`) |
 | `badge` | `text` |
-| `toast`, `notification` | `text`, `severity` |
+| `toast`, `notification` | `text`, `severity` (`info`, `success`, `warning`, `warn`, `error`) |
 | `command-palette` | `onchange` |
-| `ul`, `ol`, `menu` | `onchange` |
+| `ul`, `menu` | `onchange` |
+| `ol` | `onchange`, `start`, `reversed`, `type` |
 | `tree-view` | `label`, `onchange` |
 | `table` | `name`, `on-row-select`, `on-sort`, `disabled`, `border` |
 | `markdown` | `text` |
@@ -181,7 +176,8 @@ Some tags accept more attributes. The validator rejects any attribute that the t
 | `textarea` | `name`, `value`, `disabled`, `required`, `readonly` |
 | `dropdown` | `prompt`, `allow-blank`, `value`, `disabled`, `name`, `required`, `readonly` |
 
-The `form` tag does not accept `name`. The runtime parser rejects it. The `form` tag uses only the common attributes plus its event attributes. See the [component catalog](architecture/tui-component-catalog.md).
+The `form` tag does not accept `name`. The parser rejects it with `Unsupported attribute 'name' on <form>.`. The `form` tag uses only the common attributes plus its event attributes. See the [component catalog](architecture/tui-component-catalog.md).
+
 
 ## Template Bindings
 
@@ -223,8 +219,6 @@ This example uses a section, a form, a button with an event, a dropdown, a check
   </table>
 </section>
 ```
-
-Not verified on a live host: the rendered layout and the event delivery for this example.
 
 ## Invalid Example
 

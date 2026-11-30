@@ -27,7 +27,8 @@ def test_package_writes_zip_with_versioned_prefix(tmp_path: Path) -> None:
     with zipfile.ZipFile(archive) as zf:
         names = set(zf.namelist())
     assert "my-extension-1.0.0/extension.yaml" in names
-    assert "my-extension-1.0.0/src/my_extension/extension.py" in names
+    assert "my-extension-1.0.0/src/my_extension/my_extension_ext.py" in names
+    assert "my-extension-1.0.0/src/my_extension_main_screen/my_extension_main_screen_controller.py" in names
     assert "my-extension-1.0.0/resources/help/README.md" in names
 
 

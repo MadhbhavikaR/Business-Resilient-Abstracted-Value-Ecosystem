@@ -410,6 +410,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">set_command_center_text</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="TuiSdkRuntime.set_command_center_prefix">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.set_command_center_prefix">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_command_center_prefix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Keep ``prefix`` in the command center after each submit. ``None`` turns it off."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">set_command_center_prefix</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="TuiSdkRuntime.set_command_center_read_only">
 <a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.set_command_center_read_only">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_command_center_read_only</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">read_only</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -442,6 +449,8 @@
         <span class="n">preview_lines</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">notice</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">accent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cyan"</span><span class="p">,</span>
+        <span class="n">header_style</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">thinking</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Append a transcript box to the bottom panel. The panel shows it and stays visible.</span>
 
@@ -453,6 +462,8 @@
 <span class="sd">            preview_lines: Body lines shown while collapsed. ``None`` shows the whole body.</span>
 <span class="sd">            notice: Line shown inside a collapsed box, for example a saved file path.</span>
 <span class="sd">            accent: Rich color for the box border and header, for example ``magenta``.</span>
+<span class="sd">            header_style: Rich style for the header. Empty uses ``bold`` with the accent.</span>
+<span class="sd">            thinking: Reasoning text. It shows folded, and dim when the box is expanded.</span>
 
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">append_bottom_panel</span><span class="p">(</span>
@@ -463,6 +474,52 @@
             <span class="n">preview_lines</span><span class="o">=</span><span class="n">preview_lines</span><span class="p">,</span>
             <span class="n">notice</span><span class="o">=</span><span class="n">notice</span><span class="p">,</span>
             <span class="n">accent</span><span class="o">=</span><span class="n">accent</span><span class="p">,</span>
+            <span class="n">header_style</span><span class="o">=</span><span class="n">header_style</span><span class="p">,</span>
+            <span class="n">thinking</span><span class="o">=</span><span class="n">thinking</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TuiSdkRuntime.replace_last_bottom_panel">
+<a class="viewcode-back" href="../../api/brave_tui_sdk.html#brave_tui_sdk.TuiSdkRuntime.replace_last_bottom_panel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">replace_last_bottom_panel</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">header</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">footer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">footer_style</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dim"</span><span class="p">,</span>
+        <span class="n">preview_lines</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">notice</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">accent</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cyan"</span><span class="p">,</span>
+        <span class="n">header_style</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">thinking</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Replace the newest transcript box, or append one when the panel is empty.</span>
+
+<span class="sd">        Use it to update the box of a run while the run goes. Earlier boxes stay.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            header: First line inside the box.</span>
+<span class="sd">            body: Output text. Longer than ``preview_lines`` it collapses until ctrl+o expands it.</span>
+<span class="sd">            footer: Optional last line inside the box.</span>
+<span class="sd">            footer_style: Rich style for the footer.</span>
+<span class="sd">            preview_lines: Body lines shown while collapsed. ``None`` shows the whole body.</span>
+<span class="sd">            notice: Line shown inside a collapsed box.</span>
+<span class="sd">            accent: Rich color for the box border and header.</span>
+<span class="sd">            header_style: Rich style for the header. Empty uses ``bold`` with the accent.</span>
+<span class="sd">            thinking: Reasoning text. It shows folded, and dim when the box is expanded.</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime</span><span class="o">.</span><span class="n">replace_last_bottom_panel</span><span class="p">(</span>
+            <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>
+            <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+            <span class="n">footer</span><span class="o">=</span><span class="n">footer</span><span class="p">,</span>
+            <span class="n">footer_style</span><span class="o">=</span><span class="n">footer_style</span><span class="p">,</span>
+            <span class="n">preview_lines</span><span class="o">=</span><span class="n">preview_lines</span><span class="p">,</span>
+            <span class="n">notice</span><span class="o">=</span><span class="n">notice</span><span class="p">,</span>
+            <span class="n">accent</span><span class="o">=</span><span class="n">accent</span><span class="p">,</span>
+            <span class="n">header_style</span><span class="o">=</span><span class="n">header_style</span><span class="p">,</span>
+            <span class="n">thinking</span><span class="o">=</span><span class="n">thinking</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 

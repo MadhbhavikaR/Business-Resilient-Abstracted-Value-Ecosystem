@@ -1,0 +1,42 @@
+exit=1
+stdout=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+Serving 
+'.v
+env/bin/python3 -m brave.run extensions/brave_tui' on http://127.0.0.1:63345
+
+Press Ctrl+C to quit
+stderr=Traceback (most recent call last):
+  File ".venv/bin/brave", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "src/brave/run.py", line 18, in main
+    return _DEFAULT_RUNNER.main(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/app_runner.py", line 117, in main
+    return ServeCommand().main(args_list[1:])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/serve_command.py", line 30, in main
+    server.serve(debug=options.dev)
+  File ".venv/lib/python3.11/site-packages/textual_serve/server.py", line 229, in serve
+    web.run_app(
+  File ".venv/lib/python3.11/site-packages/aiohttp/web.py", line 502, in run_app
+    loop.run_until_complete(main_task)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/asyncio/base_events.py", line 653, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File ".venv/lib/python3.11/site-packages/aiohttp/web.py", line 404, in _run_app
+    await site.start()
+  File ".venv/lib/python3.11/site-packages/aiohttp/web_runner.py", line 138, in start
+    self._server = await loop.create_server(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/asyncio/base_events.py", line 1525, in create_server
+    raise OSError(err.errno, 'error while attempting '
+OSError: [Errno 48] error while attempting to bind on address ('127.0.0.1', 63345): address already in use

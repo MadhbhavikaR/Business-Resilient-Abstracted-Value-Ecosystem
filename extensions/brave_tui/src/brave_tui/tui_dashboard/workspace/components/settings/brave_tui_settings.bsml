@@ -19,7 +19,7 @@
   >
     <text id="settings-breadcrumb-primary">Extensions</text>
     <text id="settings-breadcrumb-secondary">Settings</text>
-    <text id="settings-hint">Up/Down row select, Enter/F2 toggles cell mode, Left/Right pick column, Enter edits override cell, Esc exits mode, S saves, D resets, N/P pages.</text>
+    <text id="settings-hint">Up/Down row select, Enter/F2 toggles cell mode, Left/Right pick column, Enter edits override cell, Esc exits mode or closes, B goes back to the list, S saves, D resets, N/P pages.</text>
     <text id="settings-search-placeholder">Search key path (example: providers.marketplace)</text>
     <text id="settings-input-placeholder">Override value (YAML/JSON scalar or object)</text>
     <text id="settings-column-key">Key</text>

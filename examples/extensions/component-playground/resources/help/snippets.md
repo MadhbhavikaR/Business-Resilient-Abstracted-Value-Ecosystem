@@ -2,7 +2,7 @@
 
 The snippet catalog demonstrates implementation patterns that extension authors can copy:
 
-- status/footer contributions with mandatory icon tooltip
+- status footer contributions
 - workspace markdown rendering with `next_command`
 - capability provider registration for extension-to-extension collaboration
 

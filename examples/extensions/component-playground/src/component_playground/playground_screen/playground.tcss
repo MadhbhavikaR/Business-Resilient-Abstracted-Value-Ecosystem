@@ -2,6 +2,11 @@
   padding: 0 1;
 }
 
+#component-playground-diagram {
+  min-height: 12;
+  border: round $accent;
+}
+
 .component-playground-demo-panel {
   border: round $accent;
   padding: 0 1;
@@ -47,18 +52,53 @@
 }
 
 .component-playground-usecase {
-  border: round lightblue;
+  border: round $panel-lighten-2;
   margin-bottom: 1;
   padding: 0 1;
+}
+
+#component-playground-usecases > .component-playground-usecase:last-child {
+  border: round $accent;
+}
+
+#component-playground-usecases .component-playground-usecase:focus-within {
+  border: heavy $primary;
 }
 
 .component-playground-usecase-split > * {
   width: 1fr;
   height: auto;
+  padding: 0 1;
 }
 
 .component-playground-usecase-split {
   height: auto;
   margin-top: 1;
-  border: round aquamarine;
 }
+
+/* Keep the border and text colour the same in every state, so the button does not flip on mouse move. */
+.component-playground-sample-button {
+  border: tall $accent;
+  background: $primary;
+  color: $text;
+  text-style: bold;
+}
+
+.component-playground-sample-button:hover {
+  border: tall $accent;
+  background: $accent;
+  color: $text;
+}
+
+.component-playground-sample-button:focus {
+  text-style: bold reverse;
+}
+
+.component-playground-sample-button:disabled {
+  border: tall $panel-lighten-2 !important;
+  background: $panel !important;
+  color: $text;
+  text-opacity: 1;
+  text-style: none;
+}
+

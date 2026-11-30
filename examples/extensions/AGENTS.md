@@ -11,7 +11,7 @@ Example extension folders. Each folder is one runnable example.
 - Keep the manifest free of unknown fields.
 
 ## Verification
-- `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py`
+- `uv run --system-certs pytest -q examples/extensions/component-playground/tests/test_hello_world_example.py`
 - `brave-core-sdk extension validate examples/extensions/<name>`
 
 ## Child DOX Index

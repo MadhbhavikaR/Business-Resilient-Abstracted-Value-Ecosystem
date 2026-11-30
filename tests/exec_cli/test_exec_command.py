@@ -25,7 +25,11 @@ def _commands() -> tuple[CliCommand, ...]:
     def explode(_inputs: dict[str, str]) -> CliResult:
         raise RuntimeError("boom")
 
+    def silent(_inputs: dict[str, str]) -> CliResult:
+        return CliResult(text="")
+
     return (
+        CliCommand(name="silent", summary="prints nothing", handler=silent),
         CliCommand(
             name="say:hello",
             summary="say hello",
@@ -48,6 +52,12 @@ def test_text_output_and_exit_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 0
     assert out.strip() == "hello world"
     assert engine.stopped
+
+
+def test_empty_text_result_prints_nothing_to_stdout(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _, _ = _run(["silent"], capsys)
+    assert code == 0
+    assert out == ""
 
 
 def test_json_flag_prints_parseable_result(capsys: pytest.CaptureFixture[str]) -> None:

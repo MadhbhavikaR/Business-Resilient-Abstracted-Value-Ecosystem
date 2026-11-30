@@ -30,9 +30,25 @@ def _service(tmp_path: Path, secrets: SessionSecretStore) -> SessionService:
 
 def test_create_uses_default_name_when_none_given(tmp_path: Path) -> None:
     service = _service(tmp_path, _unlocked_secrets(tmp_path))
-    record = service.create(cwd="/work")
+    work = tmp_path / "work"
+    work.mkdir()
+    record = service.create(cwd=str(work))
     assert record.name == f"session-{record.session_id[:6]}"
-    assert record.cwd == "/work"
+    assert record.cwd == str(work)
+
+
+def test_create_rejects_empty_name(tmp_path: Path) -> None:
+    service = _service(tmp_path, _unlocked_secrets(tmp_path))
+    with pytest.raises(SessionError, match="session name is empty. fix:"):
+        service.create(name="  ", cwd=str(tmp_path))
+    assert service.list() == []
+
+
+def test_create_rejects_missing_cwd(tmp_path: Path) -> None:
+    service = _service(tmp_path, _unlocked_secrets(tmp_path))
+    with pytest.raises(SessionError, match="does not exist.*fix:"):
+        service.create(name="x", cwd=str(tmp_path / "missing"))
+    assert service.list() == []
 
 
 def test_create_rejects_duplicate_name(tmp_path: Path) -> None:

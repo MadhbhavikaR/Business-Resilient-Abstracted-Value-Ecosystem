@@ -1,0 +1,5 @@
+# Default values for the brave-mcp extension.
+settings_schema:
+  descriptions:
+    exact: {}
+    regex: {}

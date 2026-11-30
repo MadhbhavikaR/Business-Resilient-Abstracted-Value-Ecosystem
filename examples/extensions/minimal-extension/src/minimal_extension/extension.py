@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from brave_core_sdk import CliCommand, CliResult, ExtensionContract
 
 
@@ -12,7 +15,7 @@ class MinimalExtension(ExtensionContract):
         """Register the extension under its manifest name."""
         super().__init__(name="minimal-extension", version="1.0.0")
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
         return (
             CliCommand(
                 name="minimal-extension:info",

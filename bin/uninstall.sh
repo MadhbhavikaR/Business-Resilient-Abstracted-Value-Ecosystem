@@ -2,7 +2,9 @@
 # BRAVE release uninstall helper.
 set -euo pipefail
 
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+PYTHON_BIN="${PYTHON_BIN:-}"
+BRAVE_HOME_DIR="${BRAVE_HOME:-$HOME/.brave}"
+VENV_PYTHON="$BRAVE_HOME_DIR/.venv/bin/python"
 PURGE_SOURCES=false
 
 usage() {
@@ -12,7 +14,7 @@ Usage: ./bin/uninstall.sh [--python /path/to/python] [--purge-sources]
 Uninstalls BRAVE wheels previously installed by bin/install.sh.
 
 Options:
-  --python         Python executable to uninstall from (default: PYTHON_BIN or python3)
+  --python         Python 3.11+ executable to uninstall from (default: PYTHON_BIN, then the BRAVE venv at $BRAVE_HOME/.venv, then the Python 3.11+ that uv finds)
   --purge-sources  Remove foundational pypi extension source lines from ~/.brave/extensions.sources
 USAGE
 }
@@ -39,6 +41,23 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -z "$PYTHON_BIN" && -x "$VENV_PYTHON" ]]; then
+  PYTHON_BIN="$VENV_PYTHON"
+fi
+
+if [[ -z "$PYTHON_BIN" ]]; then
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "uv not found and no --python given." >&2
+    echo "fix: rerun with --python /path/to/python3.11-or-newer" >&2
+    exit 1
+  fi
+  if ! PYTHON_BIN="$(uv --system-certs python find ">=3.11")"; then
+    echo "No Python >=3.11 found by uv." >&2
+    echo "fix: run 'uv python install 3.11' and run this script again, or pass --python /path/to/python3.11-or-newer" >&2
+    exit 1
+  fi
+fi
+
 if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   echo "python executable not found: $PYTHON_BIN" >&2
   exit 1
@@ -55,14 +74,14 @@ packages=(
   brave-core-sdk
   brave-tui-sdk
   brave-tui-devtools-sdk
-  brave-extension-http-client
-  brave-extension-auth
+  brave-extension-brave-http-client
+  brave-extension-brave-auth
   brave-extension-brave-tui
-  brave-extension-terminal
-  brave-extension-workflows
+  brave-extension-brave-terminal
+  brave-extension-brave-workflows
   brave-agents-sdk
-  brave-extension-agents-harness-copilot
-  brave-extension-agents-harness-pi
+  brave-extension-brave-harness-copilot
+  brave-extension-harness-pi
 )
 
 uninstall_with_uv() {
@@ -91,7 +110,7 @@ if [[ "$PURGE_SOURCES" == "true" ]]; then
   sources_file="${HOME}/.brave/extensions.sources"
   if [[ -f "$sources_file" ]]; then
     tmp_file="$(mktemp)"
-    grep -Ev '^pypi:brave-extension-(http-client|auth|brave-tui)' "$sources_file" > "$tmp_file" || true
+    grep -Ev '^pypi:brave-extension-(brave-http-client|brave-auth|brave-tui)' "$sources_file" > "$tmp_file" || true
     mv "$tmp_file" "$sources_file"
     echo "Purged foundational pypi sources from $sources_file"
   fi

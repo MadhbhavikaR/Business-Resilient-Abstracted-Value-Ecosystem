@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 
 
 def test_required_fields():

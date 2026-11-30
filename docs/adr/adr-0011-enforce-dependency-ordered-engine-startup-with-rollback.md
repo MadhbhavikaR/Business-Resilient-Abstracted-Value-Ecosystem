@@ -44,7 +44,7 @@ Standardize engine startup as:
 ### Negative
 
 - **NEG-001**: Rollback logic adds complexity and requires careful regression coverage.
-- **NEG-002**: Startup failures may appear stricter to extension authors during early integration.
+- **NEG-002**: Startup failures can appear stricter to extension authors during early integration.
 - **NEG-003**: Capability/service sequencing requires predictable extension manifests and hooks.
 
 ## Alternatives Considered

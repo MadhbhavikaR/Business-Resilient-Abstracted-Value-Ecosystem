@@ -9,8 +9,10 @@ import logging
 import re
 import threading
 from datetime import datetime, timezone
+from dataclasses import fields
 from pathlib import Path
 import importlib.metadata
+import importlib.util
 import shutil
 import subprocess
 from types import SimpleNamespace
@@ -40,12 +42,15 @@ from brave_tui.tui_runtime_pkg.brave_tui_session_controller import (
 from brave_core_sdk import (
     CliCommand,
     CompletionProvider,
+    ExtensionNameRegistry,
     LiteralArgumentCompletionProvider,
     LocalPathCompletionProvider,
     ValueCompletionProvider,
     default_session_state_registry,
 )
 
+from brave_tui.tui_canvas.brave_tui_canvas_sdk_adapter import CanvasSdkAdapter
+from brave_tui.tui_control.brave_tui_control_socket_path import TuiControlSocketPath
 from brave_tui.tui_state.brave_tui_artifacts import ArtifactStore
 from brave_tui.tui_dashboard.workspace.brave_tui_command_registry_service import CommandRegistry
 from brave_tui.tui_dashboard.workspace.components.bottom_panel import (
@@ -70,7 +75,6 @@ from brave_tui.tui_models.brave_tui_footer_icon_contribution import FooterIconCo
 from brave_tui.tui_models.brave_tui_status_contribution import StatusContribution
 from brave_tui.tui_surfaces.brave_tui_surfaces import SurfaceManager
 from brave_tui.tui_dashboard.workspace.brave_tui_workspace_app import TuiApp
-from brave_tui.tui_workflows.brave_tui_runtime import WorkflowRuntime
 
 _log = logging.getLogger(__name__)
 _BRAVE_STREAM_HANDLER_MARKER = "_brave_logging"
@@ -84,6 +88,10 @@ class TuiRuntime:
     _GENERAL_EXTENSION_VERSION = "framework"
     _GENERAL_EXTENSION_ENTRY_POINT = "brave.core:general"
     _GENERAL_EXTENSION_DESCRIPTION = "Framework-wide settings (logging and shared runtime controls)."
+    _AGENTS_EXTENSION_NAME = "agents"
+    _AGENTS_EXTENSION_VERSION = "framework"
+    _AGENTS_EXTENSION_ENTRY_POINT = "brave_agents_sdk.harness_agents_settings:HarnessAgentsSettings"
+    _AGENTS_EXTENSION_DESCRIPTION = "Shared settings for agents harnesses such as Copilot and Pi."
     _SHARED_FILE_TOAST_SECONDS = 8.0
     _GENERAL_SETTING_DEFAULTS: dict[str, object] = {
         "log.level": "info",
@@ -140,6 +148,7 @@ class TuiRuntime:
     def __init__(self, config: dict[str, object] | None = None) -> None:
         self._config = dict(config or {})
         self._general_config: dict[str, object] = {}
+        self._extension_root: Path | None = None
         self._shared_files: SharedFileStore | None = None
         self._shared_file_worker: SharedFileCleanupWorker | None = None
         self._completion_providers: list[CompletionProvider] = [
@@ -171,8 +180,8 @@ class TuiRuntime:
         self.event_bus = EventBus()
         self.commands = CommandRegistry()
         self.surfaces = SurfaceManager()
-        self.workflows = WorkflowRuntime(self.event_bus)
         self.artifacts = ArtifactStore(self.home_root)
+        self.canvas = CanvasSdkAdapter(self._push_canvas_screen, self._bind_canvas_widget)
         self.notifications = NotificationStore()
         self.notification_center = NotificationCenterModel(self.notifications)
         self.logs = RuntimeLogStore()
@@ -202,7 +211,6 @@ class TuiRuntime:
         self._startup_sources_loaded = False
         self._startup_reload_notice = ""
         self._restart_requested = False
-        self._session_monitor_task: asyncio.Task[None] | None = None
         self._session_warning_open = False
         self._settings_reload_notification_pending = False
         self._settings_reload_staged = False
@@ -223,6 +231,15 @@ class TuiRuntime:
     def command_sdk(self) -> Any:
         """Return the command namespace of the TUI SDK."""
         return cast(Any, self._sdk).commands
+
+    def set_extension_root(self, root: Path | None) -> None:
+        """Store the directory that holds this extension's ``extension.yaml``."""
+        self._extension_root = root
+
+    @property
+    def reload_pending(self) -> bool:
+        """True while a queued reload waits for active workers to finish."""
+        return self._reload_pending
 
     def set_general_config(self, config: dict[str, object] | None) -> None:
         """Update global runtime settings sourced from core ``general.*`` keys."""
@@ -312,7 +329,6 @@ class TuiRuntime:
         self._services = services
         self._configure_master_session_timeout()
         self._configure_shared_files()
-        self._publish_update_notifications_once()
 
     def _configure_master_session_timeout(self) -> None:
         if self._services is None or "secrets.store" not in self._services:
@@ -411,20 +427,12 @@ class TuiRuntime:
             set_repository(repository)
 
         try:
-            try:
-                actions = self._update_notifier.check(
-                    current_cli_version=self._current_cli_version(),
-                    extension_versions=self._installed_extension_versions(),
-                    http_client=http_client,
-                )
-            except TypeError as exc:
-                if "http_client" not in str(exc):
-                    raise
-                actions = self._update_notifier.check(
-                    current_cli_version=self._current_cli_version(),
-                    extension_versions=self._installed_extension_versions(),
-                )
-        except (OSError, RuntimeError, ValueError) as exc:
+            actions = self._update_notifier.check(
+                current_cli_version=self._current_cli_version(),
+                extension_versions=self._installed_extension_versions(),
+                http_client=http_client,
+            )
+        except Exception as exc:  # Best-effort check; http.client errors are not OSError.
             self._log_exception(
                 logger_name="brave.tui.updates",
                 message="update check skipped",
@@ -482,6 +490,7 @@ class TuiRuntime:
             command_suggestion_rows=command_suggestion_rows,
             help_markdown=self._load_help_markdown("README.md"),
             help_base_dir=self._help_dir(),
+            control_socket_path=TuiControlSocketPath.from_config(self._config),
         )
         app.prime_chrome(
             unread=self.notifications.unread_count(),
@@ -499,7 +508,6 @@ class TuiRuntime:
             app.register_input_prefix(prefix, handler)
         for prefix, handler in self._inline_prefix_handlers.items():
             app.register_inline_prefix(prefix, handler)
-        self._start_session_monitor()
         return app
 
     def run(self) -> None:
@@ -507,6 +515,8 @@ class TuiRuntime:
         # Runs after engine start. Doing it inside bind_services would re-add
         # services that the engine is still registering (duplicate service name).
         self._maybe_load_recorded_sources_on_startup()
+        # The update check needs the http.client service, which is registered after bind_services.
+        self._publish_update_notifications_once()
         while True:
             self._restart_requested = False
             app = self.create_app()
@@ -517,7 +527,6 @@ class TuiRuntime:
                 self._restore_console_stream_handlers(detached_handlers)
                 # Avoid stale widget queries after app shutdown.
                 self._active_app = None
-                self._stop_session_monitor()
             if not self._restart_requested:
                 break
 
@@ -538,19 +547,6 @@ class TuiRuntime:
             if handler not in root.handlers:
                 root.addHandler(handler)
 
-    def _start_session_monitor(self) -> None:
-        self._stop_session_monitor()
-        self._session_warning_open = False
-        task = self._create_background_task(self._session_monitor_loop)
-        if task is not None:
-            self._session_monitor_task = task
-
-    def _stop_session_monitor(self) -> None:
-        if self._session_monitor_task is None:
-            return
-        self._session_monitor_task.cancel()
-        self._session_monitor_task = None
-
     def _create_background_task(self, coroutine_factory):
         try:
             loop = asyncio.get_running_loop()
@@ -558,15 +554,9 @@ class TuiRuntime:
             return None
         return loop.create_task(coroutine_factory())
 
-    async def _session_monitor_loop(self) -> None:
-        try:
-            while self._active_app is not None:
-                self._check_master_session_state()
-                await asyncio.sleep(1.0)
-        except asyncio.CancelledError:
-            return
+    def check_master_session_state(self) -> None:
+        """Apply the master-key timeout. The workspace app calls this once per second."""
 
-    def _check_master_session_state(self) -> None:
         if self._services is None or "secrets.store" not in self._services:
             return
         store = self._services.get("secrets.store")
@@ -584,7 +574,7 @@ class TuiRuntime:
         app.set_locked_mode(True)
         if not app.has_screen("login-page"):
             needs_setup = bool(getattr(store, "needs_master_key_setup", lambda: False)())
-            app.open_login_page(needs_setup)
+            app.open_login_page(needs_setup, locked=True)
         self._session_warning_open = False
 
     def _handle_unlocked_session(self, store) -> None:
@@ -655,11 +645,14 @@ class TuiRuntime:
         if callable(lock):
             lock()
         if self._active_app is not None:
-            self._active_app.set_locked_mode(True)
-            self._active_app.set_footer_message(message)
-            if not self._active_app.has_screen("login-page"):
+            app = self._active_app
+            already_locked = app.locked_mode
+            app.set_locked_mode(True)
+            app.set_footer_message(message)
+            # A locked app already shows the login page. Opening another one raises DuplicateIds.
+            if not already_locked and not app.has_screen("login-page"):
                 needs_setup = bool(getattr(store, "needs_master_key_setup", lambda: False)())
-                self._active_app.open_login_page(needs_setup)
+                app.open_login_page(needs_setup, locked=True)
 
     def _request_tui_restart(self) -> None:
         self._restart_requested = True
@@ -896,6 +889,14 @@ class TuiRuntime:
             key_bindings=key_bindings,
         )
 
+    def _push_canvas_screen(self, screen: object) -> None:
+        app = self._require_active_app()
+        self._call_on_app_thread(app.push_screen, screen)
+
+    def _bind_canvas_widget(self, screen_id: str, element_id: str, bind: Callable[[Any], None]) -> None:
+        app = self._require_active_app()
+        self._call_on_app_thread(app.bind_workspace_widget, screen_id, element_id, bind)
+
     def update_workspace_screen(self, screen_id: str, model: dict[str, object]) -> None:
         self._call_on_app_thread(
             self._require_active_app().update_workspace_screen,
@@ -1027,6 +1028,11 @@ class TuiRuntime:
             return
         self._active_app.set_command_center_text(text)
 
+    def set_command_center_prefix(self, prefix: str | None) -> None:
+        if self._active_app is None:
+            return
+        self._active_app.set_command_center_prefix(prefix)
+
     def set_command_center_read_only(self, read_only: bool) -> None:
         if self._active_app is None:
             return
@@ -1047,6 +1053,9 @@ class TuiRuntime:
         preview_lines: int | None = None,
         notice: str = "",
         accent: str = "cyan",
+        header_style: str = "",
+        thinking: str = "",
+        tools: str = "",
     ) -> None:
         if self._active_app is None:
             return
@@ -1059,6 +1068,40 @@ class TuiRuntime:
                 preview_lines=preview_lines,
                 notice=notice,
                 accent=accent,
+                header_style=header_style,
+                thinking=thinking,
+                tools=tools,
+            )
+        )
+
+    def replace_last_bottom_panel(
+        self,
+        *,
+        header: str,
+        body: str,
+        footer: str = "",
+        footer_style: str = "dim",
+        preview_lines: int | None = None,
+        notice: str = "",
+        accent: str = "cyan",
+        header_style: str = "",
+        thinking: str = "",
+        tools: str = "",
+    ) -> None:
+        if self._active_app is None:
+            return
+        self._active_app.replace_last_bottom_panel(
+            bottom_block.BottomPanelBlock(
+                header=header,
+                body=body,
+                footer=footer,
+                footer_style=footer_style,
+                preview_lines=preview_lines,
+                notice=notice,
+                accent=accent,
+                header_style=header_style,
+                thinking=thinking,
+                tools=tools,
             )
         )
 
@@ -1223,6 +1266,8 @@ class TuiRuntime:
 
         if bool(getattr(store, "unlocked", False)):
             self._release_secrets_lock()
+            if self._active_app is not None:
+                self._active_app.set_locked_mode(False)
             return "master key accepted"
 
         try:
@@ -1598,6 +1643,7 @@ class TuiRuntime:
                     self._remove_extension_from_registry(name)
                 self._hot_load_extension(manifest)
                 registry.register(manifest)
+                self._extension_name_registry().add(name)
                 if was_registered:
                     reloaded.append(name)
                 else:
@@ -1659,7 +1705,7 @@ class TuiRuntime:
         registry: ExtensionRegistry,
     ) -> list[ExtensionManifest]:
         try:
-            discovered = self._core_bridge.build_extension_registry([source])
+            discovered = self._core_bridge.build_extension_registry([source], known=registry)
             return [discovered.get(name) for name in discovered.names]
         except Exception as exc:
             logging.getLogger("brave.tui.reload").exception(
@@ -1759,6 +1805,7 @@ class TuiRuntime:
             config=Config(values={}, sources={}),
             bus=self._core_bridge.create_bus(),
             services=self._context_services_for_hot_load(manifest.name),
+            root=manifest.resource_root(),
         )
 
         provided = dict(extension.provide_services(context) or {})
@@ -1818,11 +1865,11 @@ class TuiRuntime:
         entries = self._installed_extensions()
         sources = self._recorded_extension_sources()
         if args:
-            selected = args[0].strip()
-            if self._is_general_extension_name(selected):
-                return self._open_general_settings(app)
+            framework = self._framework_name(args[0].strip())
+            if framework is not None:
+                return self._open_framework_settings(app, framework)
 
-        user_extensions = [entry for entry in entries if not self._is_general_extension_name(entry["name"])]
+        user_extensions = [entry for entry in entries if self._framework_name(entry["name"]) is None]
         if not user_extensions:
             self._show_no_user_extensions_settings(app, sources)
             return "choose extension: /extension:settings general"
@@ -1837,24 +1884,25 @@ class TuiRuntime:
             return f"unknown extension: {selected}"
         return self._open_manifest_settings(app, manifest)
 
-    def _open_general_settings(self, app: object) -> str:
-        defaults = self._general_setting_defaults()
-        overrides = self._read_general_overrides()
-        descriptions = self._general_setting_descriptions(defaults, overrides)
+    def _open_framework_settings(self, app: object, entry: str) -> str:
+        version, entry_point, _ = self._framework_entry_info(entry)
+        defaults = self._framework_defaults(entry)
+        overrides = self._read_framework_overrides(entry)
+        descriptions = self._framework_descriptions(entry, defaults, overrides)
         if hasattr(app, "open_extension_settings_page"):
             app.open_extension_settings_page(
-                extension_name=self._GENERAL_EXTENSION_NAME,
-                version=self._GENERAL_EXTENSION_VERSION,
-                entry_point=self._GENERAL_EXTENSION_ENTRY_POINT,
+                extension_name=entry,
+                version=version,
+                entry_point=entry_point,
                 defaults=defaults,
                 overrides=overrides,
                 descriptions=descriptions,
             )
-            return f"settings opened: {self._GENERAL_EXTENSION_NAME}"
-        markdown = self._general_settings_markdown()
+            return f"settings opened: {entry}"
+        markdown = self._framework_settings_markdown(entry)
         if hasattr(app, "show_markdown_popup"):
-            app.show_markdown_popup("Settings: general", markdown)
-        return f"settings opened: {self._GENERAL_EXTENSION_NAME}"
+            app.show_markdown_popup(f"Settings: {entry}", markdown)
+        return f"settings opened: {entry}"
 
     def _show_no_user_extensions_settings(self, app: object, sources: list[str]) -> None:
         lines = [
@@ -1923,8 +1971,8 @@ class TuiRuntime:
         if key == "...":
             return "invalid settings key"
 
-        if self._is_general_extension_name(extension_name):
-            defaults = self._general_setting_defaults()
+        if self._framework_name(extension_name) is not None:
+            defaults = self._framework_defaults(self._framework_name(extension_name))
         else:
             manifest = self._manifest_by_name(extension_name)
             if manifest is None:
@@ -1957,7 +2005,7 @@ class TuiRuntime:
             return "extension name and key are required"
 
         manifest = self._manifest_by_name(extension_name)
-        if manifest is None and not self._is_general_extension_name(extension_name):
+        if manifest is None and self._framework_name(extension_name) is None:
             return f"unknown extension: {extension_name}"
 
         return self.reset_extension_setting(
@@ -1975,8 +2023,9 @@ class TuiRuntime:
         defer_reload: bool,
         defaults: dict[str, object] | None = None,
     ) -> str:
-        if self._is_general_extension_name(extension_name):
-            default_values = defaults if defaults is not None else self._general_setting_defaults()
+        framework = self._framework_name(extension_name)
+        if framework is not None:
+            default_values = defaults if defaults is not None else self._framework_defaults(framework)
         else:
             manifest = self._manifest_by_name(extension_name)
             if manifest is None:
@@ -1992,10 +2041,10 @@ class TuiRuntime:
             )
             return f"settings validation failed: {exc}"
 
-        if self._is_general_extension_name(extension_name):
-            overrides = self._read_general_overrides()
+        if framework is not None:
+            overrides = self._read_framework_overrides(framework)
             overrides[key] = value
-            self._write_general_overrides(overrides)
+            self._write_framework_overrides(framework, overrides)
         else:
             overrides = self._read_extension_overrides(extension_name)
             overrides[key] = value
@@ -2009,17 +2058,18 @@ class TuiRuntime:
         *,
         defer_reload: bool,
     ) -> str:
+        framework = self._framework_name(extension_name)
         manifest = self._manifest_by_name(extension_name)
-        if manifest is None and not self._is_general_extension_name(extension_name):
+        if manifest is None and framework is None:
             return f"unknown extension: {extension_name}"
-        if self._is_general_extension_name(extension_name):
-            overrides = self._read_general_overrides()
+        if framework is not None:
+            overrides = self._read_framework_overrides(framework)
         else:
             overrides = self._read_extension_overrides(extension_name)
         if key in overrides:
             del overrides[key]
-            if self._is_general_extension_name(extension_name):
-                self._write_general_overrides(overrides)
+            if framework is not None:
+                self._write_framework_overrides(framework, overrides)
             else:
                 self._write_extension_overrides(extension_name, overrides)
         return self._after_settings_change(extension_name, key, "reset", defer_reload=defer_reload)
@@ -2135,14 +2185,44 @@ class TuiRuntime:
             return "", "", "extension name and version are required"
         return extension_name, version, None
 
-    def _install_cli_update(self, tag: str) -> str:
-        installer = Path(__file__).resolve().parents[5] / "bin" / "install.sh"
-        if not installer.is_file():
-            return f"install script not found: {installer}"
+    def _installer_path(self) -> Path | None:
+        """Find ``bin/install.sh`` in the extension root or one of its parent folders."""
+        if self._extension_root is None:
+            return None
+        for folder in (self._extension_root, *self._extension_root.parents):
+            candidate = folder / "bin" / "install.sh"
+            if candidate.is_file():
+                return candidate
+        return None
 
-        command = [str(installer)]
-        if tag != "latest":
-            command.extend(["--tag", tag])
+    def _install_cli_update(self, tag: str) -> str:
+        if self._extension_root is None:
+            return (
+                "install script not found: extension root is not set. "
+                "fix: run the TUI through the engine so the context provides its root"
+            )
+        installer = self._installer_path()
+        if installer is None:
+            return (
+                f"install script not found: no bin/install.sh above {self._extension_root}. "
+                "fix: run the BRAVE checkout that contains bin/install.sh"
+            )
+
+        release_repo = (
+            "https://github.com/lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem"
+        )
+        if tag == "latest":
+            release_base = f"{release_repo}/releases/latest/download"
+        else:
+            release_base = f"{release_repo}/releases/download/{tag}"
+        command = [
+            str(installer),
+            "--pypi",
+            "--git",
+            f"{release_base}/brave-framework.json",
+            "--git",
+            f"{release_base}/brave-marketplace.json",
+        ]
 
         # Fixed installer path and argument list. No shell is used.
         result = subprocess.run(
@@ -2225,8 +2305,8 @@ class TuiRuntime:
         extension_name = args[0].strip()
         if not extension_name:
             return "extension name is required"
-        if self._is_general_extension_name(extension_name):
-            return "cannot disable framework settings entry: general"
+        if self._framework_name(extension_name) is not None:
+            return f"cannot disable framework settings entry: {extension_name}"
 
         changed = self._set_extension_disabled(extension_name, True)
         removed_registry = self._remove_extension_from_registry(extension_name)
@@ -2245,8 +2325,9 @@ class TuiRuntime:
         extension_name = args[0].strip()
         if not extension_name:
             return "extension name is required"
-        if self._is_general_extension_name(extension_name):
-            return "framework settings entry is always enabled: general"
+        framework = self._framework_name(extension_name)
+        if framework is not None:
+            return f"framework settings entry is always enabled: {framework}"
 
         changed = self._set_extension_disabled(extension_name, False)
         has_source = self._has_source_for_extension(extension_name)
@@ -2268,6 +2349,7 @@ class TuiRuntime:
         removed_sources = self._remove_extension_sources(extension_name)
         removed_registry = self._remove_extension_from_registry(extension_name)
         removed_overrides = self._purge_extension_overrides(extension_name) if mode == "purge" else False
+        self._extension_name_registry().remove(extension_name)
         self._set_extension_disabled(extension_name, False)
         if removed_sources == 0 and not removed_registry and not removed_overrides:
             return f"unknown extension: {extension_name}"
@@ -2282,8 +2364,8 @@ class TuiRuntime:
         extension_name = args[0].strip()
         if not extension_name:
             return ("extension name is required", "", "")
-        if self._is_general_extension_name(extension_name):
-            return ("cannot remove framework settings entry: general", "", "")
+        if self._framework_name(extension_name) is not None:
+            return (f"cannot remove framework settings entry: {extension_name}", "", "")
         if len(args) < 2:
             return (
                 (
@@ -2515,7 +2597,12 @@ class TuiRuntime:
         return datetime.now(timezone.utc)
 
     def _help_dir(self) -> Path:
-        return Path(__file__).resolve().parents[3] / "resources" / "help"
+        if self._extension_root is None:
+            raise RuntimeError(
+                "TUI extension root is not set. "
+                "fix: start the TUI through the engine so the context provides its root."
+            )
+        return self._extension_root / "resources" / "help"
 
     def _load_help_markdown(self, file_name: str) -> str:
         path = self._help_dir() / file_name
@@ -2533,7 +2620,7 @@ class TuiRuntime:
             return None
 
     def _manifest_by_name(self, extension_name: str):
-        if self._is_general_extension_name(extension_name):
+        if self._framework_name(extension_name) is not None:
             return None
         registry = self._extension_registry()
         if registry is None:
@@ -2543,7 +2630,9 @@ class TuiRuntime:
         return registry.get(extension_name)
 
     def _installed_extensions(self) -> list[dict[str, str]]:
-        items: list[dict[str, str]] = [self._general_extension_entry()]
+        items: list[dict[str, str]] = [self._framework_extension_entry(self._GENERAL_EXTENSION_NAME)]
+        if self._framework_name(self._AGENTS_EXTENSION_NAME) is not None:
+            items.append(self._framework_extension_entry(self._AGENTS_EXTENSION_NAME))
         registry = self._extension_registry()
         if registry is None:
             return items
@@ -2560,12 +2649,13 @@ class TuiRuntime:
             )
         return items
 
-    def _general_extension_entry(self) -> dict[str, str]:
+    def _framework_extension_entry(self, framework: str) -> dict[str, str]:
+        version, entry_point, description = self._framework_entry_info(framework)
         return {
-            "name": self._GENERAL_EXTENSION_NAME,
-            "version": self._GENERAL_EXTENSION_VERSION,
-            "description": self._GENERAL_EXTENSION_DESCRIPTION,
-            "entry_point": self._GENERAL_EXTENSION_ENTRY_POINT,
+            "name": framework,
+            "version": version,
+            "description": description,
+            "entry_point": entry_point,
         }
 
     def extension_style_contract(self) -> dict[str, object]:
@@ -2585,7 +2675,7 @@ class TuiRuntime:
         """Return the abstracted devtools contract for SDK consumers."""
         return {
             "version": "1",
-            "namespaces": ("logs", "notifications", "status", "workflow"),
+            "namespaces": ("logs", "notifications", "status"),
             "methods": ("contract", "log", "snapshot"),
             "limits": {
                 "default_log_limit": 200,
@@ -2656,7 +2746,6 @@ class TuiRuntime:
             ],
             "notifications": self.notifications.list_items()[:capped_notification_limit],
             "logs": self.logs.list_items()[:capped_log_limit],
-            "workflow_active": False,
             "unread_notifications": self.notifications.unread_count(),
         }
 
@@ -3001,8 +3090,76 @@ class TuiRuntime:
         config_path.parent.mkdir(parents=True, exist_ok=True)
         config_path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
 
-    def _is_general_extension_name(self, extension_name: str) -> bool:
-        return str(extension_name).strip().lower() == self._GENERAL_EXTENSION_NAME
+    def _framework_name(self, extension_name: str) -> str | None:
+        """Return the framework settings entry name, or None for a normal extension."""
+        name = str(extension_name).strip().lower()
+        if name == self._GENERAL_EXTENSION_NAME:
+            return name
+        if name == self._AGENTS_EXTENSION_NAME and importlib.util.find_spec("brave_agents_sdk") is not None:
+            return name
+        return None
+
+    def _framework_entry_info(self, framework: str) -> tuple[str, str, str]:
+        if framework == self._AGENTS_EXTENSION_NAME:
+            return (
+                self._AGENTS_EXTENSION_VERSION,
+                self._AGENTS_EXTENSION_ENTRY_POINT,
+                self._AGENTS_EXTENSION_DESCRIPTION,
+            )
+        return (
+            self._GENERAL_EXTENSION_VERSION,
+            self._GENERAL_EXTENSION_ENTRY_POINT,
+            self._GENERAL_EXTENSION_DESCRIPTION,
+        )
+
+    def _framework_defaults(self, framework: str) -> dict[str, object]:
+        if framework == self._AGENTS_EXTENSION_NAME:
+            settings_class = self._agents_settings_class()
+            return {f"agents.{field.name}": field.default for field in fields(settings_class)}
+        return self._general_setting_defaults()
+
+    def _framework_descriptions(
+        self,
+        framework: str,
+        defaults: dict[str, object],
+        overrides: dict[str, object],
+    ) -> dict[str, str]:
+        if framework != self._AGENTS_EXTENSION_NAME:
+            return self._general_setting_descriptions(defaults, overrides)
+        descriptions = self._agents_settings_class().DESCRIPTIONS
+        keys = set(defaults) | set(overrides)
+        return {key: descriptions.get(key.removeprefix("agents."), "(custom agents setting)") for key in keys}
+
+    def _agents_settings_class(self):
+        from brave_agents_sdk.harness_agents_settings import HarnessAgentsSettings
+
+        return HarnessAgentsSettings
+
+    def _read_framework_overrides(self, framework: str) -> dict[str, Any]:
+        if framework == self._AGENTS_EXTENSION_NAME:
+            return self._read_agents_overrides()
+        return self._read_general_overrides()
+
+    def _write_framework_overrides(self, framework: str, overrides: dict[str, Any]) -> None:
+        if framework == self._AGENTS_EXTENSION_NAME:
+            self._write_agents_overrides(overrides)
+            return
+        self._write_general_overrides(overrides)
+
+    def _read_agents_overrides(self) -> dict[str, Any]:
+        flat = self._flatten_settings(self._read_runtime_config_payload())
+        return {str(key): value for key, value in flat.items() if str(key).startswith("agents.")}
+
+    def _write_agents_overrides(self, overrides: dict[str, Any]) -> None:
+        flat = self._flatten_settings(self._read_runtime_config_payload())
+        retained = {key: value for key, value in flat.items() if not str(key).startswith("agents.")}
+        clean_overrides = {
+            str(key): value
+            for key, value in overrides.items()
+            if str(key).strip() != "..." and str(key).startswith("agents.")
+        }
+        retained.update(clean_overrides)
+        self._write_runtime_config_payload(self._unflatten_settings(retained))
 
     def _is_general_setting_key(self, key: str) -> bool:
         key_name = str(key).strip()
@@ -3056,16 +3213,17 @@ class TuiRuntime:
             key: self._GENERAL_SETTING_DESCRIPTIONS.get(key, "(custom framework setting)") for key in keys
         }
 
-    def _general_settings_markdown(self) -> str:
-        defaults = self._general_setting_defaults()
-        overrides = self._read_general_overrides()
-        descriptions = self._general_setting_descriptions(defaults, overrides)
+    def _framework_settings_markdown(self, framework: str) -> str:
+        defaults = self._framework_defaults(framework)
+        overrides = self._read_framework_overrides(framework)
+        descriptions = self._framework_descriptions(framework, defaults, overrides)
+        version, entry_point, _ = self._framework_entry_info(framework)
         keys = sorted((set(defaults) | set(overrides)), key=str.lower)
         lines = [
-            "# Extension Settings: general",
+            f"# Extension Settings: {framework}",
             "",
-            f"Version: `{self._GENERAL_EXTENSION_VERSION}`",
-            f"Entry point: `{self._GENERAL_EXTENSION_ENTRY_POINT}`",
+            f"Version: `{version}`",
+            f"Entry point: `{entry_point}`",
             "",
             "| Key | Type | Description | Default | Override | Effective |",
             "| --- | --- | --- | --- | --- | --- |",
@@ -3164,6 +3322,9 @@ class TuiRuntime:
 
     def _extensions_sources_file(self) -> Path:
         return self._brave_home_root() / "extensions.sources"
+
+    def _extension_name_registry(self) -> ExtensionNameRegistry:
+        return ExtensionNameRegistry(self._brave_home_root() / "extension-names.json")
 
     def _brave_home_root(self) -> Path:
         return self.home_root.parent

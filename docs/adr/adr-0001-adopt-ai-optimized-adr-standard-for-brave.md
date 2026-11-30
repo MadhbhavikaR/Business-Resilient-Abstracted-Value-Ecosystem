@@ -47,7 +47,7 @@ This decision is accepted to establish a durable decision trail that is readable
 
 - **NEG-001**: Maintainers incur additional documentation overhead for each cross-cutting technical decision.
 - **NEG-002**: ADR quality can drift without regular enforcement, causing inconsistent rationale depth across records.
-- **NEG-003**: Early ADRs may require periodic refactoring to maintain supersession integrity as the architecture matures.
+- **NEG-003**: Early ADRs can require periodic refactoring to maintain supersession integrity as the architecture matures.
 
 ## Alternatives Considered
 

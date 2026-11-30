@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 from serverlessworkflow.sdk.workflow import Workflow
@@ -41,9 +42,28 @@ class ServerlessWorkflowCatalog:
         """
         if not directory.exists() or not directory.is_dir():
             raise ValueError(f"workflow directory does not exist: {directory}")
+        paths = sorted(directory.glob("*.y*ml"))
+        if not paths:
+            raise ValueError(f"workflow directory contains no YAML files: {directory}")
+        return cls.load_from_files(paths)
+
+    @classmethod
+    def load_from_files(cls, paths: Iterable[Path]) -> "ServerlessWorkflowCatalog":
+        """Load and validate the given YAML workflow files.
+
+        Args:
+            paths: Workflow files, in the order that they load.
+
+        Returns:
+            A catalog indexed by workflow id.
+
+        Raises:
+            ValueError: If a file is invalid, a workflow has no id, or ids collide.
+
+        """
         cls._prepare_validator_schema()
         definitions: dict[str, ServerlessWorkflowDefinition] = {}
-        for path in sorted(directory.glob("*.y*ml")):
+        for path in paths:
             workflow = Workflow.from_source(path.read_text(encoding="utf-8"))
             WorkflowValidator(workflow).validate()
             workflow_id = str(workflow.id or "").strip()
@@ -56,8 +76,6 @@ class ServerlessWorkflowCatalog:
                 workflow=workflow,
                 source_path=path,
             )
-        if not definitions:
-            raise ValueError(f"workflow directory contains no YAML files: {directory}")
         return cls(definitions=definitions)
 
     def get(self, workflow_id: str) -> ServerlessWorkflowDefinition | None:

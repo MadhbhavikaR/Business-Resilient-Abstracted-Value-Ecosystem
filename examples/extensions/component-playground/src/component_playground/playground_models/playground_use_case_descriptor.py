@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from brave_examples.usecases.usecase_descriptor import UseCaseDescriptor as SdkUseCaseDescriptor
+from component_playground.playground_models.component_playground_sdk_use_case_descriptor import (
+    UseCaseDescriptor as SdkUseCaseDescriptor,
+)
 
 
 @dataclass(frozen=True)

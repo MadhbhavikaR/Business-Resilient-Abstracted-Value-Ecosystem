@@ -39,7 +39,7 @@ Write each page in ASD-STE100 style. Do not start code or form work until these 
 2. Read [extension-guide.md](../../../docs/architecture/extension-guide.md), [extension-authoring-rules.md](../../../docs/architecture/extension-authoring-rules.md), [core-extensions.md](../../../docs/architecture/core-extensions.md), and [extension-cli.md](../../../docs/architecture/extension-cli.md).
 3. Read the nearest working example:
    - [component-playground](../../../examples/extensions/component-playground): CLI, TUI, and settings.
-   - [auth](../../../extensions/auth): canonical required layout.
+   - [brave-auth](../../../extensions/brave-auth): canonical required layout.
    - [workflow-dsl-demo](../../../examples/extensions/workflow-dsl-demo): workflows.
    - [inter-extension-communication-demo](../../../examples/extensions/inter-extension-communication-demo): shared capabilities.
 
@@ -80,13 +80,13 @@ Set these fields in `extension.yaml`:
 | `required_capabilities` | Names this extension calls. Always list them. Do not rely on load order. |
 | `dependencies` | Every extension this one calls. Pin an exact version. Use `"name==version"` or the mapping form `{name, version, source}`. `source` is `pypi:`, `git:`, `local:`, or `zip:`. Prefer `pypi:` or `git:` in committed manifests. |
 
-Reference: [auth/extension.yaml](../../../extensions/auth/extension.yaml) for dependency mapping. Do not add unknown manifest fields. The loader rejects them.
+Reference: [brave-auth/extension.yaml](../../../extensions/brave-auth/extension.yaml) for dependency mapping. Do not add unknown manifest fields. The loader rejects them.
 
 ## 4. CLI (required)
 
 Every extension must have a headless CLI.
 
-- Return the commands from `cli_commands()` as `CliCommand` objects.
+- Return the commands from `cli_commands(config)` as `CliCommand` objects. Use `config` (the extension's settings section) to build command choices.
 - Name every command `<group>:<verb>` or `<group>:<verb>:<object>`, for example `contracts:get`, `http:status`, or `agents:add:skill`. Use colons only. The name must not contain `/`, spaces, or hyphens.
 - Run a command with `brave exec --extension <dir> <group:verb> [--flag value]`. Check its flags with `--help`.
 - Use the same command and kind names in the CLI, the TUI, and workflow payloads.

@@ -1,1 +1,1 @@
-<template id="generic-baseline-description-template">Use `{{component}}` in a stable default configuration.</template>
+<template id="generic-baseline-description-template">Use `{{component}}` with its default settings. The variant changes one thing from this baseline.</template>

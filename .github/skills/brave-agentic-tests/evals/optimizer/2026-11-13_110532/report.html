@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+
+<title>brave-agentic-tests - Description Optimization</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:20px;background:#f8f8f8;color:#1f1f1f;}
+table{border-collapse:collapse;width:100%;background:white;}th,td{border:1px solid #ddd;padding:8px;font-size:12px;}th{background:#1f1f1f;color:white;}
+.score-good{background:#e8f4ea;} .score-ok{background:#fff4d7;} .score-bad{background:#fdeaea;}
+.pass{color:#2b7a2f;font-weight:bold;} .fail{color:#b71c1c;font-weight:bold;} .muted{color:#666;}
+</style></head><body>
+<h1>brave-agentic-tests - Description Optimization</h1>
+<p><strong>Original:</strong> Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.</p>
+<p><strong>Best:</strong> Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.</p>
+<p class='muted'>Best score: 6/8 | Iterations: 5</p>
+<table><thead><tr>
+<th>Iter</th><th>Train</th><th>Test</th><th>Description</th>
+<th>Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed</th>
+<th>Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code</th>
+<th>Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases</th>
+<th>Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests</th>
+<th>Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step</th>
+<th>I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?</th>
+<th>Fix the ruff lint errors in src/brave/cli.py</th>
+<th>Run the uv lock update and bump the pillow dependency version</th>
+<th>Update the docs/architecture page about extension manifest fields</th>
+<th>Write a pytest unit test for the BRAVE session manager Python module</th>
+<th>Write a Playwright end to end test for our React login page</th>
+<th>Create a new skill called release-notes-writer that drafts changelogs from git log</th>
+<th>Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text</th>
+<th>Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched</th>
+<th>Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command</th>
+<th>Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed</th>
+<th>Open a new herdr workspace and split the pane to the right for my build logs</th>
+<th>Explain how the BRAVE master key is derived and stored</th>
+<th>Create a new BRAVE extension with extension.yaml and a slash command called /weather</th>
+<th>Package the herdr skill into a .skill archive for distribution</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td>
+<td class='score-ok'>26/36</td>
+<td class='score-ok'>15/24</td>
+<td>Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist.</td>
+<td class='pass'>PASS<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+</tr>
+<tr>
+<td>2</td>
+<td class='score-ok'>28/36</td>
+<td class='score-ok'>12/24</td>
+<td>Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave.</td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td class='score-ok'>27/36</td>
+<td class='score-ok'>15/24</td>
+<td>Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave.</td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+</tr>
+<tr>
+<td>4</td>
+<td class='score-good'>29/36</td>
+<td class='score-ok'>13/24</td>
+<td>Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave. Prioritize prompts involving and. Avoid triggering for near-miss intents centered on the, brave.</td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+</tr>
+<tr>
+<td>5</td>
+<td class='score-ok'>28/36</td>
+<td class='score-ok'>16/24</td>
+<td>Use this skill for requests that match this intent: Write and run self-contained shell test cases for the BRAVE CLI and the real BRAVE TUI driven through herdr, with an isolated BRAVE_HOME, command logs, and text snapshots as evidence. Use when asked to create agentic tests, herdr TUI tests, CLI shell tests, or evidence-based QA for BRAVE, including when the agentic-tests/ folder does not exist. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave. Prioritize prompts involving and. Avoid triggering for near-miss intents centered on the, brave. Avoid triggering for near-miss intents centered on the, brave.</td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>1/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>2/3</span></td>
+<td class='pass'>PASS<br><span class='muted'>0/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+<td class='fail'>FAIL<br><span class='muted'>3/3</span></td>
+</tr>
+</tbody></table></body></html>

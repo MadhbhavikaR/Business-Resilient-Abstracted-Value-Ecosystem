@@ -10,10 +10,9 @@ This page explains how extensions use the TUI. For each class and function, see 
 |---|---|
 | Workspace | The main area. It shows the screens that extensions open. |
 | Command center | The input line at the bottom. You type commands and prompts here. |
-| Suggestions | A list under the command center. It shows matching commands while you type. |
-| Bottom panel | An output area. Extensions write text here. Press `ctrl+o` to expand it. |
-| Sessions sidebar | A side panel that lists sessions. Press `ctrl+r` to show or hide it. |
-| Footer | Shows key hints and the help text for the selected command. |
+| Suggestions | Completion matches for the command center input. |
+| Bottom panel | An output area. Extensions write text here. New boxes append at the bottom. Streamed updates change only the newest box, so the panel does not redraw. Press `Ctrl+O` to expand it. Click `⧉ copy` above a box to copy that box as plain text. |
+| Sessions sidebar | A side panel that lists sessions. Press `Ctrl+R` to show or hide it. |
 
 ## How an Extension Reaches the TUI
 
@@ -23,7 +22,6 @@ An extension gets the SDK object `sdk` when it loads. Each namespace on `sdk` is
 |---|---|
 | `sdk.runtime` | Open screens, show panels, and read or set the command center. |
 | `sdk.commands` | Register slash commands. |
-| `sdk.workflow` | Run a workflow definition. |
 | `sdk.events` | Subscribe to and publish runtime events. |
 | `sdk.notifications` | Push and read notifications. |
 | `sdk.status` | Set status text and icons. |
@@ -38,6 +36,8 @@ An extension gets the SDK object `sdk` when it loads. Each namespace on `sdk` is
 Do not call a runtime method on `sdk` directly.
 Call it through `sdk.runtime`, for example `sdk.runtime.open_workspace_screen(...)`.
 
+A TUI extension must support CLI. A CLI-only extension can omit TUI.
+
 ## Open a Screen
 
 Call `sdk.runtime.open_workspace_screen` to show a BSML screen in the workspace.
@@ -45,8 +45,8 @@ Call `sdk.runtime.open_workspace_screen` to show a BSML screen in the workspace.
 ```python
 sdk.runtime.open_workspace_screen(
     screen_id="profile",
-    bsml_path=Path("screens/profile.bsml"),
-    tcss_path=Path("screens/profile.tcss"),
+    bsml_path="screens/profile.bsml",
+    tcss_path="screens/profile.tcss",
     model={"user_name": "Ana"},
     on_event=handle_profile_event,
     key_bindings=None,
@@ -55,16 +55,17 @@ sdk.runtime.open_workspace_screen(
 
 Rules for the call:
 
-1. Give a `bsml_path` that points to a BSML file.
-2. Give a `tcss_path` that points to a TCSS stylesheet.
+1. Give a `bsml_path` string that points to a BSML file.
+2. Give a `tcss_path` string that points to a TCSS stylesheet.
 3. Write `${key}` in the BSML file for each value that the model supplies.
 4. Give a `model` value for every `${key}` placeholder. A missing value raises `ValueError`.
-5. Use JSON-safe values in the model. The host XML-escapes each value.
-6. Raises `RuntimeError` when the runtime has no workspace.
+5. The host XML-escapes each value.
+6. The call raises `RuntimeError` when no workspace is active.
 
 The host calls `on_event(element_id, payload)` for each event from the screen.
-The payload is a dict with the keys `event` and `value`.
-When the screen closes, the host calls `on_event` once with the element id `""` and the event `"closed"`.
+When the screen closes, the host calls `on_event` with the element id `""` and the event `"closed"`.
+
+After the body is drawn, the host calls `on_event` with the element id `""` and the event `"ready"`. Bind widgets, such as a `canvas-diagram`, in that callback. A lookup before `"ready"` can fail because the body is not drawn yet.
 
 Use these related calls:
 
@@ -74,13 +75,60 @@ Use these related calls:
 | `close_workspace_screen(screen_id)` | Closes the screen. |
 | `show_workspace_markdown_page(title, markdown, next_command="", previous_command="")` | Shows Markdown text as a page. |
 | `show_workspace_layout_page(title, layout, next_command="", previous_command="")` | Shows a layout as a page. |
-| `open_input_form_popup(schema, on_done, validator=None)` | Shows a form popup. `on_done` receives a dict, or `None` when the user cancels. |
+| `open_input_form_popup(schema, on_done, validator=None)` | Shows a form popup. |
 | `show_bottom_panel(title, text)` | Shows text in the bottom panel. |
 | `append_bottom_panel(header, body, footer="", ...)` | Adds a block to the bottom panel. |
 | `hide_bottom_panel()` | Hides the bottom panel. |
 
 The `${key}` placeholder is a different syntax from the `{{ name }}` syntax of template files.
 See the [BSML syntax reference](../bsml.md#binding-layers).
+
+## Markdown Pages With Actions
+
+A markdown page can run commands and open forms.
+The user starts each action by clicking a link.
+The page does not run anything on its own.
+
+These actions work on workspace pages that `show_workspace_markdown_page` shows.
+Help pages do not run them.
+
+### Command links
+
+Write a link with the `brave:` scheme.
+The rest of the link is a URL-encoded command line:
+
+```markdown
+[Show status](brave:/status%20--verbose)
+```
+
+Click the link to run the command.
+The browser does not open.
+
+### Form blocks
+
+Write a fenced block with the info string `brave-form`.
+The body is a JSON object:
+
+~~~markdown
+```brave-form
+{
+  "title": "Create note",
+  "command": "note-create",
+  "submit_label": "Create",
+  "fields": [{"name": "title", "label": "Title", "kind": "text"}]
+}
+```
+~~~
+
+Rules:
+
+1. Give a `command` string and at least one field.
+2. The block shows as a link with the `title`. Click the link to open the form.
+3. Use the same field kinds that `open_input_form_popup` accepts.
+4. Each field value becomes one argument, in field order.
+5. A list value joins with commas. A boolean becomes `true` or `false`. An empty value becomes an empty argument.
+6. Submit runs the command with these arguments. Cancel runs nothing.
+7. A block with invalid JSON, or without `command` or `fields`, raises `ValueError`. The page does not show.
 
 ## Commands and the Command Center
 
@@ -97,9 +145,6 @@ sdk.commands.register(
 )
 ```
 
-A handler receives the app and the list of words after the command name.
-A handler returns a string or `None`.
-
 ### Routing order
 
 When you press Enter in the command center, the workspace routes the text in this order:
@@ -111,8 +156,7 @@ When you press Enter in the command center, the workspace routes the text in thi
 5. `<command>:?` shows the help for one command.
 6. A slash command.
 
-A word without a leading `/` runs as a slash command.
-The workspace splits the rest of the line on spaces. Each part becomes one argument.
+A word without a leading `/` runs as a slash command. The workspace adds the `/`.
 
 The command center clears its input after each run.
 
@@ -123,9 +167,6 @@ Messages for routing errors:
 | The command name is not registered. | `workspace-command-unknown` |
 | The command is blocked in locked mode. | `workspace-command-blocked-locked` |
 
-When the command center is read-only, the workspace ignores input.
-Use `sdk.runtime.set_command_center_read_only(True)` to make it read-only.
-
 ### Locked mode
 
 Locked mode blocks every command that does not set `allow_when_locked=True`.
@@ -134,8 +175,7 @@ Set `allow_when_locked=True` only for commands that are safe to run while the wo
 ### Completion
 
 Press `Tab` to complete the command under the cursor.
-Press `Up` and `Down` to move through suggestions. The footer shows `command: description` for the selected item.
-Press `Escape` to hide the suggestions.
+Press `Up` and `Down` to move through suggestions.
 
 Extensions add completion with:
 
@@ -144,43 +184,12 @@ Extensions add completion with:
 | `register_completion_provider(provider)` | Return completion items for a command token. |
 | `register_prefix_completer(prefix, completer)` | Return `(value, description)` pairs for a prefix. |
 
-Not verified on a live host: live path autocomplete for file paths in a command.
+## Harness Questions and Permissions
 
-## Workflows
-
-Use `sdk.workflow.run(definition, context=None)` to run a `WorkflowDefinition`. The call is asynchronous.
-
-The workflow runtime emits these events in order:
-
-| Event | When |
-|---|---|
-| `workflow.started` | The workflow starts. |
-| `step.entered` | A step starts. |
-| `step.input_required` | A step with capability `input.required` starts. The event carries `schema`. |
-| `capability.requested` | A step asks for a capability. |
-| `step.completed` | A step finishes. The event carries `output`. |
-| `step.failed` | A step fails. The event carries `error`. |
-| `workflow.failed` | The workflow fails. |
-| `workflow.cancelled` | The user cancels the workflow. |
-| `workflow.completed` | The workflow finishes. |
-
-The runtime checks for cancel before each step.
-The output of each step merges into the workflow context.
-
-The workspace app also calls these hooks: `workflow_started`, `workflow_step`, and `workflow_finished`.
-
-Workflow states are `RUNNING`, `WAITING`, `INPUT`, `CANCELLED`, `FAILED`, and `COMPLETED`.
-
-### Step type
-
-Each step declares `owner_extension`. The SDK `StepDef` class has this field. Its signature is `StepDef(id, capability, owner_extension, payload, timeout_seconds=None)`.
-Not verified on a live host: whether a workflow built from `brave_tui_sdk.StepDef` runs end to end.
-
-Not verified on a live host:
-
-- How a `WorkflowDefinition` appears as a slash command.
-- How the workflow panel shows each step.
-- Payload delivery when a workflow runs in a live TUI.
+A harness can ask the user a question or ask to run a tool.
+The TUI shows each request as a popup.
+The default popup wait is 120 seconds (`popup_wait_seconds`).
+The harness ask run limit is 300 seconds.
 
 ## Keyboard Model
 
@@ -191,34 +200,21 @@ Not verified on a live host:
 | `Up` | Select the previous suggestion or command. |
 | `Down` | Select the next suggestion or command. |
 | `Enter` | Run the text in the command center. |
-| `Escape` | Hide the suggestions. |
 | `Ctrl+O` | Expand or collapse the bottom panel. |
+| `Ctrl+Y` | Copy the bottom panel. |
 | `Ctrl+R` | Show or hide the sessions sidebar. |
 | `Ctrl+E` | Open the prompt editor. |
-| `p` | Show the previous workspace. Works when the focus is not on an input. |
-| `n` | Show the next workspace. Works when the focus is not on an input. |
-| `F2`, `Ctrl+D` | Sidebar keys. Work when the sidebar shows and the command input has focus. |
-| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, and paste in editable inputs. |
+| `F2` | Rename the selected session in the sessions sidebar. |
+| `Ctrl+D` | Delete the selected session in the sessions sidebar. Press it twice. |
+| `Ctrl+Q` | Exit a live terminal. |
 
-Not verified on a live host: the Previous and Next buttons. The `p` and `n` keys work only while the buttons show.
+## Remote Control
+
+A running TUI opens a local control socket at `<brave home>/run/tui-control.sock`. The socket is owner-only (mode 0600 in a 0700 folder). It accepts one JSON request per connection, and the `tui:screen`, `tui:keys`, and `tui:command` commands send these requests. Run `brave exec tui:screen` to read the screen. See [TUI control commands](../../extensions/brave_tui/resources/help/tui-control.md).
 
 ## Limits
 
-1. A live terminal owns the keyboard while it runs. The app shortcuts stop working, including `Ctrl+Q` for quit. Exit the live terminal first.
-2. A read-only command center ignores all input.
-3. A screen can use only the BSML tags and attributes in the [BSML syntax reference](../bsml.md).
-4. A TCSS file must pass `validate_stylesheet`. Call `style_contract()` to read the rules.
-5. Workflow payload delivery at run time is not verified on a live host.
-6. The checkbox form kind in the input form popup is not verified on a live host.
+1. A live terminal owns the keyboard while it runs. Press `Ctrl+Q` to exit it.
+2. A screen can use only the BSML tags and attributes in the [BSML syntax reference](../bsml.md).
+3. Call `validate_stylesheet` to check a TCSS file. Call `style_contract` to read the rules.
 
-## What Was Not Verified
-
-This review read the source code. No live TUI session ran. These items need a live host check:
-
-| Item | Reason |
-|---|---|
-| Payload delivery when a workflow runs | No live workflow run was made. |
-| Previous and Next navigation | The buttons depend on the rendered layout. |
-| Live path autocomplete | No live input session was run. |
-| Checkbox form kind | No live popup was opened. |
-| Workflow panel layout | The rendered panel was not inspected. |

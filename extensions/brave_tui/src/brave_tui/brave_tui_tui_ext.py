@@ -5,11 +5,15 @@ from __future__ import annotations
 import sys
 
 from brave.engine import OwnerScopedService
-from brave_core_sdk import ExtensionContract
+from brave_core_sdk import CliCommand, ExtensionContract
 from brave_core_sdk.output import Output
 from brave_tui_sdk.extension_sdk import TuiExtensionSdk
 
 from brave_tui.services.brave_tui_tui_runtime_service import TuiRuntimeService
+from brave_tui.tui_canvas.brave_tui_canvas_cli_commands import CanvasCliCommands
+from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
+from brave_tui.tui_control.brave_tui_control_cli_commands import TuiControlCliCommands
+from brave_tui.tui_control.brave_tui_control_socket_path import TuiControlSocketPath
 from brave_tui.tui_interaction.brave_tui_tui_interaction_renderer import TuiInteractionRenderer
 
 INTERACTION_RENDERER_SERVICE = "interaction.renderer.tui"
@@ -38,6 +42,14 @@ class TuiExtension(ExtensionContract):
             "tui.sdk": OwnerScopedService(lambda owner: TuiExtensionSdk(runtime, owner=owner)),
             INTERACTION_RENDERER_SERVICE: TuiInteractionRenderer(sdk.runtime),
         }
+
+    def cli_commands(self, config) -> tuple[CliCommand, ...]:
+        """Return the canvas commands and the commands that drive the running TUI."""
+        socket_path = TuiControlSocketPath.from_config(dict(config or {}))
+        return (
+            *CanvasCliCommands(CanvasService()).commands(config),
+            *TuiControlCliCommands(socket_path).commands(),
+        )
 
     def run(self, context: object) -> list[Output]:
         """Run interactively in a TTY, otherwise skip to avoid test hangs."""

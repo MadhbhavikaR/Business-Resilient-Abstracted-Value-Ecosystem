@@ -7,7 +7,7 @@ import logging
 
 from brave.core.bus.channel import Channel
 from brave.core.bus.channel_registry import ChannelRegistry
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.bus.subscription import Subscription
 
 

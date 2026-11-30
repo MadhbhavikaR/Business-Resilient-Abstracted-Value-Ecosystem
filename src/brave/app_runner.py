@@ -15,6 +15,8 @@ from typing import Any, Iterator
 
 from brave.bootstrap import BootstrapCompositionRoot
 from brave.core.config.models import Config
+from brave.core.exceptions.config_error import ConfigError
+from brave.core.exceptions.extension_error import ExtensionError
 from brave.core.extensions.registry import ExtensionRegistry
 from brave.core.secrets import SessionSecretStore
 from brave.core.secrets.home_path import BRAVE_HOME_ENV
@@ -40,7 +42,7 @@ def _live_cli_commands(engine: Engine) -> tuple[CliCommand, ...]:
 
     The catalog is rebuilt on each call so that hot-reloaded extensions are included.
     """
-    catalog = CommandCatalog.build(engine.extensions)
+    catalog = CommandCatalog.build(engine.extensions, engine.config)
     return tuple(entry.command for entry in catalog.entries())
 
 
@@ -157,6 +159,9 @@ class AppRunner:
                 args.configs,
                 master_key_mode=str(args.master_key_mode),
             )
+        except (ConfigError, ExtensionError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
         except Exception:
             _logger.exception("BRAVE platform run failed")
             return 1

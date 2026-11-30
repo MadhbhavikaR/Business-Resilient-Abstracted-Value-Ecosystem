@@ -1,0 +1,30 @@
+exit=1
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 19:19:04,895 ERROR    brave.app_runner: BRAVE platform run failed
+Traceback (most recent call last):
+  File "src/brave/app_runner.py", line 155, in main
+    _, outputs = self.run_platform(
+                 ^^^^^^^^^^^^^^^^^^
+  File "src/brave/app_runner.py", line 95, in run_platform
+    engine = self.start_platform(
+             ^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/app_runner.py", line 66, in start_platform
+    config: Config = BootstrapCompositionRoot.build_config(
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/bootstrap.py", line 104, in build_config
+    layers.extend(load_config_file(path) for path in file_paths)
+  File "src/brave/bootstrap.py", line 104, in <genexpr>
+    layers.extend(load_config_file(path) for path in file_paths)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/core/config/file.py", line 23, in __call__
+    raise FileNotFoundError(f"config file not found: {file}")
+FileNotFoundError: config file not found: agentic-tests/.scratch/tc18-141126191903/nofile.yaml

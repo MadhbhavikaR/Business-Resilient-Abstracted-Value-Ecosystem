@@ -1,7 +1,7 @@
 """Tests for typed subscriptions over channels."""
 
 from brave.core.bus.channel import Channel
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.bus.subscription import Subscription
 
 

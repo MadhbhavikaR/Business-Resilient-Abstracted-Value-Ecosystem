@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from brave.core.bus.channel import Channel
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 
 log = logging.getLogger(__name__)
 

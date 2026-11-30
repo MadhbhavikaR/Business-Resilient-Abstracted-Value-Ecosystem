@@ -1,0 +1,10 @@
+# Default values for the brave-proxy extension (lowest precedence layer).
+# Override any key under extensions.brave-proxy.* in user config or environment.
+proxy_url: ""
+no_proxy: "localhost,127.0.0.1"
+settings_schema:
+  descriptions:
+    exact:
+      proxy_url: "Outbound proxy URL, for example http://proxy.example:8080. Required by proxy:env."
+      no_proxy: "Comma-separated hosts that skip the proxy."
+    regex: {}

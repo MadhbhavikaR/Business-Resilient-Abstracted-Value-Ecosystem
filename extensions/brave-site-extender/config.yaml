@@ -1,0 +1,8 @@
+# Default values for the brave-site-extender extension.
+output_directory: "~/.brave/brave-site-extender/generated"
+
+settings_schema:
+  descriptions:
+    exact:
+      output_directory: "Default parent folder for generated extensions. site:generate writes <name> inside it."
+    regex: {}

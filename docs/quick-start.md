@@ -30,6 +30,13 @@ Replace `<command-name>` with a name from the list.
 - `1` when the command fails.
 - `2` when the input is not valid.
 
+In a shell without a terminal, `brave exec` needs a master key. Set the key with `BRAVE_MASTER_KEY` and `BRAVE_MASTER_KEY_MODE=env`, or pass `--master-key-mode managed`:
+
+```bash
+export BRAVE_MASTER_KEY='<your master key>'
+export BRAVE_MASTER_KEY_MODE=env
+```
+
 ## 2. Create an extension
 
 Run this command. It creates a starter extension in a new folder named `hello`:
@@ -38,11 +45,13 @@ Run this command. It creates a starter extension in a new folder named `hello`:
 uv run --system-certs python -c "import sys; from brave_core_sdk.extension_cli.extension_command_router import main; sys.exit(main(sys.argv[1:]))" extension init hello
 ```
 
-The command creates 11 files in `hello/`:
+The command creates 19 files in `hello/`:
 
 - `extension.yaml`, `config.yaml`, `pyproject.toml`, `README.md`, `.gitignore`
 - `resources/help/README.md`
-- `src/hello/__init__.py`, `src/hello/extension.py`, `src/hello/hello_cli.py`
+- `src/hello/__init__.py`, `src/hello/hello_ext.py`, `src/hello/hello_cli_commands.py`
+- `src/hello_main_screen/__init__.py`, `src/hello_main_screen/hello_main_screen_cli.py`, `src/hello_main_screen/hello_main_screen_controller.py`, `src/hello_main_screen/hello_main_screen_model.py`, `src/hello_main_screen/hello_main_screen.bsml`, `src/hello_main_screen/hello_main_screen.tcss`
+- `src/hello_services/__init__.py`, `src/hello_services/hello_default_service.py`
 - `tests/__init__.py`, `tests/test_hello.py`
 
 The command prints `next: cd hello && brave-core-sdk extension validate`. In a repository checkout, use the `uv run` form in step 3 instead.
@@ -53,7 +62,7 @@ The command prints `next: cd hello && brave-core-sdk extension validate`. In a r
 uv run --system-certs python -c "import sys; from brave_core_sdk.extension_cli.extension_command_router import main; sys.exit(main(sys.argv[1:]))" extension validate hello
 ```
 
-The command prints `valid:` when the extension passes.
+The command prints `valid:` when the extension passes. It prints `invalid:` with the error count when the extension fails.
 
 ## 4. Run the starter command
 
@@ -65,8 +74,4 @@ The output lists the command that the starter extension provides.
 
 ## 5. Read the full guide
 
-Read [architecture/extension-guide.md](./architecture/extension-guide.md). It builds a complete extension with settings, a capability, and a workflow.
-
-## Not verified on a live host
-
-- Running `brave` without `--extension` and with an interactive terminal. The quick start uses `brave exec` only.
+Read [architecture/extension-guide.md](./architecture/extension-guide.md) for the full build steps.

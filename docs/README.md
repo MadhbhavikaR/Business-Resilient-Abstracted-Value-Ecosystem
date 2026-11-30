@@ -39,7 +39,6 @@ Each page stands alone. Read the page for your task. You do not need to read the
 | [architecture/foundational-extensions.md](./architecture/foundational-extensions.md) | You want to know what each first-party extension owns. |
 | [architecture/agent-coding-framework.md](./architecture/agent-coding-framework.md) | You want to call an external coding agent. |
 | [architecture/repository-architecture.md](./architecture/repository-architecture.md) | You want the folder map of the repository. |
-| [architecture/known-gaps.md](./architecture/known-gaps.md) | You want to know what is open or not verified before you rely on a feature. |
 | [architecture/tui.md](./architecture/tui.md) | You want the terminal UI behavior. |
 | [architecture/tui-sdk-reference.md](./architecture/tui-sdk-reference.md) | You want the public symbols in `brave_tui_sdk`. |
 | [architecture/tui-component-catalog.md](./architecture/tui-component-catalog.md) | You want the list of TUI components. |

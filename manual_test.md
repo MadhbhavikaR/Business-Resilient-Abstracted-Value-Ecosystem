@@ -23,7 +23,7 @@ Goal: confirm the Copilot runtime is installed.
 3. Read the output.
 
 Expected, when the runtime is installed:
-- One line: `copilot: runtime available at <absolute path>`.
+- One line: `copilot: runtime found at <absolute path>`.
 - The exit code is `0`.
 
 Expected, when the runtime is missing:
@@ -61,13 +61,16 @@ Goal: confirm the installer asks the right questions and saves your answers.
 2. Question 1: `Install agentic support (brave-agents-sdk)? [y/N]`. Type `y`.
 3. Question 2: `Install the copilot harness add-on? [y/N]`. Type `y`.
 4. Question 3: `Install the pi harness add-on? [y/N]`. Type `n`.
-5. Read the install output and the harness report.
-6. Run `cat "${BRAVE_HOME:-$HOME/.brave}/install-profile.json"`.
+5. If the Copilot runtime is missing, question 4 appears: `Download the Copilot CLI runtime from GitHub Releases into the SDK cache? [y/N]`. Press Enter to refuse. Type `y` only if you agree to the download.
+6. Read the install output and the harness report.
+7. Run `cat "${BRAVE_HOME:-$HOME/.brave}/install-profile.json"`.
 
 Expected:
-- The installer asks exactly these three questions. It asks no question about the foundational extensions.
+- The installer asks these three questions, then question 4 when the Copilot runtime is missing. It asks no question about the foundational extensions.
 - The installer installs `brave-agents-sdk` and does not install the pi add-on.
-- The harness report names `copilot` as found or missing. A missing harness shows a `fix:` line. The installer does not run that fix.
+- After `y`, the output ends with `copilot: runtime installed at <path>`. After Enter, it prints `copilot: download skipped. fix: rerun the installer and answer yes at the Copilot runtime question, or set COPILOT_CLI_PATH to a copilot binary.`
+- If the Copilot runtime is already present, question 4 does not appear. The output reads `copilot: runtime found at <path>.`
+- A missing pi harness shows a `fix:` line. The installer does not run the pi fix.
 - The profile file is JSON with `"agentic": true` and `"harnesses": ["copilot"]`.
 - Run the installer again. It offers `y` as the default for both harness answers, because the profile saved them.
 
@@ -79,7 +82,7 @@ Goal: confirm the installer does not prompt when it has no terminal.
 
 1. Run `./bin/install.sh --non-interactive --agentic no < /dev/null`.
 
-Expected: the installer finishes without a prompt. It uses the flags you passed.
+Expected: the installer finishes without a prompt. It uses the flags you passed. It does not download the Copilot runtime. If Copilot is selected and the runtime is missing, it prints `copilot: runtime not found. No download without a terminal. fix: ...`.
 
 Result: ______
 
@@ -277,7 +280,7 @@ Result: ______
 
 Goal: confirm the workflow help documents `workingDirectory` and `options` for `brave://harness/invoke`.
 
-1. Open `extensions/workflows/resources/help/README.md` in an editor.
+1. Open `extensions/brave-workflows/resources/help/README.md` in an editor.
 2. Find the row for `brave://harness/invoke`.
 
 Expected: the row lists `workingDirectory` and `options` next to the other arguments. The text matches the harness contract in [agents-sdk](docs/architecture/agents-sdk.md).
@@ -287,3 +290,16 @@ Result: ______
 ## Report
 
 After you finish, record the results in the Result lines. Report each FAIL with the step number and the output.
+
+
+1. running of a non whitelisted command like !!copilot removes the command center text box.
+2. for the /harness:model command, the list should be prepopulated and saved as a cache, with some ttl
+3. the selected model is not yet persisted, so this is a problem? need to check how this can be improved  
+4. the installed detection logic is not working properly example the terminal addon is already installed, but being listed in the marketplace as to be installed
+5. market place table needs column borders or should have the x overflow enabled or  some thing else
+6. extensions on serve are not getting reloaded? search or auto complete on the command center not working, installed the component playground extension then typing the /comp gave this incorreect listing
+ ![alt text](image-1.png)
+7. mermaid : component playground, sized compact zoom in 40 cells is not working  ![alt text](image.png)  
+another issue is they are not interactive! should support keyboard as well as mouse based navigation
+8. apart from Edge capture, add support for chrome and brave.
+

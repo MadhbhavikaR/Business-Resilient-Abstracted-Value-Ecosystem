@@ -9,6 +9,7 @@ import subprocess
 import zipfile
 
 from brave.core.extensions import discover_extensions
+from brave.core.extensions.managed_venv import ManagedExtensionVenv
 from brave_tui.tui_runtime_pkg.brave_tui_core_bridge import RuntimeCoreBridge
 
 
@@ -118,6 +119,9 @@ class ExtensionSourceInstaller:
             if source_path.suffix.lower() not in {".whl", ".zip"}:
                 raise ValueError(f"extension source is not a directory: {source_path}")
             self._extract_zip_source(payload, target_dir)
+            if source_path.suffix.lower() == ".whl":
+                # Wheel packages are importable only once installed into the managed venv.
+                ManagedExtensionVenv().install_wheel(source_path.stem, source_path)
             return
 
         if not source_path.is_dir():

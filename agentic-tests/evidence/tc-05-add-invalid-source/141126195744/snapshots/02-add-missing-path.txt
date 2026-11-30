@@ -1,0 +1,28 @@
+exit=1
+stdout=
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+failed to add extension source agentic-tests/.scratch/tc05-141126195744/no-such-extension
+Traceback (most recent call last):
+  File "src/brave/app_runner.py", line 192, in _main_add
+    BootstrapCompositionRoot.build_extension_registry([source])
+  File "src/brave/bootstrap.py", line 71, in build_extension_registry
+    return build_extension_registry_from_sources(paths)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/core/extensions/resolution.py", line 59, in build_extension_registry_from_sources
+    source_paths = cls.resolve_source_paths(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/core/extensions/resolution.py", line 178, in resolve_source_paths
+    return [cls.resolve_plain_local(source_ref, base_dir)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/brave/core/extensions/resolution.py", line 228, in resolve_plain_local
+    raise InvalidManifestError(
+brave.core.exceptions.invalid_manifest_error.InvalidManifestError: extension source path does not exist: agentic-tests/.scratch/tc05-141126195744/no-such-extension; fix: pass an existing folder, archive, or local:<path> source
+failed to add extension source agentic-tests/.scratch/tc05-141126195744/no-such-extension: extension source path does not exist: agentic-tests/.scratch/tc05-141126195744/no-such-extension; fix: pass an existing folder, archive, or local:<path> source

@@ -29,10 +29,12 @@ uv sync --system-certs
 uv sync --system-certs --extra auth                     # optional: Microsoft device-code login (msal)
 ./bin/brave-cli.sh                                      # start empty platform (no extensions)
 ./bin/brave.sh                                          # tui-only launcher with foundational stack
-./bin/local-test.sh                                     # reset ~/.brave (keep config.yaml, .venv), install wheels from output/, start TUI
+./bin/local-test.sh                                     # reset ~/.brave (keep config.yaml, .venv), install wheels from output/, ask about agentic support and harnesses, start TUI
+./bin/local-test.sh --git output/brave-framework.json --git output/brave-marketplace.json   # install from the release catalogs through bin/install.sh, then start TUI
 ./bin/build.sh                                          # build extensions + core/sdk wheels
 ./bin/build.sh --target extensions                      # extensions only
 ./bin/build.sh --target core                            # brave-core-sdk + brave-tui-sdk + brave-tui-devtools-sdk + brave-core only
+uv --system-certs run --no-project python bin/build-catalog.py   # write signed brave-framework.json and brave-marketplace.json into output/
 uv run --system-certs pytest -q
 ```
 
@@ -43,30 +45,38 @@ uv run --system-certs pytest -q
 
 ### Install from GitHub Release Wheels
 
-Use the release installer to fetch and install the foundational/core BRAVE wheels from GitHub Releases:
+Use the installer to install the foundational/core BRAVE wheels. Choose the sources with flags. The installer tries the sources in the order you pass them:
 
 ```bash
-./bin/install.sh --tag <release-tag>
+./bin/install.sh                                   # --pypi (default): the package index
+./bin/install.sh --git <catalog-url> --git <catalog-url>   # release catalog JSON files
+./bin/install.sh --git output/brave-framework.json --git output/brave-marketplace.json   # local catalog files from the build
+./bin/install.sh --local <folder-with-wheels>      # wheel files in one folder (cannot combine with other sources)
 ```
 
-By default the script uses the latest release and installs these wheel distributions into the selected interpreter:
+A `--git` value is a GitHub URL in `lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem`, or a local `.json` file. The GitHub form uses `https://github.com/...` or `git@github.com:OWNER/REPO.git/<path>`. A local file reads its wheels from the same folder. Each catalog must carry a valid HMAC signature, and each wheel must match its sha256. Order does not matter. The marketplace merges all recorded catalogs into one list. When two catalogs list the same name and version, the catalog with the newer signed `epoch` wins. Each version of an extension gets its own row. The HMAC key is public, so the signature checks integrity only. It does not prove who published the catalog.
+
+The installer installs these wheel distributions into the selected interpreter:
 
 - `brave-core`
 - `brave-core-sdk`
 - `brave-tui-sdk`
 - `brave-tui-devtools-sdk`
-- `brave-extension-http-client`
-- `brave-extension-auth`
+- `brave-extension-brave-http-client`
+- `brave-extension-brave-auth`
 - `brave-extension-brave-tui`
-- `brave-extension-terminal`
-- `brave-extension-workflows`
+- `brave-extension-brave-terminal`
+- `brave-extension-brave-workflows`
 
 The installer asks two questions when it runs in a terminal:
 
 - Install agentic support (`brave-agents-sdk`)?
-- Which harness add-ons to install (`brave-extension-agents-harness-copilot`, `brave-extension-agents-harness-pi`)?
+- Install the Copilot harness add-on (`brave-extension-brave-harness-copilot`)?
+- Download the Copilot CLI runtime (only when the Copilot add-on is selected and the runtime is missing)?
 
-Use `--agentic yes|no`, `--harness copilot,pi`, and `--non-interactive` to skip the questions. The answers are saved to `~/.brave/install-profile.json`. The installer reports each selected harness runtime and prints the exact fix step when one is missing. It never runs a helper script without your consent. See [bin/harness/](./bin/harness/).
+Use `--agentic yes|no`, `--harness copilot`, and `--non-interactive` to skip the questions. The only accepted harness value is `copilot`. The answers are saved to `~/.brave/install-profile.json`. The installer finds the Copilot runtime. It downloads it only after you answer `y`. Without a terminal, or with `--non-interactive`, it does not download. It prints the exact fix step. See [bin/harness/](./bin/harness/).
+
+The pi harness is not part of this installer. Install the pi harness from the BRAVE-Extensions repository (`harness-pi/`).
 
 To remove those packages later:
 
@@ -105,7 +115,7 @@ Business-Resilient-Abstracted-Value-Ecosystem/
 ├── lib/tools/            # edit.py and todo.py
 ├── src/brave/            # core + engine + run entry point
 ├── src/brave_core_sdk/        # public SDK contracts for extension repositories
-├── extensions/           # foundational extensions (http-client, auth, brave_tui)
+├── extensions/           # foundational extensions (brave-http-client, brave-auth, brave_tui)
 ├── tests/                # mirrors src/brave + extensions
 ├── output/               # generated distribution artifacts (extensions + core/sdk wheels)
 └── examples/

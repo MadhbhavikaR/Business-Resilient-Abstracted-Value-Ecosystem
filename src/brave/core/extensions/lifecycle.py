@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from brave.core.exceptions.extension_not_found_error import ExtensionNotFoundError
-from brave.core.extensions.contract import ExtensionContract
+from brave_core_sdk.extension import ExtensionContract
 
 
 log = logging.getLogger(__name__)

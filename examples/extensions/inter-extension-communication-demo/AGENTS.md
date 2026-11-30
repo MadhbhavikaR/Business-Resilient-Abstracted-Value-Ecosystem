@@ -12,4 +12,4 @@ Shows one extension that calls another extension through a capability.
 - Keep command handlers typed and deterministic.
 
 ## Verification
-- `uv run --system-certs pytest -q tests/extensions/test_hello_world_example.py -k inter_extension`
+- `uv run --system-certs pytest -q examples/extensions/component-playground/tests/test_hello_world_example.py -k inter_extension`

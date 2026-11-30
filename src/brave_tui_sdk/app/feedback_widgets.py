@@ -7,6 +7,7 @@ import textwrap
 
 from textual.widgets import LoadingIndicator, Log, Markdown, ProgressBar, Sparkline, Static
 
+from brave_tui_sdk.app.feedback_message_widget import FeedbackMessageWidget
 from brave_tui_sdk.parser.ui_node import UINode
 
 
@@ -15,6 +16,9 @@ class FeedbackWidgetFactory:
 
     _FALSEY = {"0", "false", "off"}
     _TRUTHY = {"1", "true", "yes", "on"}
+    _SEVERITIES = frozenset({"info", "success", "warning", "error"})
+    _SEVERITY_ALIASES = {"warn": "warning"}
+    _DEFAULT_SEVERITY = "info"
     # Without an explicit total, value is read as a percentage of 100.
     _DEFAULT_PROGRESS_TOTAL = 100.0
 
@@ -46,9 +50,21 @@ class FeedbackWidgetFactory:
         return Static(cls._node_text(node))
 
     @classmethod
-    def build_alert_widget(cls, node: UINode) -> Static:
-        """Build an alert block."""
-        return Static(cls._node_text(node))
+    def build_alert_widget(cls, node: UINode) -> FeedbackMessageWidget:
+        """Build a framed alert block coloured by its ``severity`` attribute.
+
+        Raises:
+            ValueError: If ``severity`` is not one of info, success, warning, or error.
+
+        """
+        severity = node.attrs.get("severity", cls._DEFAULT_SEVERITY).strip().lower()
+        severity = cls._SEVERITY_ALIASES.get(severity, severity)
+        if severity not in cls._SEVERITIES:
+            allowed = ", ".join(sorted(cls._SEVERITIES | set(cls._SEVERITY_ALIASES)))
+            raise ValueError(f"<{node.tag}> severity {severity!r} is invalid. Use one of: {allowed}.")
+        widget = FeedbackMessageWidget(cls._node_text(node))
+        widget.add_class(f"-severity-{severity}")
+        return widget
 
     @classmethod
     def build_log_viewer_widget(cls, node: UINode) -> Log:

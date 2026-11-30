@@ -1,7 +1,6 @@
 <screen id="login-screen">
   <section
     id="login-screen-content"
-    data-key-dismiss="b"
     data-key-escape="escape"
   >
     <text id="login-breadcrumb-primary">Security</text>
@@ -10,7 +9,7 @@
     <text id="login-warning">Keep this key safe. There is no recovery path if it is lost.</text>
     <text id="login-key-placeholder">Enter master key</text>
     <text id="login-confirm-placeholder">Confirm master key</text>
-    <text id="login-hint">Press Enter to continue, Esc/B to cancel.</text>
+    <text id="login-hint">Press Enter to continue, Esc to cancel.</text>
     <text id="login-error-empty-key">master key cannot be empty</text>
     <text id="login-error-confirm-required">confirmation is required</text>
     <text id="login-error-confirm-mismatch">confirmation does not match</text>

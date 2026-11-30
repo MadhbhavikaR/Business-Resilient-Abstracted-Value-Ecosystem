@@ -17,6 +17,8 @@ dependencies = [
     "pyyaml==6.0",
     "serverlessworkflow.sdk>=1.0.0",
     "textual>=8.2.8",
+    "textual-serve>=1.1.3",
+    "urllib3[socks]>=2.8.0",
 ]
 
 [project.optional-dependencies]
@@ -41,8 +43,53 @@ requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src", "examples/shared/src"]
+testpaths = [
+    "tests",
+    "extensions/brave-harness-copilot/tests",
+    "extensions/brave-auth/tests",
+    "extensions/brave-marketplace/tests",
+    "extensions/brave-proxy/tests",
+    "extensions/brave_tui/tests",
+    "extensions/brave-http-client/tests",
+    "extensions/brave-terminal/tests",
+    "extensions/brave-browser-cdp/tests",
+    "extensions/brave-workflows/tests",
+    "examples/extensions/component-playground/tests",
+    "examples/extensions/inter-extension-communication-demo/tests",
+    "examples/extensions/minimal-extension/tests",
+    "examples/extensions/workflow-dsl-demo/tests",
+]
+pythonpath = [
+    "src",
+    "tests",
+    "examples/shared/src",
+    "extensions/brave-harness-copilot/src",
+    "extensions/brave-harness-copilot/tests",
+    "extensions/brave-auth/src",
+    "extensions/brave-auth/tests",
+    "extensions/brave-marketplace/src",
+    "extensions/brave-marketplace/tests",
+    "extensions/brave-proxy/src",
+    "extensions/brave-proxy/tests",
+    "extensions/brave_tui/src",
+    "extensions/brave_tui/tests",
+    "extensions/brave-http-client/src",
+    "extensions/brave-http-client/tests",
+    "extensions/brave-terminal/src",
+    "extensions/brave-terminal/tests",
+    "extensions/brave-browser-cdp/src",
+    "extensions/brave-browser-cdp/tests",
+    "extensions/brave-workflows/src",
+    "extensions/brave-workflows/tests",
+    "examples/extensions/component-playground/src",
+    "examples/extensions/component-playground/tests",
+    "examples/extensions/inter-extension-communication-demo/src",
+    "examples/extensions/inter-extension-communication-demo/tests",
+    "examples/extensions/minimal-extension/src",
+    "examples/extensions/minimal-extension/tests",
+    "examples/extensions/workflow-dsl-demo/src",
+    "examples/extensions/workflow-dsl-demo/tests",
+]
 addopts = "--import-mode=importlib"
 
 [tool.ruff]
@@ -61,13 +108,17 @@ select = ["E", "W", "F", "B"]
 extensions_dir = "extensions"
 output_dir = "output"
 extension_paths = [
-    "extensions/agents-harness-copilot",
-    "extensions/agents-harness-pi",
-    "extensions/auth",
+    "extensions/brave-auth",
+    "extensions/brave-browser-cdp",
+    "extensions/brave-harness-copilot",
+    "extensions/brave-http-client",
+    "extensions/brave-marketplace",
+    "extensions/brave-mcp",
+    "extensions/brave-proxy",
+    "extensions/brave-site-extender",
+    "extensions/brave-terminal",
+    "extensions/brave-workflows",
     "extensions/brave_tui",
-    "extensions/http-client",
-    "extensions/terminal",
-    "extensions/workflows",
     "examples/extensions/component-playground",
     "examples/extensions/inter-extension-communication-demo",
     "examples/extensions/minimal-extension",

@@ -1,0 +1,66 @@
+#brave-marketplace-catalog {
+  align: left top;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: round #6fc7ff;
+  background: $surface;
+  padding: 0 1;
+  overflow-y: auto;
+}
+
+#brave-marketplace-title {
+  text-style: bold;
+  color: #88dfff;
+}
+
+#brave-marketplace-table {
+  height: auto;
+  border: round #6fc7ff;
+  padding: 0 1;
+  overflow-x: auto;
+}
+
+.brave-marketplace-catalog-row {
+  height: auto;
+  width: auto;
+  min-width: 100%;
+  layout: horizontal;
+  border-bottom: solid #2c4a5e;
+}
+
+.brave-marketplace-catalog-row > * {
+  border-right: solid #2c4a5e;
+  padding: 0 1;
+}
+
+.brave-marketplace-catalog-header {
+  text-style: bold;
+  color: #88dfff;
+  border-bottom: heavy #6fc7ff;
+}
+
+.brave-marketplace-col-name {
+  width: 16;
+}
+
+.brave-marketplace-col-description {
+  width: 1fr;
+  min-width: 24;
+}
+
+.brave-marketplace-col-version {
+  width: 12;
+}
+
+.brave-marketplace-col-source {
+  width: 18;
+}
+
+.brave-marketplace-col-status {
+  width: 12;
+}
+
+#brave-marketplace-feedback {
+  color: $error;
+}

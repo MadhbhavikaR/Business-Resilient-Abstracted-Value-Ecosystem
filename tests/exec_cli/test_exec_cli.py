@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from brave.core.config.models import Config
 from brave.exec_cli.command_argument_parser_builder import CommandArgumentParserBuilder
 from brave.exec_cli.command_catalog import CommandCatalog
 from brave.exec_cli.slash_command_adapter import SlashCommandAdapter
@@ -31,7 +32,9 @@ def test_argparse_and_slash_produce_identical_inputs_for_the_same_command() -> N
     parsed = builder.build(command).parse_args(["c-1", "--version", "2.0.0"])
     command.invoke(builder.to_inputs(parsed, command))
 
-    adapter = SlashCommandAdapter(CommandCatalog.build({"demo": CommandsExtension((command,))}))  # type: ignore[dict-item]
+    adapter = SlashCommandAdapter(
+        CommandCatalog.build({"demo": CommandsExtension((command,))}, Config(values={}))
+    )  # type: ignore[dict-item]
     adapter.execute("/contracts:get contract_id=c-1 version=2.0.0")
 
     assert seen[0] == seen[1]

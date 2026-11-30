@@ -4,9 +4,6 @@
 
 `/session:retry`
 
-Alias:
-- `/retry`
-
 ## Description
 
 Re-runs the command that started the current session's saved workflow, from its first step.

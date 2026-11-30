@@ -6,7 +6,7 @@
 
 ## Description
 
-Opens the searchable command help popup with global runtime guidance.
+Opens the global help popup.
 
 ## See Also
 

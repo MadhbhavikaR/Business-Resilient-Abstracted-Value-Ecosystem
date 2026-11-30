@@ -72,4 +72,4 @@ This ensures retryability and prevents false-success states after partially fail
 
 - **REF-001**: [core-extensions.md](../../docs/architecture/core-extensions.md)
 - **REF-002**: [lifecycle.py](../../src/brave/core/extensions/lifecycle.py)
-- **REF-003**: [contract.py](../../src/brave/core/extensions/contract.py)
+- **REF-003**: [extension.py](../../src/brave_core_sdk/extension.py)

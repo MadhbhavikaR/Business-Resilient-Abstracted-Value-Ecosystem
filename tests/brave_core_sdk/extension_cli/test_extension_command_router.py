@@ -16,7 +16,7 @@ def test_init_then_validate_succeeds(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert ExtensionCommandRouter().main(["validate", str(target)]) == 0
 
     out = capsys.readouterr().out
-    assert "created 11 files" in out
+    assert "created 19 files" in out
     assert "valid:" in out
 
 

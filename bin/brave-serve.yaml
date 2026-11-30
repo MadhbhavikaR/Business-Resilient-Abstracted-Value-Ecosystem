@@ -1,0 +1,4 @@
+# Used by bin/brave.sh serve. The browser session has no terminal, so start the TUI anyway.
+extensions:
+  brave_tui:
+    interactive_non_tty: true

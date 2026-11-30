@@ -1,0 +1,16 @@
+exit=1
+stdout=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+Serving 
+'.v
+env/bin/python3 -m brave.run extensions/brave_tui' on http://127.0.0.1:65505
+
+Press Ctrl+C to quit
+stderr=error: cannot serve on 127.0.0.1:65505: error while attempting to bind on address ('127.0.0.1', 65505): address already in use. fix: pass --port <free port>

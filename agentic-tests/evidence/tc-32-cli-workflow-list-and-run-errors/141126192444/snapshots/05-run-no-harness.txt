@@ -1,0 +1,13 @@
+exit=1
+stdout=run run-f02b3c980deb410d86c6f3f188c983bd: failed
+run directory: agentic-tests/.scratch/tc32-141126192444/home/runs/run-f02b3c980deb410d86c6f3f188c983bd
+error: step 'draft' harness 'copilot' failed: capability service is not available: 'agents.invoke.copilot'. fix: enable the agents-harness-copilot extension, or check the harness name in the step.
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

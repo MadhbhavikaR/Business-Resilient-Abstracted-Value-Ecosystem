@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Write herdr driven shell test cases for the BRAVE TUI and save a text snapshot as evidence for each step",
+    "should_trigger": true
+  },
+  {
+    "query": "I deleted the agentic-tests folder. Can you regenerate the TUI test cases using herdr so I can run them without you?",
+    "should_trigger": true
+  },
+  {
+    "query": "Add a QA test that checks brave session current prints the right error when no session is active, with a log of every command",
+    "should_trigger": true
+  },
+  {
+    "query": "Create shell tests for the BRAVE CLI extension commands with an isolated BRAVE_HOME so my real ~/.brave is not touched",
+    "should_trigger": true
+  },
+  {
+    "query": "Review the BRAVE TUI slash commands like /login and /help as a QA engineer and turn them into agentic tests",
+    "should_trigger": true
+  },
+  {
+    "query": "Set up a prerequisites check for the agentic tests that verifies herdr, uv and python3 are installed",
+    "should_trigger": true
+  },
+  {
+    "query": "Make a negative and mutation test for the BRAVE CLI that runs brave exec without BRAVE_MASTER_KEY and records the exit code",
+    "should_trigger": true
+  },
+  {
+    "query": "Drive the real BRAVE TUI in a herdr pane, type a command, and capture the screen to check the footer text",
+    "should_trigger": true
+  },
+  {
+    "query": "Turn the BRAVE agentic test folder into a local skill that can rebuild tests even if the folder is removed",
+    "should_trigger": true
+  },
+  {
+    "query": "Write evidence-based regression tests for the BRAVE workspace screen with happy path, sad path and corner cases",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a pytest unit test for the BRAVE session manager Python module",
+    "should_trigger": false
+  },
+  {
+    "query": "Fix the ruff lint errors in src/brave/cli.py",
+    "should_trigger": false
+  },
+  {
+    "query": "Create a new BRAVE extension with extension.yaml and a slash command called /weather",
+    "should_trigger": false
+  },
+  {
+    "query": "Open a new herdr workspace and split the pane to the right for my build logs",
+    "should_trigger": false
+  },
+  {
+    "query": "Package the herdr skill into a .skill archive for distribution",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how the BRAVE master key is derived and stored",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a Playwright end to end test for our React login page",
+    "should_trigger": false
+  },
+  {
+    "query": "Update the docs/architecture page about extension manifest fields",
+    "should_trigger": false
+  },
+  {
+    "query": "Run the uv lock update and bump the pillow dependency version",
+    "should_trigger": false
+  },
+  {
+    "query": "Create a new skill called release-notes-writer that drafts changelogs from git log",
+    "should_trigger": false
+  }
+]

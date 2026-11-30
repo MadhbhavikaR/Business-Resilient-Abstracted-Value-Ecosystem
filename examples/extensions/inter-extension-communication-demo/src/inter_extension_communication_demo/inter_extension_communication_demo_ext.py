@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import json
 from pathlib import Path
 
@@ -57,6 +60,7 @@ class InterExtensionCommunicationDemoExtension(ExtensionContract):
         self._last_record: FileRecord | None = None
         self._view_controller = InterDemoViewController()
         self._templates = BsmlTemplateEngine(self._view_controller.root_path())
+        self._extension_root: Path | None = None
 
     def on_initialize(self, config: object | None = None) -> None:
         payload = dict(config or {})
@@ -66,6 +70,7 @@ class InterExtensionCommunicationDemoExtension(ExtensionContract):
             raise ValueError(f"invalid inter-extension-communication-demo config: {error}") from error
 
     def run(self, context: object) -> list[Output]:
+        self._extension_root = getattr(context, "root", None)
         self._sdk = InterDemoSdkService(getattr(context, "services", None)).get("tui.sdk")
         record = SharedFileStore(Path.home(), self._settings).write()
         self._locator.update(record)
@@ -77,7 +82,7 @@ class InterExtensionCommunicationDemoExtension(ExtensionContract):
             return []
         return [self._output_for_record(record)]
 
-    def cli_commands(self) -> tuple[CliCommand, ...]:
+    def cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]:
         return (
             CliCommand(
                 name="inter-extension-communication-demo:write",
@@ -324,6 +329,9 @@ class InterExtensionCommunicationDemoExtension(ExtensionContract):
         return self._templates.render_template(relative_file, values)
 
     def _load_help_page(self, filename: str) -> str:
-        return (Path(__file__).resolve().parents[2] / "resources" / "help" / filename).read_text(
-            encoding="utf-8"
-        )
+        if self._extension_root is None:
+            raise RuntimeError(
+                "inter-extension-communication-demo root is not set. "
+                "fix: run the extension through the engine so the context provides its root."
+            )
+        return (self._extension_root / "resources" / "help" / filename).read_text(encoding="utf-8")

@@ -15,5 +15,5 @@ This is a redirect. The full skill lives in the V.I.K.R.A.M skill library. Do no
 2. Run the router `query` for `dox` with at least five intents.
 3. Read the path the router returns.
 
-Library path: `/Users/5606609/Documents/AI/V.I.K.R.A.M/agents/skills/skills/agent-engineering/dox/SKILL.md`
+Library path: `<VIKRAM_ROOT>/agents/skills/skills/agent-engineering/dox/SKILL.md`
 Intent hints: create dox, dox agents, root agents md skeleton, scaffold agents md, bootstrap dox contract

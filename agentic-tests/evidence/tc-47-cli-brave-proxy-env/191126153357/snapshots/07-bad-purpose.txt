@@ -1,0 +1,16 @@
+exit=2
+stdout=
+stderr=copilot harness is not installed in the repo environment, so /copilot is unavailable. fix: uv pip install -e extensions/agents-harness-copilot
+.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+usage: brave exec proxy:env [-h] [--json] [--extension EXTENSION]
+                            [--proxy-url PROXY_URL] [--no-proxy NO_PROXY]
+                            [--purpose {external,mcp}]
+brave exec proxy:env: error: argument --purpose: invalid choice: 'bogus' (choose from 'external', 'mcp')

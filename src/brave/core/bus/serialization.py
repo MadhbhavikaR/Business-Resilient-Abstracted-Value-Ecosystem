@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.exceptions.serialization_error import SerializationError
 
 

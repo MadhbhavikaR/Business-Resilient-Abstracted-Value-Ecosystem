@@ -3,7 +3,7 @@
 import pytest
 
 from brave.core.bus import Bus
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.exceptions import ChannelNotFoundError
 
 

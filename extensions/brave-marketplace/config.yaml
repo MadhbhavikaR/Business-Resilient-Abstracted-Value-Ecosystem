@@ -1,0 +1,51 @@
+# Default values for the brave-marketplace extension.
+catalog_sources:
+  official:
+    url: "https://github.com/lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem/releases/latest/download/brave-marketplace.json"
+    kind: "extensions"
+    auth_provider: ""
+    auth_env: ""
+  framework:
+    url: "https://github.com/lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem/releases/latest/download/brave-framework.json"
+    kind: "framework"
+    auth_provider: ""
+    auth_env: ""
+catalog_cache_ttl_seconds: 900
+catalog_cache_file: "marketplace/catalog-cache.json"
+download_directory: "marketplace/downloads"
+installed_registry_file: "marketplace/installed.json"
+command_options:
+  bool_values:
+    - "true"
+    - "false"
+  uninstall_modes:
+    - "keep-settings"
+    - "purge"
+command_defaults:
+  list:
+    refresh: "false"
+  pull:
+    refresh: "true"
+    install: "false"
+  install:
+    refresh: "false"
+  uninstall:
+    mode: "keep-settings"
+
+settings_schema:
+  descriptions:
+    exact:
+      catalog_cache_ttl_seconds: "Cache lifetime in seconds for the merged marketplace catalog."
+      catalog_cache_file: "File path of the merged catalog cache JSON document."
+      download_directory: "Directory used to store downloaded extension wheel or zip artifacts."
+      installed_registry_file: "File path of marketplace install records used for headless uninstall."
+    regex:
+      '^catalog_sources\.[^.]+\.url$': "Catalog index JSON URL for one marketplace source."
+      '^catalog_sources\.[^.]+\.kind$': "Catalog kind: extensions lists extension wheels, framework lists core and SDK wheels for install.sh."
+      '^catalog_sources\.[^.]+\.auth_provider$': "Optional auth provider name used to read an access token for this source."
+      '^catalog_sources\.[^.]+\.auth_env$': "Optional auth environment name passed to the auth provider."
+      '^command_options\.bool_values$': "Allowed boolean text values for command arguments."
+      '^command_options\.uninstall_modes$': "Allowed marketplace uninstall mode values."
+      '^command_defaults\.[^.]+\.refresh$': "Default refresh value used by CLI and slash commands."
+      '^command_defaults\.pull\.install$': "Default install-after-pull value used by CLI and slash commands."
+      '^command_defaults\.uninstall\.mode$': "Default uninstall mode used by CLI and slash commands."

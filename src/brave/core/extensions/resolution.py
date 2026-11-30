@@ -29,6 +29,7 @@ class ExtensionSourceResolutionService:
     def build_extension_registry_from_sources(
         cls,
         paths: Iterable[str | Path],
+        known: ExtensionRegistry | None = None,
     ) -> ExtensionRegistry:
         """Resolve extension sources, then register all reachable manifests.
 
@@ -39,7 +40,9 @@ class ExtensionSourceResolutionService:
         - ``zip:<zip-file-path>``
 
         Dependencies declared in manifests are recursively resolved when they
-        carry a ``source`` reference.
+        carry a ``source`` reference. A dependency without a source may be
+        satisfied by a manifest in ``known``, for example an extension that is
+        already loaded.
         """
         manifests: dict[str, ExtensionManifest] = {}
         pending: deque[tuple[str, Path | None, str | None, str | None]] = deque(
@@ -81,7 +84,7 @@ class ExtensionSourceResolutionService:
         registry = ExtensionRegistry()
         for name in sorted(manifests):
             registry.register(manifests[name])
-        cls.validate_registry_dependencies(registry)
+        cls.validate_registry_dependencies(registry, known)
         return registry
 
     @staticmethod
@@ -206,6 +209,7 @@ class ExtensionSourceResolutionService:
                 package_hint=package,
                 expected_name=expected_name,
                 expected_version=expected_version,
+                required_version=package_version,
             )
         if scheme == "git":
             requirement = payload if payload.startswith("git+") else f"git+{payload}"
@@ -225,7 +229,10 @@ class ExtensionSourceResolutionService:
         if not candidate.is_absolute() and base_dir is not None:
             candidate = (base_dir / candidate).resolve()
         if not candidate.exists():
-            raise FileNotFoundError(f"extension source path does not exist: {candidate}")
+            raise InvalidManifestError(
+                f"extension source path does not exist: {candidate}; "
+                "fix: pass an existing folder, archive, or local:<path> source"
+            )
         return candidate
 
     @staticmethod
@@ -243,10 +250,21 @@ class ExtensionSourceResolutionService:
         package_hint: str | None,
         expected_name: str | None,
         expected_version: str | None,
+        required_version: str | None = None,
     ) -> list[Path]:
-        """Install one source target and collect discovered extension manifests."""
+        """Install one source target and collect discovered extension manifests.
+
+        When ``required_version`` already matches the installed distribution,
+        the install is skipped and the installed manifests are used.
+        """
         before = cls.distribution_versions()
-        cls.pip_install(install_target)
+        already_installed = (
+            package_hint is not None
+            and required_version is not None
+            and before.get(cls.normalize_dist_name(package_hint)) == required_version
+        )
+        if not already_installed:
+            cls.pip_install(install_target)
         after = cls.distribution_versions()
         changed = cls._changed_distributions(before, after, package_hint)
         paths = cls._manifest_paths_for_distributions(changed)
@@ -414,21 +432,29 @@ class ExtensionSourceResolutionService:
             )
 
     @staticmethod
-    def validate_registry_dependencies(registry: ExtensionRegistry) -> None:
-        """Ensure discovered registry dependencies are present and version-consistent."""
+    def validate_registry_dependencies(
+        registry: ExtensionRegistry,
+        known: ExtensionRegistry | None = None,
+    ) -> None:
+        """Ensure discovered registry dependencies are present and version-consistent.
+
+        A dependency missing from ``registry`` may be satisfied by ``known``.
+        """
         for name in registry.names:
             manifest = registry.get(name)
             expected_by_name = {dep.name: dep for dep in manifest.dependency_specs}
             for dep_name in manifest.dependencies:
-                if not registry.has(dep_name):
-                    dependency = expected_by_name[dep_name]
+                dependency = expected_by_name[dep_name]
+                if registry.has(dep_name):
+                    actual = registry.get(dep_name).version
+                elif known is not None and known.has(dep_name):
+                    actual = known.get(dep_name).version
+                else:
                     source_hint = dependency.source or "<missing source>"
                     raise ExtensionNotFoundError(
                         f"extension '{manifest.name}' requires '{dep_name}=={dependency.version}' "
                         f"but it was not discovered; source hint: {source_hint}"
                     )
-                actual = registry.get(dep_name).version
-                dependency = expected_by_name[dep_name]
                 if actual != dependency.version:
                     raise InvalidManifestError(
                         f"extension '{manifest.name}' requires '{dep_name}=={dependency.version}' "

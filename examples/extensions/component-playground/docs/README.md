@@ -4,7 +4,7 @@ The component-playground example is an SDK-first showcase. It renders each BSML 
 
 - Help manual: [resources/help/README.md](../resources/help/README.md)
 - Pages: [overview](../resources/help/overview.md), [components](../resources/help/components.md), [snippets](../resources/help/snippets.md), [cli](../resources/help/cli.md)
-- Canonical extension template: [examples/AGENTS.md](../../../AGENTS.md)
+- Examples guide: [examples/README.md](../../../README.md)
 
 ## Settings (`extensions.component-playground.*`)
 
@@ -17,4 +17,4 @@ The component-playground example is an SDK-first showcase. It renders each BSML 
 
 - Provides: `component.playground.showcase`, `component.playground.preview`.
 - Publishes output types: `component.playground.message`, `component.playground.report`.
-- Use cases live in `examples/shared`. The playground imports them and does not own them.
+- Sample values live in `src/component_playground/component_samples.py`.

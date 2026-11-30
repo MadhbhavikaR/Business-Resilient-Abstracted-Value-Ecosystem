@@ -45,7 +45,7 @@ Adopt centralized logging configuration with:
 
 - **NEG-001**: Root-logger-level configuration can interact with external logger expectations.
 - **NEG-002**: Misconfigured file paths/permissions can disable file logging at runtime.
-- **NEG-003**: Shared global logging policy may require coordination when adding specialized log sinks.
+- **NEG-003**: Shared global logging policy can require coordination when adding specialized log sinks.
 
 ## Alternatives Considered
 

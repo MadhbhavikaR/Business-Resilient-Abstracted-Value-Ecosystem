@@ -45,7 +45,7 @@ def test_lists_stay_as_leaf_values(tmp_path):
 
 def test_missing_file_raises(tmp_path):
     loader = ConfigFileLayerLoader()
-    with pytest.raises(FileNotFoundError, match="not found"):
+    with pytest.raises(ConfigError, match="not found.*fix:"):
         loader(tmp_path / "nope.yaml")
 
 

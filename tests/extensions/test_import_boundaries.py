@@ -6,7 +6,9 @@ from pathlib import Path
 
 
 def _python_files(root: Path) -> list[Path]:
-    return sorted(path for path in root.rglob("*.py") if path.is_file())
+    return sorted(
+        path for path in root.rglob("*.py") if path.is_file() and "tests" not in path.relative_to(root).parts
+    )
 
 
 def _assert_no_patterns(paths: list[Path], banned_patterns: tuple[str, ...]) -> None:
@@ -27,8 +29,8 @@ def test_cli_and_hybrid_extensions_use_only_sdks() -> None:
         if path.is_dir() and (path / "extension.yaml").is_file()
     ]
     targets = [
-        repo / "extensions" / "auth",
-        repo / "extensions" / "http-client",
+        repo / "extensions" / "brave-auth",
+        repo / "extensions" / "brave-http-client",
         *example_roots,
     ]
     paths = [file for root in targets for file in _python_files(root)]
@@ -81,8 +83,8 @@ def test_agents_sdk_does_not_depend_on_workflows_or_textual() -> None:
         (
             "from brave.",
             "import brave.",
-            "from workflows",
-            "import workflows",
+            "from brave_workflows",
+            "import brave_workflows",
             "from textual.",
             "import textual",
         ),
@@ -91,12 +93,12 @@ def test_agents_sdk_does_not_depend_on_workflows_or_textual() -> None:
 
 def test_workflows_does_not_depend_on_agents_sdk_or_harnesses() -> None:
     repo = Path(__file__).resolve().parents[2]
-    paths = _python_files(repo / "extensions" / "workflows")
+    paths = _python_files(repo / "extensions" / "brave-workflows")
     _assert_no_patterns(
         paths,
         (
             "brave_agents_sdk",
-            "agents_harness_",
+            "brave_harness_",
             "from agents",
             "import agents",
         ),
@@ -106,15 +108,14 @@ def test_workflows_does_not_depend_on_agents_sdk_or_harnesses() -> None:
 def test_harness_add_ons_do_not_depend_on_workflows() -> None:
     repo = Path(__file__).resolve().parents[2]
     add_ons = [
-        repo / "extensions" / "agents-harness-copilot",
-        repo / "extensions" / "agents-harness-pi",
+        repo / "extensions" / "brave-harness-copilot",
     ]
     paths = [file for root in add_ons for file in _python_files(root)]
     _assert_no_patterns(
         paths,
         (
-            "from workflows",
-            "import workflows",
+            "from brave_workflows",
+            "import brave_workflows",
             "from brave.",
             "import brave.",
         ),

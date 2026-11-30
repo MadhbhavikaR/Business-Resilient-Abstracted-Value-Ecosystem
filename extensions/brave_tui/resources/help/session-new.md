@@ -8,9 +8,9 @@
 
 Saves the active session, then starts an empty session in the current shell folder.
 
-- `name` is optional. When you omit it, BRAVE creates a name such as `session-a1b2c3`.
+- `name` is optional. When you omit it, BRAVE creates a session name.
 - Names must be unique.
-- Needs an unlocked secret store.
+- Needs an unlocked master key.
 
 ## Example
 

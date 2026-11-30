@@ -1,72 +1,80 @@
 # Engine
 
-This page explains the engine. The engine loads the extensions, starts them in order, runs them, and stops them.
+Scope: this page explains how the engine loads, starts, runs, and stops extensions. Source: `src/brave/engine/engine.py`.
 
 ## Summary
 
-- The engine starts the extensions in dependency order.
-- Each extension goes through a fixed set of hooks.
-- The engine stops the extensions in reverse order.
-- When a start fails, the engine rolls back the extensions that started.
+- The engine starts extensions in dependency order.
+- The engine calls the `run` hook in a separate step after start.
+- The engine stops active extensions in reverse start order.
+- A failed start rolls back the work of that start attempt.
 
 ## Start sequence
 
-The engine does these steps for each extension, in dependency order:
+The engine runs these steps for each extension, in dependency order:
 
-| Step | Hook | What the engine does |
-| --- | --- | --- |
-| 1 | Load | Read `extension.yaml` and import the entry point. |
-| 2 | Check | Check the command contract of the extension. The engine skips this step for the TUI. |
-| 3 | Initialize | Call `on_initialize(config)` with the settings `extensions.<name>`. |
-| 4 | Activate | Call `on_activate()`. |
-| 5 | Provide services | Call `provide_services(context)`. Add each returned service to the service registry. |
+| Step | What the engine does |
+| --- | --- |
+| 1 | Load the extension from its manifest. |
+| 2 | Check the CLI contract. The engine skips this check for `tui` and `brave_tui`. |
+| 3 | Call `on_initialize(config)` with the section `extensions.<name>`. |
+| 4 | Call `on_activate()`. |
+| 5 | Call `provide_services(context)`. Register each returned service. |
 
-When every extension starts, the engine runs the `run` hook.
+Before step 4, every name in `required_capabilities` must already exist in the service registry.
+
+A dependency that names an unknown extension stops the start before any extension loads.
 
 ## Run sequence
 
-The engine calls `run(context)` once for each active extension. The engine publishes each returned message on the channel `results`. See [core-bus.md](./core-bus.md).
+Call `run()` on the engine after start. The engine calls `run(context)` once for each active extension. Each returned `Output` is published on the channel `results`. The engine returns the list of published outputs. See [core-bus.md](./core-bus.md).
+
+The engine raises `TypeError` when an extension returns a value that is not an `Output`.
 
 ## Stop sequence
 
-The engine calls `on_stop()` for each extension in reverse start order.
+Call `stop()` on the engine. The engine calls `on_stop()` for each extension in the `active` state, in reverse start order.
 
 ## Dependency order
 
-The engine reads the `dependencies` list of each `extension.yaml`. An extension starts after each of its dependencies.
+The engine reads the `dependencies` list of each manifest. Each extension starts after its dependencies.
 
-If two extensions do not depend on each other, their order is not fixed. Do not depend on that order.
+A dependency cycle raises `ValueError`.
 
 ## Failure and rollback
 
-When a hook raises an error during start, the engine stops the extensions that already started.
+When any step of `start()` raises an error, the engine:
+
+1. Removes the services that the attempt added. It removes them in reverse order.
+2. Calls `on_stop()` for each started extension in reverse order. It calls the hook only when the extension is `active` or `initialized`.
+3. Removes the failed extensions from the engine.
+
+The engine logs the error and raises it again.
 
 ## Context
 
-Each hook that the engine calls for an extension receives an `EngineContext`:
+The engine passes an `EngineContext` to each hook that receives a context:
 
 | Field | Meaning |
 | --- | --- |
-| `name` | The name of your extension. |
-| `config` | The complete configuration. |
+| `name` | The name of the extension. |
+| `config` | The complete configuration. See [core-config.md](./core-config.md). |
 | `bus` | The message bus. |
-| `services` | The services of the extensions that already started. |
+| `services` | The service registry, bound to the extension. |
 | `logger` | A logger named `brave.extensions.<name>`. |
+| `registry` | The extension registry. It is set during `start()` only. |
 
 ## Services
 
-A service is an object that one extension shares with the others. The service name is a capability name, for example `http.request`.
+A service is an object that one extension shares with other extensions. A service name is a capability name, for example `http.request`.
 
 | Method | Purpose |
 | --- | --- |
 | `add(name, service)` | Add a service. |
-| `get(name)` | Return a service. |
-| `names` | Property. The names of all services. |
+| `get(name)` | Return a service. It raises `KeyError` for an unknown name. |
 | `remove(name)` | Remove a service. |
+| `names` | Property. The names of all services, in registration order. |
 
-Each service name must be unique. The engine rejects a second service with the same name.
+A service name must be a non-empty string. The engine raises `ValueError` for a duplicate name.
 
-## Not verified on a live host
-
-- The rollback order with a failing extension. This was read in code only. The stop hooks run during rollback.
-- The start order of a large set of extensions.
+The engine registers one core service in `__init__`: `cli.catalog`. It lists the headless commands of the started extensions. See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md#command-catalog).

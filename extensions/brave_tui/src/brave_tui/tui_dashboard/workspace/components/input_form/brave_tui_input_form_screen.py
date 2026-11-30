@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import math
 from pathlib import Path
 import re
+import time
 from typing import Any
 
 from textual.app import ComposeResult
@@ -25,6 +27,8 @@ from textual.widgets import (
     TabPane,
     TextArea,
 )
+from brave_tui_sdk.app.calendar_picker_options import CalendarPickerOptions
+from brave_tui_sdk.app.picker_widgets import CalendarPickerSelect, DatePickerInput, TimePickerInput
 from brave_tui_sdk.bsml_screen_contract import BsmlScreenContract
 from brave_tui_sdk.screen_components.form_field.form_field_feedback_service import (
     update_static_text,
@@ -102,6 +106,9 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
         )
         self._submit_key = self._key_setting("data-key-submit", "enter")
         self._submit_alt_key = self._key_setting("data-key-submit-alt", "ctrl+enter")
+        raw_timeout = self._schema.get("timeout_seconds")
+        self._timeout_seconds: float | None = None if raw_timeout is None else float(raw_timeout)
+        self._deadline: float | None = None
 
     def compose(self) -> ComposeResult:
         with Vertical(id="input-form-popup-viewport"):
@@ -109,6 +116,8 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
                 yield Static(self._title, id="input-form-title")
                 if self._message:
                     yield Static(self._message, id="input-form-message")
+                if self._timeout_seconds is not None:
+                    yield Static("", id="input-form-countdown")
 
                 if self._layout == "tabs" and self._sections:
                     first_section = str(self._sections[0].get("id") or "section-1")
@@ -150,6 +159,24 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
                     focus_target.focus()
                 break
         self._refresh_validation_feedback(show_required=False)
+        if self._timeout_seconds is not None:
+            self._deadline = time.monotonic() + self._timeout_seconds
+            self._tick_countdown()
+            self.set_interval(1.0, self._tick_countdown)
+
+    def _tick_countdown(self) -> None:
+        if self._deadline is None:
+            return
+        seconds = math.ceil(max(0.0, self._deadline - time.monotonic()))
+        if seconds == 0:
+            text = "Time is up. The popup closes now."
+        elif seconds <= 30:
+            text = f"[bold red]Hurry: {seconds}s left to answer[/]"
+        elif seconds < 60:
+            text = f"Time left to answer: {seconds}s"
+        else:
+            text = f"Time left to answer: {seconds // 60}m {seconds % 60:02d}s"
+        self.query_one("#input-form-countdown", Static).update(text)
 
     def on_key(self, event: Key) -> None:
         key = event.key.lower()
@@ -335,10 +362,47 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
             "dir": self._build_path,
             "password": self._build_password_input,
             "key_value": self._build_key_value,
+            "date": self._build_date_picker,
+            "time": self._build_time_picker,
+            "calendar": self._build_calendar_picker,
         }
 
     def _field_name(self, field: dict[str, object]) -> str:
         return str(field.get("name") or "").strip()
+
+    def _build_date_picker(self, field: dict[str, object]) -> list[Widget]:
+        return [
+            DatePickerInput(
+                value=str(field.get("value") or ""),
+                placeholder=str(field.get("placeholder") or ""),
+                id=self._field_widget_id(self._field_name(field)),
+            )
+        ]
+
+    def _build_time_picker(self, field: dict[str, object]) -> list[Widget]:
+        return [
+            TimePickerInput(
+                value=str(field.get("value") or ""),
+                placeholder=str(field.get("placeholder") or ""),
+                id=self._field_widget_id(self._field_name(field)),
+            )
+        ]
+
+    def _build_calendar_picker(self, field: dict[str, object]) -> list[Widget]:
+        value = str(field.get("value") or "").strip()
+        month = value[:7] if value else None
+        options = CalendarPickerOptions.month_options(CalendarPickerOptions.normalize_month(month))
+        valid_values = {option_value for _, option_value in options}
+        selected = value if value in valid_values else Select.NULL
+        return [
+            CalendarPickerSelect(
+                month=month,
+                value=selected,
+                allow_blank=not bool(field.get("required", False)),
+                prompt=str(field.get("placeholder") or "Select date"),
+                id=self._field_widget_id(self._field_name(field)),
+            )
+        ]
 
     def _build_textarea(self, field: dict[str, object]) -> list[Widget]:
         return [
@@ -520,6 +584,8 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
             return bool(self.query_one(f"#{widget_id}", Checkbox).value)
         if kind in {"dropdown", "radio", "multiselect", "combo"}:
             return self._collect_choice_value(kind, widget_id, field)
+        if kind == "calendar":
+            return self._select_text(self.query_one(f"#{widget_id}", Select).value)
         if kind == "key_value":
             return self.query_one(f"#{widget_id}", BraveTuiInputFormKeyValueRows).collect()
 
@@ -892,6 +958,12 @@ class InputFormPopupScreen(WorkspaceActivityPanel):
             return "datetime"
         if kind in {"filepath", "file-path", "folder", "folder-path"}:
             return "path"
+        if kind in {"date-picker", "date_picker"}:
+            return "date"
+        if kind in {"time-picker", "time_picker"}:
+            return "time"
+        if kind in {"calendar-picker", "calendar_picker"}:
+            return "calendar"
         return kind
 
     def _field_widget_id(self, name: str) -> str:

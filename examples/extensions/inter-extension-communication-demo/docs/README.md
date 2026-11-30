@@ -30,6 +30,6 @@ This example shows direct extension-to-extension communication through shared ca
 
 ## Dependencies
 
-- `component-playground==3.0.0`.
+- `component-playground==3.1.0`.
 
 The workflow demo uses this extension as one of its peer steps. See [workflow-dsl-demo](../../workflow-dsl-demo/docs/README.md).

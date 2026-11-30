@@ -1,0 +1,14 @@
+exit=0
+stdout=copilot: <HOME>/Library/pnpm/bin/copilot
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 19:59:00,266 WARNING  brave.app_runner: =================================================================Warning: master key mode 'managed' stores the session key and secrets next to each other! Anyone with access to your home folder can decrypt your sessions. This is not safe. Recommended: use the master password. fix: use --master-key-mode prompt, or set BRAVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env
+=================================================================Warning: master key mode 'managed' stores the session key and secrets next to each other! Anyone with access to your home folder can decrypt your sessions. This is not safe. Recommended: use the master password. fix: use --master-key-mode prompt, or set BRAVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env
+2026-11-14 19:59:00,267 WARNING  brave.core.secrets.secret_store: generated new managed master key at 'agentic-tests/.scratch/tc25-141126195859/home/secrets.key'

@@ -1,0 +1,5 @@
+<screen id="component-playground-diagram-root" class="component-playground-demo-panel">
+  <label id="component-playground-diagram-help">Arrows, h, j, k, l, Tab move the selection. Enter selects a node. Press v to open the full viewer. Press q to close it.</label>
+  <canvas-diagram id="component-playground-diagram"/>
+  <button id="component-playground-open-viewer">Open full viewer (v)</button>
+</screen>

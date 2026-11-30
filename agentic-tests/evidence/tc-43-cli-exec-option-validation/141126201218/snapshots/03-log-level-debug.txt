@@ -1,0 +1,25 @@
+exit=0
+stdout=http:get      http-client  Send a GET request through the shared http.client service
+http:request  http-client  Send a request with any supported method and an optional body
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 20:12:20,077 DEBUG    brave.core.extensions.discovery: discovered 1 extensions
+2026-11-14 20:12:20,078 DEBUG    brave.core.config.file: loaded 12 keys from config file 'extensions/http-client/config.yaml'
+2026-11-14 20:12:20,078 DEBUG    brave.core.config.env: env layer (prefix BRAVE) contributed 3 keys
+2026-11-14 20:12:20,078 DEBUG    brave.core.config.resolver: resolved 16 keys from [ext:http-client:12, env:3, cli:1]
+2026-11-14 20:12:20,078 DEBUG    brave.bootstrap: config merged from 3 layers -> 16 keys
+2026-11-14 20:12:20,078 DEBUG    brave.core.secrets.secret_store: secret store 'agentic-tests/.scratch/43-141126201218/home/secrets.enc' ready (0 secrets)
+2026-11-14 20:12:20,288 DEBUG    brave.core.extensions.loader: loaded extension 'http-client' from entry point 'http_client.http_client_http_ext:HttpClientExtension'
+2026-11-14 20:12:20,289 DEBUG    brave.core.extensions.lifecycle: registered extension 'http-client'
+2026-11-14 20:12:20,289 DEBUG    brave.core.extensions.lifecycle: extension 'http-client': loaded -> initialized
+2026-11-14 20:12:20,289 DEBUG    brave.core.extensions.lifecycle: extension 'http-client': initialized -> active
+2026-11-14 20:12:20,289 INFO     brave.engine.engine: engine start complete (1 extension(s))
+2026-11-14 20:12:20,289 DEBUG    brave.core.extensions.lifecycle: extension 'http-client': active -> stopped
+2026-11-14 20:12:20,289 INFO     brave.engine.engine: engine stopped

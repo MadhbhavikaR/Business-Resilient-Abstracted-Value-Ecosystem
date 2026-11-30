@@ -32,7 +32,7 @@ def test_start_here_links_resolve_to_existing_files() -> None:
 def test_core_wheel_declares_agent_docs_package_data() -> None:
     pyproject = CORE_PYPROJECT.read_text(encoding="utf-8")
 
-    assert '[tool.setuptools.package-data]\nbrave = ["agent_docs/**/*"]' in pyproject
+    assert 'brave = ["agent_docs/**/*", "banner"]' in pyproject
 
 
 def test_build_script_stages_agent_docs_without_sphinx_output() -> None:

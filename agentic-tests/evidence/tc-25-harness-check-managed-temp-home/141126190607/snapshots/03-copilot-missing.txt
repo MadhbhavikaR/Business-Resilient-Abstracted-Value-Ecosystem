@@ -1,0 +1,14 @@
+exit=1
+stdout=harness executable not found: copilot
+fix: install copilot and add it to PATH
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'
+2026-11-14 19:06:08,961 WARNING  brave.app_runner: =================================================================Warning: master key mode 'managed' stores the session key and secrets next to each other! Anyone with access to your home folder can decrypt your sessions. This is not safe. Recommended: use the master password. fix: use --master-key-mode prompt, or set BRAVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env
+=================================================================Warning: master key mode 'managed' stores the session key and secrets next to each other! Anyone with access to your home folder can decrypt your sessions. This is not safe. Recommended: use the master password. fix: use --master-key-mode prompt, or set BRAVE_MASTER_KEY and BRAVE_MASTER_KEY_MODE=env

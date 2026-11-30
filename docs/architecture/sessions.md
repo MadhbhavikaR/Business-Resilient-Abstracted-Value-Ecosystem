@@ -1,13 +1,15 @@
 # Sessions
 
-This page explains sessions. A session keeps a name, a working folder, and a payload. The payload holds the transcript and the command history.
+Scope: the `brave session` commands, the session record, and where session data is stored.
+
+This page explains sessions. A session has a name, a working folder, and a payload. The payload holds the saved state of the session.
 
 ## Summary
 
 - A session has an id, a name, a working folder, and timestamps.
-- One session is active at a time.
-- The session list is plain text. The payload is encrypted in the secret store.
-- Reading a payload needs the master key.
+- One session is active at a time. `brave session new` makes the new session active.
+- The session index is a SQLite file. The payload is stored in the secret store.
+- `show --payload` and `delete` unlock the secret store with the master key.
 
 ## Where the data is
 
@@ -15,7 +17,7 @@ This page explains sessions. A session keeps a name, a working folder, and a pay
 | --- | --- |
 | Session data folder | `<BRAVE_HOME>/sessions` |
 | Session index | `<BRAVE_HOME>/sessions/sessions.db` |
-| Payloads | The secret store. See [core-secrets.md](./core-secrets.md). |
+| Payloads | The secret store, under the key `session.<session_id>`. See [core-secrets.md](./core-secrets.md). |
 
 ## Commands
 
@@ -26,10 +28,12 @@ This page explains sessions. A session keeps a name, a working folder, and a pay
 | `brave session current [--json]` | Show the active session. |
 | `brave session use <ref>` | Make a session active. |
 | `brave session rename <ref> <new_name>` | Rename a session. |
-| `brave session show <ref> [--payload]` | Show one session. `--payload` adds the encrypted payload and the saved state of each provider. |
-| `brave session delete <ref> --yes` | Delete a session and its payload. The `--yes` option is required. |
+| `brave session show <ref> [--payload] [--json]` | Show one session. `--payload` adds the payload. Environment values in the payload are redacted. |
+| `brave session delete <ref> --yes` | Delete a session and its payload. The command fails without `--yes`. |
 
 A `<ref>` is the session id, the session name, or a unique prefix of the id.
+
+Every command accepts `--json`. Use it to read the output in a script.
 
 ## Example
 
@@ -40,11 +44,11 @@ brave session rename alpha beta
 brave session delete beta --yes
 ```
 
-The commands print the result of each step. The `new` command prints the new session id and name.
+The commands print the result of each step.
 
 ## Payload access
 
-Reading or writing a payload needs the master key. Set `BRAVE_MASTER_KEY` before you run the command. Or run the command in a terminal. The terminal asks for the key.
+`show --payload` and `delete` unlock the secret store before they run. Set `BRAVE_MASTER_KEY` and `BRAVE_MASTER_KEY_MODE=env` to run them in a script. See [core-secrets.md](./core-secrets.md) for the master key modes.
 
 ## Record fields
 
@@ -57,9 +61,5 @@ Each session record has these fields:
 | `cwd` | The working folder. |
 | `created_at` | The creation time. |
 | `updated_at` | The last change time. |
-| `active` | `True` for the active session. |
 
-## Not verified on a live host
-
-- The payload commands with the master key in a terminal. This page was not checked with a live terminal.
-- The session state that the shell restores. This was read in code only.
+The `list` command marks the active session with `*`.

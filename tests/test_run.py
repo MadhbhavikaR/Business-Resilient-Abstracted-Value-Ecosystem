@@ -204,14 +204,14 @@ def test_main_add_writes_source_once(monkeypatch, runner, brave_home_dir):
         lambda sources: object(),
     )
 
-    first = runner._main_add(["local:extensions/auth"])
-    second = runner._main_add(["local:extensions/auth"])
+    first = runner._main_add(["local:extensions/brave-auth"])
+    second = runner._main_add(["local:extensions/brave-auth"])
 
     assert first == 0
     assert second == 0
     sources_file = brave_home_dir / "extensions.sources"
     lines = [line for line in sources_file.read_text(encoding="utf-8").splitlines() if line]
-    assert lines == ["local:extensions/auth"]
+    assert lines == ["local:extensions/brave-auth"]
 
 
 def test_main_add_returns_1_when_lock_times_out(monkeypatch, runner):
@@ -224,7 +224,7 @@ def test_main_add_returns_1_when_lock_times_out(monkeypatch, runner):
 
     stderr = io.StringIO()
     with redirect_stderr(stderr):
-        code = runner._main_add(["local:extensions/auth"])
+        code = runner._main_add(["local:extensions/brave-auth"])
 
     assert code == 1
     assert "failed to record extension source" in stderr.getvalue()

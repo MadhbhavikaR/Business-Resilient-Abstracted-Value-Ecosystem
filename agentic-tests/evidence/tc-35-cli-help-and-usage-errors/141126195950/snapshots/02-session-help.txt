@@ -1,0 +1,30 @@
+exit=0
+stdout=usage: brave session [-h] COMMAND ...
+
+Manage sessions. A session keeps its transcript, command history, and shell
+state. Metadata is plain; payloads are encrypted in the secret store.
+
+positional arguments:
+  COMMAND
+    list      list sessions
+    new       create a session and make it active
+    current   show the active session
+    use       make a session active
+    rename    rename a session
+    show      show one session
+    delete    delete a session and its payload
+
+options:
+  -h, --help  show this help message and exit
+
+Payload access needs the master key. Set BRAVE_MASTER_KEY, or run in a
+terminal to be prompted. Example: brave session new work --cwd ~/project
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

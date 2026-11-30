@@ -54,7 +54,7 @@ class ExecOutputRenderer:
                 sort_keys=True,
             )
         if not entries:
-            return "no commands available. fix: start an extension that declares cli_commands()"
+            return "no commands available. fix: start an extension that declares cli_commands(config)"
         width = max(len(entry.command.name) for entry in entries)
         return "\n".join(
             f"{entry.command.name.ljust(width)}  {entry.extension_name}  {entry.command.summary}"

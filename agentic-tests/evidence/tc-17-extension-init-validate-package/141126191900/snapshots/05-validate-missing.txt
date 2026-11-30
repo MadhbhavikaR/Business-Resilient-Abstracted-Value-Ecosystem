@@ -1,0 +1,13 @@
+exit=1
+stdout=error: extension.yaml: -: no extension manifest found in agentic-tests/.scratch/tc17-141126191900/nosuch
+  fix: Run 'brave-core-sdk extension init <dir>', or run this command inside an extension directory.
+invalid: 1 error(s) in agentic-tests/.scratch/tc17-141126191900/nosuch
+stderr=.-. .-')     _  .-')      ('-.          (`-.      ('-.
+\  ( OO )   ( \( -O )    ( OO ).-.    _(OO  )_  _(  OO)
+ ;-----.\    ,------.    / . --. /,--(_/   ,. \(,------.
+ | .-.  |    |   /`. '   | \-.  \ \   \   /(__/ |  .---'
+ | '-' /_)   |  /  | | .-'-'  |  | \   \ /   /  |  |
+ | .-. `.    |  |_.' |  \| |_.'  |  \   '   /, (|  '--.
+ | |  \  |   |  .  '.'   |  .-.  |   \     /__) |  .--'
+ | '--'  /.-.|  |\  \ .-.|  | |  |.-. \   /.-.  |  `---.
+ `------' `-'`--' '--'`-'`--' `--'`-'  `-' `-'  `------'

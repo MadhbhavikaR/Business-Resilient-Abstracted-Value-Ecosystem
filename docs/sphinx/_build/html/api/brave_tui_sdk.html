@@ -983,24 +983,6 @@ interpolated attributes.</p>
 </dd></dl>
 
 <dl class="py class">
-<dt class="sig sig-object py" id="brave_tui_sdk.StepDef">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.</span></span><span class="sig-name descname"><span class="pre">StepDef</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capability</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner_extension</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">payload</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout_seconds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/step_def.html#StepDef"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.StepDef" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>One workflow step declaration.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>id</strong> (<em>str</em>)</p></li>
-<li><p><strong>capability</strong> (<em>str</em>)</p></li>
-<li><p><strong>owner_extension</strong> (<em>str</em>)</p></li>
-<li><p><strong>payload</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>object</em><em>]</em>)</p></li>
-<li><p><strong>timeout_seconds</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py class">
 <dt class="sig sig-object py" id="brave_tui_sdk.TuiExtensionSdk">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.</span></span><span class="sig-name descname"><span class="pre">TuiExtensionSdk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runtime</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/extension_sdk.html#TuiExtensionSdk"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiExtensionSdk" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -1746,6 +1728,20 @@ automatically after the command name and each space.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkRuntime.set_command_center_prefix">
+<span class="sig-name descname"><span class="pre">set_command_center_prefix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prefix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.set_command_center_prefix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkRuntime.set_command_center_prefix" title="Link to this definition">¶</a></dt>
+<dd><p>Keep <code class="docutils literal notranslate"><span class="pre">prefix</span></code> in the command center after each submit. <code class="docutils literal notranslate"><span class="pre">None</span></code> turns it off.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>prefix</strong> (<em>str</em><em> | </em><em>None</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkRuntime.set_command_center_read_only">
 <span class="sig-name descname"><span class="pre">set_command_center_read_only</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">read_only</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.set_command_center_read_only"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkRuntime.set_command_center_read_only" title="Link to this definition">¶</a></dt>
 <dd><p>Make the command center read-only, or editable again.</p>
@@ -1778,7 +1774,7 @@ automatically after the command name and each space.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkRuntime.append_bottom_panel">
-<span class="sig-name descname"><span class="pre">append_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.append_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkRuntime.append_bottom_panel" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">append_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thinking</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.append_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkRuntime.append_bottom_panel" title="Link to this definition">¶</a></dt>
 <dd><p>Append a transcript box to the bottom panel. The panel shows it and stays visible.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1790,6 +1786,35 @@ automatically after the command name and each space.</p>
 <li><p><strong>preview_lines</strong> (<em>int</em><em> | </em><em>None</em>) – Body lines shown while collapsed. <code class="docutils literal notranslate"><span class="pre">None</span></code> shows the whole body.</p></li>
 <li><p><strong>notice</strong> (<em>str</em>) – Line shown inside a collapsed box, for example a saved file path.</p></li>
 <li><p><strong>accent</strong> (<em>str</em>) – Rich color for the box border and header, for example <code class="docutils literal notranslate"><span class="pre">magenta</span></code>.</p></li>
+<li><p><strong>header_style</strong> (<em>str</em>) – Rich style for the header. Empty uses <code class="docutils literal notranslate"><span class="pre">bold</span></code> with the accent.</p></li>
+<li><p><strong>thinking</strong> (<em>str</em>) – Reasoning text. It shows folded, and dim when the box is expanded.</p></li>
+<li><p><strong>tools</strong> (<em>str</em>) – Tool activity text. It shows folded, and in tool color when the box is expanded.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkRuntime.replace_last_bottom_panel">
+<span class="sig-name descname"><span class="pre">replace_last_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thinking</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.replace_last_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkRuntime.replace_last_bottom_panel" title="Link to this definition">¶</a></dt>
+<dd><p>Replace the newest transcript box, or append one when the panel is empty.</p>
+<p>Use it to update the box of a run while the run goes. Earlier boxes stay.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>header</strong> (<em>str</em>) – First line inside the box.</p></li>
+<li><p><strong>body</strong> (<em>str</em>) – Output text. Longer than <code class="docutils literal notranslate"><span class="pre">preview_lines</span></code> it collapses until ctrl+o expands it.</p></li>
+<li><p><strong>footer</strong> (<em>str</em>) – Optional last line inside the box.</p></li>
+<li><p><strong>footer_style</strong> (<em>str</em>) – Rich style for the footer.</p></li>
+<li><p><strong>preview_lines</strong> (<em>int</em><em> | </em><em>None</em>) – Body lines shown while collapsed. <code class="docutils literal notranslate"><span class="pre">None</span></code> shows the whole body.</p></li>
+<li><p><strong>notice</strong> (<em>str</em>) – Line shown inside a collapsed box.</p></li>
+<li><p><strong>accent</strong> (<em>str</em>) – Rich color for the box border and header.</p></li>
+<li><p><strong>header_style</strong> (<em>str</em>) – Rich style for the header. Empty uses <code class="docutils literal notranslate"><span class="pre">bold</span></code> with the accent.</p></li>
+<li><p><strong>thinking</strong> (<em>str</em>) – Reasoning text. It shows folded, and dim when the box is expanded.</p></li>
+<li><p><strong>tools</strong> (<em>str</em>) – Tool activity text. It shows folded, and in tool color when the box is expanded.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -2077,38 +2102,6 @@ prefix requirement, restricted shell tokens, and resource glob.</p>
 </dd></dl>
 
 <dl class="py class">
-<dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkWorkflow">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.</span></span><span class="sig-name descname"><span class="pre">TuiSdkWorkflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runtime</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_workflow.html#TuiSdkWorkflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkWorkflow" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Workflow helper methods available to extensions.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>runtime</strong> (<em>object</em>)</p>
-</dd>
-</dl>
-<dl class="py method">
-<dt class="sig sig-object py" id="brave_tui_sdk.TuiSdkWorkflow.run">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">definition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_workflow.html#TuiSdkWorkflow.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.TuiSdkWorkflow.run" title="Link to this definition">¶</a></dt>
-<dd><p>Run a workflow definition inside the current runtime.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>definition</strong> (<a class="reference internal" href="#brave_tui_sdk.WorkflowDefinition" title="brave_tui_sdk.workflow_definition.WorkflowDefinition"><em>WorkflowDefinition</em></a>) – Workflow graph with ordered steps.</p></li>
-<li><p><strong>context</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>object</em><em>] </em><em>| </em><em>None</em>) – Optional initial workflow context values.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Workflow engine result payload.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>object</p>
-</dd>
-</dl>
-</dd></dl>
-
-</dd></dl>
-
-<dl class="py class">
 <dt class="sig sig-object py" id="brave_tui_sdk.UIEvent">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.</span></span><span class="sig-name descname"><span class="pre">UIEvent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">element_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/events/ui_event.html#UIEvent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.UIEvent" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -2144,22 +2137,6 @@ prefix requirement, restricted shell tokens, and resource glob.</p>
 <dd><p>Return the optional element ID.</p>
 </dd></dl>
 
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="brave_tui_sdk.WorkflowDefinition">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.</span></span><span class="sig-name descname"><span class="pre">WorkflowDefinition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">command</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/workflow_definition.html#WorkflowDefinition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.WorkflowDefinition" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Declares a slash command to ordered step sequence mapping.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>id</strong> (<em>str</em>)</p></li>
-<li><p><strong>command</strong> (<em>str</em>)</p></li>
-<li><p><strong>steps</strong> (<em>tuple</em><em>[</em><a class="reference internal" href="#brave_tui_sdk.StepDef" title="brave_tui_sdk.step_def.StepDef"><em>StepDef</em></a><em>, </em><em>...</em><em>]</em>)</p></li>
-</ul>
-</dd>
-</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -2819,39 +2796,6 @@ instead of calling runtime internals directly.</p>
 
 </dd></dl>
 
-<p id="module-brave_tui_sdk.sdk_workflow">SDK namespace for workflow execution and inspection.</p>
-<dl class="py class">
-<dt class="sig sig-object py" id="brave_tui_sdk.sdk_workflow.TuiSdkWorkflow">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brave_tui_sdk.sdk_workflow.</span></span><span class="sig-name descname"><span class="pre">TuiSdkWorkflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runtime</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_workflow.html#TuiSdkWorkflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_workflow.TuiSdkWorkflow" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Workflow helper methods available to extensions.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>runtime</strong> (<em>object</em>)</p>
-</dd>
-</dl>
-<dl class="py method">
-<dt class="sig sig-object py" id="brave_tui_sdk.sdk_workflow.TuiSdkWorkflow.run">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">definition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_workflow.html#TuiSdkWorkflow.run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_workflow.TuiSdkWorkflow.run" title="Link to this definition">¶</a></dt>
-<dd><p>Run a workflow definition inside the current runtime.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>definition</strong> (<a class="reference internal" href="#brave_tui_sdk.WorkflowDefinition" title="brave_tui_sdk.workflow_definition.WorkflowDefinition"><em>WorkflowDefinition</em></a>) – Workflow graph with ordered steps.</p></li>
-<li><p><strong>context</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>object</em><em>] </em><em>| </em><em>None</em>) – Optional initial workflow context values.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Workflow engine result payload.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>object</p>
-</dd>
-</dl>
-</dd></dl>
-
-</dd></dl>
-
 <p id="module-brave_tui_sdk.sdk_runtime">SDK namespace for runtime workers and workspace popups.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="brave_tui_sdk.sdk_runtime.TuiSdkRuntime">
@@ -3178,6 +3122,20 @@ automatically after the command name and each space.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="brave_tui_sdk.sdk_runtime.TuiSdkRuntime.set_command_center_prefix">
+<span class="sig-name descname"><span class="pre">set_command_center_prefix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prefix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.set_command_center_prefix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_runtime.TuiSdkRuntime.set_command_center_prefix" title="Link to this definition">¶</a></dt>
+<dd><p>Keep <code class="docutils literal notranslate"><span class="pre">prefix</span></code> in the command center after each submit. <code class="docutils literal notranslate"><span class="pre">None</span></code> turns it off.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>prefix</strong> (<em>str</em><em> | </em><em>None</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="brave_tui_sdk.sdk_runtime.TuiSdkRuntime.set_command_center_read_only">
 <span class="sig-name descname"><span class="pre">set_command_center_read_only</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">read_only</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.set_command_center_read_only"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_runtime.TuiSdkRuntime.set_command_center_read_only" title="Link to this definition">¶</a></dt>
 <dd><p>Make the command center read-only, or editable again.</p>
@@ -3210,7 +3168,7 @@ automatically after the command name and each space.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="brave_tui_sdk.sdk_runtime.TuiSdkRuntime.append_bottom_panel">
-<span class="sig-name descname"><span class="pre">append_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.append_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_runtime.TuiSdkRuntime.append_bottom_panel" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">append_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thinking</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.append_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_runtime.TuiSdkRuntime.append_bottom_panel" title="Link to this definition">¶</a></dt>
 <dd><p>Append a transcript box to the bottom panel. The panel shows it and stays visible.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3222,6 +3180,35 @@ automatically after the command name and each space.</p>
 <li><p><strong>preview_lines</strong> (<em>int</em><em> | </em><em>None</em>) – Body lines shown while collapsed. <code class="docutils literal notranslate"><span class="pre">None</span></code> shows the whole body.</p></li>
 <li><p><strong>notice</strong> (<em>str</em>) – Line shown inside a collapsed box, for example a saved file path.</p></li>
 <li><p><strong>accent</strong> (<em>str</em>) – Rich color for the box border and header, for example <code class="docutils literal notranslate"><span class="pre">magenta</span></code>.</p></li>
+<li><p><strong>header_style</strong> (<em>str</em>) – Rich style for the header. Empty uses <code class="docutils literal notranslate"><span class="pre">bold</span></code> with the accent.</p></li>
+<li><p><strong>thinking</strong> (<em>str</em>) – Reasoning text. It shows folded, and dim when the box is expanded.</p></li>
+<li><p><strong>tools</strong> (<em>str</em>) – Tool activity text. It shows folded, and in tool color when the box is expanded.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brave_tui_sdk.sdk_runtime.TuiSdkRuntime.replace_last_bottom_panel">
+<span class="sig-name descname"><span class="pre">replace_last_bottom_panel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">header</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">footer_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dim'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preview_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">accent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cyan'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header_style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thinking</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brave_tui_sdk/sdk_runtime.html#TuiSdkRuntime.replace_last_bottom_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brave_tui_sdk.sdk_runtime.TuiSdkRuntime.replace_last_bottom_panel" title="Link to this definition">¶</a></dt>
+<dd><p>Replace the newest transcript box, or append one when the panel is empty.</p>
+<p>Use it to update the box of a run while the run goes. Earlier boxes stay.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>header</strong> (<em>str</em>) – First line inside the box.</p></li>
+<li><p><strong>body</strong> (<em>str</em>) – Output text. Longer than <code class="docutils literal notranslate"><span class="pre">preview_lines</span></code> it collapses until ctrl+o expands it.</p></li>
+<li><p><strong>footer</strong> (<em>str</em>) – Optional last line inside the box.</p></li>
+<li><p><strong>footer_style</strong> (<em>str</em>) – Rich style for the footer.</p></li>
+<li><p><strong>preview_lines</strong> (<em>int</em><em> | </em><em>None</em>) – Body lines shown while collapsed. <code class="docutils literal notranslate"><span class="pre">None</span></code> shows the whole body.</p></li>
+<li><p><strong>notice</strong> (<em>str</em>) – Line shown inside a collapsed box.</p></li>
+<li><p><strong>accent</strong> (<em>str</em>) – Rich color for the box border and header.</p></li>
+<li><p><strong>header_style</strong> (<em>str</em>) – Rich style for the header. Empty uses <code class="docutils literal notranslate"><span class="pre">bold</span></code> with the accent.</p></li>
+<li><p><strong>thinking</strong> (<em>str</em>) – Reasoning text. It shows folded, and dim when the box is expanded.</p></li>
+<li><p><strong>tools</strong> (<em>str</em>) – Tool activity text. It shows folded, and in tool color when the box is expanded.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

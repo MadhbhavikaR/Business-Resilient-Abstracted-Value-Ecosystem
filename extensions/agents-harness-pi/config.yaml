@@ -1,5 +1,0 @@
-# Default values for the agents-harness-pi extension.
-settings_schema:
-  descriptions:
-    exact: {}
-    regex: {}

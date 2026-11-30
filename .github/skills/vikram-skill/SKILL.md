@@ -21,12 +21,14 @@ Scope: skills only, for now. Other gates are added later.
 
 ## Routing Procedure
 
-The routing logic lives in `/Users/5606609/Documents/AI/V.I.K.R.A.M/agents/skills/skills/skill-management/skill-router/SKILL.md`. Read that file and follow it. Do not load every `SKILL.md` into context.
+In this file, `<VIKRAM_ROOT>` is the root folder of your V.I.K.R.A.M checkout.
+
+The routing logic lives in `<VIKRAM_ROOT>/agents/skills/skills/skill-management/skill-router/SKILL.md`. Read that file and follow it. Do not load every `SKILL.md` into context.
 
 1. Derive exactly five intents from the user request: short lowercase phrases of 2-6 words, including synonyms.
 2. Run the router from the workspace root. Try uv first, then fall back to python3:
-   - `uv run --no-project python /Users/5606609/Documents/AI/V.I.K.R.A.M/agents/skills/skills/skill-management/skill-router/scripts/python/skill_router.py query "<task text>" --intent "<intent 1>" --intent "<intent 2>" --intent "<intent 3>" --intent "<intent 4>" --intent "<intent 5>"`
-   - Fallback: `python3 /Users/5606609/Documents/AI/V.I.K.R.A.M/agents/skills/skills/skill-management/skill-router/scripts/python/skill_router.py query ...` with the same arguments.
+   - `uv run --no-project python <VIKRAM_ROOT>/agents/skills/skills/skill-management/skill-router/scripts/python/skill_router.py query "<task text>" --intent "<intent 1>" --intent "<intent 2>" --intent "<intent 3>" --intent "<intent 4>" --intent "<intent 5>"`
+   - Fallback: `python3 <VIKRAM_ROOT>/agents/skills/skills/skill-management/skill-router/scripts/python/skill_router.py query ...` with the same arguments.
 3. The router returns at least 3 results when available. Pass `--limit N` only when more candidates are needed.
 4. Read the file named in the `Read directly:` line of the output. Open other results only if the primary skill does not cover a required step.
 5. State the selected skill and a one-line rationale, then run the next action under that skill.

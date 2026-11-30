@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from brave.core.bus.bus import Bus
-from brave.core.bus.output import Output
+from brave_core_sdk.output import Output
 from brave.core.config.models import Config
 from brave.core.exceptions.extension_not_found_error import ExtensionNotFoundError
-from brave.core.extensions.cli_contract import CliExtensionContract
-from brave.core.extensions.contract import ExtensionContract
+from brave_core_sdk.cli_extension_contract import CliExtensionContract
+from brave_core_sdk.extension import ExtensionContract
 from brave.core.extensions.lifecycle import (
     STATE_ACTIVE,
     STATE_INITIALIZED,
@@ -23,8 +24,11 @@ from brave.engine.logging_setup import configure_logging
 from brave.engine.owner_scoped_service import OwnerScopedService
 from brave.engine.services import ServiceRegistry
 from brave_core_sdk.blocking_gate import BLOCKING_CHANNEL, BLOCKING_GATE_SERVICE, BlockingGate
+from brave_core_sdk.cli_catalog_entry import CliCatalogEntry
+from brave_core_sdk.cli_catalog_service import CLI_CATALOG_SERVICE, CliCatalogService
 
 RESULTS_CHANNEL = "results"
+_HARNESS_CAPABILITY_PREFIX = "agents.invoke."
 
 _logger = logging.getLogger(__name__)
 
@@ -63,7 +67,20 @@ class Engine:
                 BLOCKING_GATE_SERVICE,
                 BlockingGate(lambda output: self._bus.publish(BLOCKING_CHANNEL, output)),
             )
+        if CLI_CATALOG_SERVICE not in self._services:
+            self._services.add(CLI_CATALOG_SERVICE, CliCatalogService(self._cli_catalog_entries))
         self._extensions: dict[str, ExtensionContract] = {}
+        self._extension_roots: dict[str, Path | None] = {}
+
+    def _cli_catalog_entries(self) -> list[CliCatalogEntry]:
+        # Local import: brave.exec_cli imports brave.engine, so a top-level import cycles.
+        from brave.exec_cli.command_catalog import CommandCatalog
+
+        catalog = CommandCatalog.build(self._extensions, self._config)
+        return [
+            CliCatalogEntry(extension_name=entry.extension_name, command=entry.command)
+            for entry in catalog.entries()
+        ]
 
     @property
     def bus(self) -> Bus:
@@ -125,14 +142,22 @@ class Engine:
                 self._validate_cli_contract(extension)
                 self._lifecycle.register(extension)
                 section = self._config.section(f"extensions.{name}")
+                if any(
+                    capability.startswith(_HARNESS_CAPABILITY_PREFIX) for capability in manifest.capabilities
+                ):
+                    section["agents"] = self._config.section("agents")
                 self._lifecycle.initialize(extension, config=section)
                 self._lifecycle.activate(extension)
                 started_in_attempt.append(extension)
+                root = manifest.resource_root()
+                self._extension_roots[name] = root
                 context = EngineContext(
                     name=name,
                     config=self._config,
                     bus=self._bus,
                     services=self._services.bound_to(name),
+                    registry=registry,
+                    root=root,
                 )
                 for service_name, instance in dict(extension.provide_services(context) or {}).items():
                     if isinstance(instance, OwnerScopedService):
@@ -205,6 +230,7 @@ class Engine:
                     config=self._config,
                     bus=self._bus,
                     services=self._services.bound_to(name),
+                    root=self._extension_roots.get(name),
                 )
                 for output in self._extensions[name].run(context) or []:
                     if not isinstance(output, Output):

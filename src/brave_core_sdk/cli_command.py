@@ -77,12 +77,21 @@ class CliCommand:
             elif parameter.default is not None:
                 resolved[parameter.name] = parameter.default
         if missing:
-            example = " ".join(f"{name}=<value>" for name in missing)
+            example = " ".join(
+                self._input_example(parameter) for parameter in self.parameters if parameter.name in missing
+            )
             raise ValueError(
                 f"missing required input(s) for {self.name}: {', '.join(missing)}. "
                 f"fix: brave exec {self.name} {example}"
             )
         return resolved
+
+    @staticmethod
+    def _input_example(parameter: CliParameter) -> str:
+        """Return the CLI form of one input: a bare value for positionals, else a flag."""
+        if parameter.positional:
+            return "<value>"
+        return f"--{parameter.name.replace('_', '-')} <value>"
 
     def invoke(self, supplied: dict[str, str]) -> CliResult:
         """Validate the inputs and run the handler.

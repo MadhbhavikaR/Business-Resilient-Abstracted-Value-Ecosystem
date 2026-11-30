@@ -32,21 +32,23 @@ class LoginScreen(ModalScreen[None]):
     class Submitted(Message):
         """Raised when the user submits master key input."""
 
-        def __init__(self, master_key: str, confirmation: str | None) -> None:
+        def __init__(self, master_key: str, confirmation: str | None, screen: "LoginScreen") -> None:
             super().__init__()
             self.master_key = master_key
             self.confirmation = confirmation
+            self.screen = screen
 
     def __init__(
         self,
         requires_confirmation: bool,
         *,
+        locked: bool = False,
         config_overrides: dict[str, str] | None = None,
     ) -> None:
         super().__init__(id="login-page")
         self._requires_confirmation = bool(requires_confirmation)
+        self._locked = bool(locked)
         self._config_overrides = dict(config_overrides or {})
-        self._dismiss_key = self._config_value("data-key-dismiss", "b").strip().lower()
         self._escape_key = self._config_value("data-key-escape", "escape").strip().lower()
 
     def compose(self) -> ComposeResult:
@@ -83,7 +85,11 @@ class LoginScreen(ModalScreen[None]):
         self.query_one("#brave-tui-login-page-key", Input).focus()
 
     def on_key(self, event: Key) -> None:
-        if event.key.lower() in {self._escape_key, self._dismiss_key}:
+        # A locked screen closes only after a correct master key. Typed
+        # characters bubble here too, so the dismiss key must not close it.
+        if self._locked:
+            return
+        if event.key.lower() == self._escape_key:
             self.dismiss(None)
             event.stop()
 
@@ -101,8 +107,19 @@ class LoginScreen(ModalScreen[None]):
         if self._requires_confirmation and confirmation is None:
             return
 
-        self.post_message(self.Submitted(master_key, confirmation))
-        self.dismiss(None)
+        self.post_message(self.Submitted(master_key, confirmation, self))
+        if not self._locked:
+            self.dismiss(None)
+
+    def apply_result(self, *, unlocked: bool, message: str) -> None:
+        """Close after a correct key. Keep the locked prompt open and show the error otherwise."""
+        if not self._locked:
+            return
+        if unlocked:
+            self.dismiss(None)
+            return
+        self.query_one("#brave-tui-login-page-key", Input).value = ""
+        self._show_message(message)
 
     def _master_key_value(self) -> str:
         return self.query_one("#brave-tui-login-page-key", Input).value.strip()

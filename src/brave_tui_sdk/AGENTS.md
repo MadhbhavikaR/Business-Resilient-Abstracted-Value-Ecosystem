@@ -4,7 +4,7 @@
 Public TUI contract. Extensions use it to add commands, surfaces, events, state, and workflow steps to the command center.
 
 ## Local Contracts
-- Keep these namespaces stable: `commands`, `capabilities`, `events`, `surfaces`, `status`, `notifications`, `artifacts`, `state`, `workflow`, `runtime`. Do not rename or remove them without a new ADR.
+- Keep these namespaces stable: `commands`, `capabilities`, `events`, `surfaces`, `status`, `notifications`, `artifacts`, `canvas`, `state`, `workflow`, `runtime`. Do not rename or remove them without a new ADR.
 - Expose the namespaces through `TuiExtensionSdk` (`extension_sdk.py`). Extensions read them from `context.services["tui.sdk"]`.
 - Call each `runtime.*` method on `.runtime`. Calling it on another namespace fails at load time.
 - Keep Textual imports out of extensions. The SDK owns the Textual boundary.

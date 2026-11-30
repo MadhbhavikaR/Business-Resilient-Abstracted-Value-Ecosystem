@@ -43,12 +43,12 @@ The hooks that the host calls, in order:
 
 | Hook | Signature | Purpose |
 | --- | --- | --- |
-| `on_initialize` | `on_initialize(self, config: object \| None = None) -> None` | Read the settings. Runs first. |
+| `on_initialize` | `on_initialize(self, config: object \| None = None) -> None` | Read the settings. |
 | `on_activate` | `on_activate(self) -> None` | Start work that needs the settings. |
 | `provide_services` | `provide_services(self, context: object) -> dict[str, object]` | Return the services to publish. The keys are capability names. |
-| `run` | `run(self, context: object) -> list[Output]` | Return messages to publish on the results channel. Runs only for active extensions. |
-| `on_stop` | `on_stop(self) -> None` | Release resources. Runs in reverse start order. |
-| `cli_commands` | `cli_commands(self) -> tuple[CliCommand, ...]` | Return the commands for `brave exec`. |
+| `run` | `run(self, context: object) -> list[Output]` | Return messages to publish on the results channel. |
+| `on_stop` | `on_stop(self) -> None` | Release resources. |
+| `cli_commands` | `cli_commands(self, config: Mapping[str, Any]) -> tuple[CliCommand, ...]` | Return the commands for `brave exec`. `config` is the `extensions.<name>` settings section, the same mapping that `on_initialize` receives. Use it to build command choices from settings. |
 | `cli_contract` | `cli_contract(self) -> CliExtensionContract` | Return the command contract. The default builds it from `cli_commands`. |
 
 Example:
@@ -110,7 +110,7 @@ GREET = CliCommand(
 )
 ```
 
-Set `exit_code` to `1` to report a failed command. The default is `0`.
+The default `exit_code` of `CliResult` is `0`.
 
 ## Messages (bus)
 
@@ -131,7 +131,7 @@ Read [core-bus.md](./core-bus.md) before you publish messages.
 | Symbol | Purpose |
 | --- | --- |
 | `BlockingEvent` | One open block. Fields: `event_id`, `kind`, `reason`. |
-| `BlockingGate` | Opens and closes blocks. A block stops work that waits for it. |
+| `BlockingGate` | Opens and closes blocks. |
 
 `BlockingGate` methods:
 
@@ -153,7 +153,19 @@ The module also defines these constants:
 | `BLOCKING_GATE_SERVICE` | `"blocking.gate"` |
 | `SECRETS_LOCKED_KIND` | `"secrets.locked"` |
 
-These constants are exported from `brave_core_sdk.blocking_gate`. They are not in the top-level `__all__`.
+Import these constants from `brave_core_sdk.blocking_gate`.
+
+## Command catalog
+
+| Symbol | Purpose |
+| --- | --- |
+| `CliCatalogEntry` | One headless command. Fields: `extension_name`, `command` (a `CliCommand`). |
+| `CliCatalogService` | Lists every headless command of the started extensions. Method: `entries()`. |
+| `CLI_CATALOG_SERVICE` | `"cli.catalog"`. The engine registers the service under this name. |
+
+Read the catalog with `context.services.get(CLI_CATALOG_SERVICE).entries()`. Declare `cli.catalog` in `required_capabilities`. Each call rebuilds the list. See [ADR-0025](../adr/adr-0025-expose-cli-catalog-as-core-service.md).
+
+Import these names from `brave_core_sdk`. The service class lives in `brave_core_sdk.cli_catalog_service`.
 
 ## Completion (command line input)
 
@@ -163,10 +175,10 @@ Completion providers suggest values when a user types a command. They return `Co
 | --- | --- |
 | `CompletionItem` | One suggestion. Fields: `value`, `description`. |
 | `CompletionProvider` | Protocol. A method `complete(command_token, suffix_text)` returns a tuple of `CompletionItem`. |
-| `CliCompletionProvider` | Suggests the names of the commands of an extension. Fields: `commands`. |
-| `ValueCompletionProvider` | Suggests values from a function. Fields: `command_token`, `values` (a function that returns the values), `description`. |
-| `LiteralArgumentCompletionProvider` | Suggests fixed words at one position. Fields: `command_token`, `position`, `literals`, `description`. |
-| `LocalPathCompletionProvider` | Suggests local file paths. Fields: `command_token`, `scheme` (default `"local"`). |
+| `CliCompletionProvider` | Suggests the names of the commands of an extension. |
+| `ValueCompletionProvider` | Suggests values from a function. |
+| `LiteralArgumentCompletionProvider` | Suggests fixed words at one position. |
+| `LocalPathCompletionProvider` | Suggests local file paths. |
 
 ```python
 from brave_core_sdk import LiteralArgumentCompletionProvider
@@ -185,18 +197,18 @@ Session state is data that a session keeps between runs.
 
 | Symbol | Purpose |
 | --- | --- |
-| `SessionStateProvider` | Protocol. Your provider has a `key` and the methods `capture()`, `working_directory()`, and `restore(state, fallback_cwd)`. |
+| `SessionStateProvider` | Protocol. Methods: `capture()`, `working_directory()`, and `restore(state, fallback_cwd)`. |
 | `SessionStateRegistry` | Holds providers. Methods: `register(provider)`, `keys()`, `capture()`, `working_directory()`, `restore(state, fallback_cwd)`. |
 | `default_session_state_registry()` | Returns the shared registry. |
 
-Use `default_session_state_registry().register(provider)` to add a provider. The `key` of each provider must be unique.
+Use `default_session_state_registry().register(provider)` to add a provider.
 
 ## Workflows
 
 | Symbol | Purpose |
 | --- | --- |
 | `ServerlessWorkflowCatalog` | Loads workflow files from a folder. Methods: `load_from_directory(directory)`, `get(workflow_id)`, `ids()`. |
-| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, `source_path`. Properties: `default_inputs`, `input_schema`. |
+| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, `source_path`. |
 | `WorkflowInputResolver` | Builds the input values of one run. |
 | `WorkflowInputPrompter` | Protocol. A method `ask(name, spec)` returns the text answer for one input. |
 | `TerminalWorkflowInputPrompter` | Asks for inputs in a terminal. |
@@ -210,11 +222,11 @@ Use `default_session_state_registry().register(provider)` to add a provider. The
 4. The schema `default`.
 5. `prompter`: asked only for required inputs that are still missing.
 
-The resolver accepts a schema `default`. The `workflows` extension also applies it at run time. The order is: the schema `default`, then `brave.inputs`, then the caller's values. See [core-workflow.md](./core-workflow.md).
+See [core-workflow.md](./core-workflow.md) for how workflows use these inputs.
 
 ## Interaction subpackage
 
-Import these symbols from the `brave_core_sdk.interaction` package. The package `__init__` does not re-export them. Use the import shown in [core-interaction.md](./core-interaction.md).
+Import these symbols from the `brave_core_sdk.interaction` package. See [core-interaction.md](./core-interaction.md).
 
 | Symbol | Purpose |
 | --- | --- |
@@ -236,12 +248,3 @@ See [extension-cli.md](./extension-cli.md).
 
 ## Not in the public surface
 
-These modules exist in the package but are not exported. Do not import them from your extension:
-
-- `DefaultCliContractPolicy` builds a contract from the commands of an extension.
-- `ExtensionMetadata` holds the metadata of an extension.
-
-## Not verified on a live host
-
-- Every method of `CliExtensionContract` and `ServerlessWorkflowCatalog` was read in code, not run in a host.
-- The `brave_core_sdk.interaction` import paths were read in code. The package does not re-export the names, so the import path can change in a later release.
