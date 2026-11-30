@@ -1,10 +1,10 @@
 <screen id="auth-personal-access-token-screen">
-  <section id="auth-personal-access-token-popup">
-    <h2 id="auth-pat-title">Personal Access Token</h2>
+  <section id="brave-auth-personal-access-token-popup">
+    <h2 id="brave-auth-pat-title">Personal Access Token</h2>
     <p id="auth-pat-hint">Submit: Enter | Cancel: Esc</p>
     <p id="auth-pat-message">Provide a personal access token for this provider.</p>
     <input id="auth-pat-token" secret="true" onchange="change" placeholder="Personal access token" />
-    <p id="auth-pat-feedback">${feedback}</p>
+    <p id="brave-auth-pat-feedback">${feedback}</p>
     <button id="submit">Submit</button>
     <button id="cancel">Cancel</button>
   </section>
