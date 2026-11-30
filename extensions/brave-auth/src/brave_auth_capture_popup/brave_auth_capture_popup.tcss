@@ -1,4 +1,4 @@
-#auth-capture-popup {
+#brave-auth-capture-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -9,11 +9,11 @@
   overflow-y: auto;
 }
 
-#auth-capture-popup-title {
+#brave-auth-capture-popup-title {
   text-style: bold;
   color: #88dfff;
 }
 
-#auth-capture-popup-notice {
+#brave-auth-capture-popup-notice {
   color: $warning;
 }
