@@ -98,6 +98,10 @@ class ReleaseUpdateNotifier:
             allow_redirects=True,
         )
         status = int(response.status or 0)
+        if status == 404:
+            # GitHub returns 404 when the repository has no published releases.
+            # Treat that as "no updates available" rather than a runtime failure.
+            return {"assets": []}
         if not 200 <= status < 300:
             raise ValueError(f"latest release check failed with status {status}: {response.text}")
         payload = json.loads(response.text)
