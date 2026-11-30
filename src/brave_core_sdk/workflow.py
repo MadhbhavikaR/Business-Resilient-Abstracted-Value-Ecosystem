@@ -6,8 +6,9 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
+from jsonschema import Draft7Validator
+from jsonschema.validators import RefResolver
 from serverlessworkflow.sdk.workflow import Workflow
-from serverlessworkflow.sdk.workflow_validator import WorkflowValidator
 
 from brave_core_sdk.serverless_workflow_definition import ServerlessWorkflowDefinition
 
@@ -61,11 +62,11 @@ class ServerlessWorkflowCatalog:
             ValueError: If a file is invalid, a workflow has no id, or ids collide.
 
         """
-        cls._prepare_validator_schema()
+        validator = cls._build_validator()
         definitions: dict[str, ServerlessWorkflowDefinition] = {}
         for path in paths:
             workflow = Workflow.from_source(path.read_text(encoding="utf-8"))
-            WorkflowValidator(workflow).validate()
+            validator.validate(json.loads(workflow.to_json()))
             workflow_id = str(workflow.id or "").strip()
             if not workflow_id:
                 raise ValueError(f"workflow file '{path.name}' has no id")
@@ -87,12 +88,30 @@ class ServerlessWorkflowCatalog:
         return tuple(sorted(self._definitions))
 
     @classmethod
-    def _prepare_validator_schema(cls) -> None:
-        if WorkflowValidator.json_schema_content:
-            return
-        if not cls._SCHEMA_PATH.exists():
+    def _build_validator(cls) -> Draft7Validator:
+        """Build a validator from the vendored 0.8 schema bundle.
+
+        The legacy Serverless Workflow SDK calls ``jsonschema.validate``, which
+        re-validates the schema against Draft 7's meta-schema on every workflow.
+        Its legacy resolver fails while resolving that meta-schema itself.
+        The vendored schema bundle is trusted project data, so validate workflow
+        instances directly and resolve external references from local schema files.
+        """
+        schema_dir = cls._SCHEMA_PATH.parent
+        if not cls._SCHEMA_PATH.is_file():
             raise ValueError(f"missing local workflow schema: {cls._SCHEMA_PATH}")
+
         schema = json.loads(cls._SCHEMA_PATH.read_text(encoding="utf-8"))
-        if isinstance(schema, dict):
-            schema["$id"] = cls._SCHEMA_PATH.resolve().as_uri()
-        WorkflowValidator.json_schema_content = schema
+        store: dict[str, dict[str, object]] = {}
+        for schema_path in schema_dir.glob("*.json"):
+            document = json.loads(schema_path.read_text(encoding="utf-8"))
+            schema_id = document.get("$id")
+            if isinstance(schema_id, str):
+                store[schema_id] = document
+
+        schema_id = schema.get("$id")
+        if isinstance(schema_id, str):
+            store[schema_id] = schema
+
+        resolver = RefResolver.from_schema(schema, store=store)
+        return Draft7Validator(schema, resolver=resolver)
