@@ -14,7 +14,7 @@ dependencies = [
     "packaging>=26.3",
     "pydantic>=2.10",
     "pyte>=0.8.2",
-    "pyyaml==6.0",
+    "pyyaml>=6.0.3,<7",
     "serverlessworkflow.sdk>=1.0.0",
     "textual>=8.2.8",
     "textual-serve>=1.1.3",
