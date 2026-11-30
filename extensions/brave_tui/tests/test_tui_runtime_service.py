@@ -79,7 +79,7 @@ class TestTuiRuntimeService:
     def test_runtime_receives_extension_root_before_initialization(self) -> None:
         _StubTuiRuntime.created.clear()
         service = TuiRuntimeService({})
-        extension_root = Path("/tmp/brave-tui-extension")
+        extension_root = Path("brave-tui-extension")
 
         runtime = service.runtime(_StubContext(None, root=extension_root))
 
