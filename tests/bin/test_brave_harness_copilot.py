@@ -36,7 +36,7 @@ def _run(args: list[str], env_extra: dict[str, str] | None = None) -> subprocess
 def _fake_runtime(tmp_path: Path) -> Path:
     tmp_path.mkdir(parents=True, exist_ok=True)
     exe = tmp_path / "copilot"
-    exe.write_text("#!/bin/sh\\necho fake\\n", encoding="utf-8")
+    exe.write_text("#!/bin/sh\necho fake\n", encoding="utf-8")
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
     return exe
 
@@ -45,7 +45,7 @@ def _isolated_environment(tmp_path: Path, runtime: Path | None = None) -> dict[s
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
     uv = bin_dir / "uv"
-    uv.write_text("#!/bin/sh\\necho \\"$FAKE_COPILOT_CACHE_PATH\\"\\n", encoding="utf-8")
+    uv.write_text("#!/bin/sh\necho \"$FAKE_COPILOT_CACHE_PATH\"\n", encoding="utf-8")
     uv.chmod(uv.stat().st_mode | stat.S_IXUSR)
     return {
         "PATH": f"{bin_dir}:/usr/bin:/bin",
