@@ -74,7 +74,7 @@ class BrowserLauncher:
                 f"{endpoint}/json/version",
                 headers={"Accept": "application/json"},
             )
-            with urllib.request.urlopen(request, timeout=1):
+            with urllib.request.urlopen(request, timeout=1):  # nosec B310: fixed loopback CDP endpoint
                 return True
         except (urllib.error.URLError, OSError):
             return False
