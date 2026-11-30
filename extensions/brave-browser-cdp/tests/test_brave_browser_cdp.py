@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -32,7 +33,7 @@ _SETTINGS_CONFIG: dict[str, Any] = {
     "browser": "edge",
     "browser_path": "/usr/bin/edge",
     "cdp_port": 9222,
-    "profile_dir": "/tmp/profile",
+    "profile_dir": "test-profile",
     "capture_timeout_seconds": 30,
     "auth_provider": "",
     "auth_env": "",
@@ -40,7 +41,10 @@ _SETTINGS_CONFIG: dict[str, Any] = {
 
 
 def _settings(**overrides: object) -> BraveBrowserCdpSettings:
-    return BraveBrowserCdpSettings.from_mapping({**_SETTINGS_CONFIG, **overrides})
+    config = {**_SETTINGS_CONFIG, **overrides}
+    if "profile_dir" not in overrides:
+        config["profile_dir"] = tempfile.gettempdir() + "/brave-browser-cdp-test-profile"
+    return BraveBrowserCdpSettings.from_mapping(config)
 
 
 def _spec() -> dict[str, Any]:
