@@ -7,10 +7,11 @@ import time
 
 import pytest
 
-pytestmark = pytest.mark.skipif(os.name == "nt", reason="PTY sessions need POSIX")
-
-pty_session = pytest.importorskip("pty_session")
-PtySession = pty_session.PtySession
+if os.name == "nt":
+    pytestmark = pytest.mark.skipif(os.name == "nt", reason="PTY sessions need POSIX")
+    PtySession = None
+else:
+    from brave_terminal.brave_terminal_pty_session import PtySession
 
 
 def _wait_for_text(session: object, needle: str, timeout: float = 5.0) -> str:
