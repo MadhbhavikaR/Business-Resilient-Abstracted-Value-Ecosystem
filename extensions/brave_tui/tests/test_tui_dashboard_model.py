@@ -13,17 +13,17 @@ class TestWorkspaceScreenModel:
     def test_preserves_constructor_values(self) -> None:
         model = WorkspaceScreenModel(
             session_status="active",
-            workspace="/tmp/workspace",
+            workspace="/workspace",
         )
 
         assert model.session_status == "active"
-        assert model.workspace == "/tmp/workspace"
+        assert model.workspace == "/workspace"
 
     def test_rejects_attribute_mutation(self) -> None:
         model = WorkspaceScreenModel(
             session_status="active",
-            workspace="/tmp/workspace",
+            workspace="/workspace",
         )
 
         with pytest.raises(FrozenInstanceError):
-            model.workspace = "/tmp/other"  # type: ignore[misc]
+            model.workspace = "/workspace/other"  # type: ignore[misc]
