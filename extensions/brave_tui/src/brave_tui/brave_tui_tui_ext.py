@@ -33,8 +33,8 @@ class TuiExtension(ExtensionContract):
 
     def provide_services(self, context) -> dict[str, object]:
         """Expose the TUI SDK service surface."""
-        runtime = self._runtime_service.runtime()
         self._runtime_service.apply_general_config(context)
+        runtime = self._runtime_service.runtime(context)
         services = getattr(context, "services", None) if context is not None else None
         self._runtime_service.bind_services(services)
         sdk = runtime.extension_sdk()
