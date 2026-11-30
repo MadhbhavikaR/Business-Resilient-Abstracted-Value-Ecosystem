@@ -125,3 +125,10 @@ extension_paths = [
     "examples/extensions/workflow-dsl-demo",
 ]
 # END AUTO-GENERATED: BRAVE extension wheels
+
+# The legacy Serverless Workflow SDK hard-pins PyYAML 6.0.
+# Override that transitive constraint until the SDK dependency is replaced or fixed upstream.
+[tool.uv]
+override-dependencies = [
+    "pyyaml>=6.0.3,<7",
+]
