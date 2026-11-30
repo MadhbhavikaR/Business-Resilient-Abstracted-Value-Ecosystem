@@ -1,4 +1,4 @@
-#auth-authorization-header-popup {
+#brave-auth-authorization-header-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -9,11 +9,11 @@
   overflow-y: auto;
 }
 
-#auth-authorization-header-title {
+#brave-auth-authorization-header-title {
   text-style: bold;
   color: #88dfff;
 }
 
-#auth-authorization-header-feedback {
+#brave-auth-authorization-header-feedback {
   color: $error;
 }
