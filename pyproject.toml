@@ -32,6 +32,7 @@ brave = "brave.run:main"
 [dependency-groups]
 dev = [
     "github-copilot-sdk>=1.0.31",
+    "networkx==3.6.1",
     "textual-dev>=1.8.0",
     "pytest>=8.0",
     "ruff>=0.5.0",
