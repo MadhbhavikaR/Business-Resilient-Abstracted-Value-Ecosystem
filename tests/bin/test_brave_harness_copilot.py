@@ -1,7 +1,7 @@
-"""Tests for bin/harness/brave-harness-copilot.sh.
+"""Hermetic tests for bin/harness/brave-harness-copilot.sh.
 
-These tests never download a runtime. Tests that need "no runtime present"
-skip when a cached runtime already exists on the machine.
+A stub uv controls runtime-cache discovery so tests never depend on the
+developer's machine and never download a runtime.
 """
 
 from __future__ import annotations
@@ -11,11 +11,8 @@ import stat
 import subprocess
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "bin" / "harness" / "brave-harness-copilot.sh"
-
 
 _HARNESS_ENV_KEYS = {"COPILOT_CLI_PATH", "COPILOT_SKIP_CLI_DOWNLOAD"}
 
@@ -37,14 +34,23 @@ def _run(args: list[str], env_extra: dict[str, str] | None = None) -> subprocess
 
 
 def _fake_runtime(tmp_path: Path) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     exe = tmp_path / "copilot"
-    exe.write_text("#!/bin/sh\necho fake\n", encoding="utf-8")
+    exe.write_text("#!/bin/sh\\necho fake\\n", encoding="utf-8")
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
     return exe
 
 
-def _runtime_present_without_override() -> bool:
-    return _run(["check"]).returncode == 0
+def _isolated_environment(tmp_path: Path, runtime: Path | None = None) -> dict[str, str]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    uv = bin_dir / "uv"
+    uv.write_text("#!/bin/sh\\necho \\"$FAKE_COPILOT_CACHE_PATH\\"\\n", encoding="utf-8")
+    uv.chmod(uv.stat().st_mode | stat.S_IXUSR)
+    return {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "FAKE_COPILOT_CACHE_PATH": str(runtime) if runtime is not None else "",
+    }
 
 
 def test_script_is_executable() -> None:
@@ -91,25 +97,22 @@ def test_install_refuses_when_override_is_set(tmp_path: Path) -> None:
     assert "fix:" in result.stderr
 
 
-def test_install_is_noop_when_runtime_present() -> None:
-    if not _runtime_present_without_override():
-        pytest.skip("no runtime on this machine; the no-op path needs one")
-    result = _run(["install", "--yes"])
+def test_install_is_noop_when_runtime_present(tmp_path: Path) -> None:
+    runtime = _fake_runtime(tmp_path / "cache")
+    result = _run(["install", "--yes"], _isolated_environment(tmp_path, runtime))
     assert result.returncode == 0
     assert "Nothing to install" in result.stdout
 
 
-def test_install_without_consent_and_no_tty_exits_two() -> None:
-    if _runtime_present_without_override():
-        pytest.skip("a runtime is already present; install returns before the consent check")
-    result = _run(["install"])
+def test_install_without_consent_and_no_tty_exits_two(tmp_path: Path) -> None:
+    result = _run(["install"], _isolated_environment(tmp_path))
     assert result.returncode == 2
     assert "fix: rerun with --yes" in result.stderr
 
 
-def test_install_respects_download_block() -> None:
-    if _runtime_present_without_override():
-        pytest.skip("a runtime is already present; install returns before the download block")
-    result = _run(["install", "--yes"], {"COPILOT_SKIP_CLI_DOWNLOAD": "1"})
+def test_install_respects_download_block(tmp_path: Path) -> None:
+    env = _isolated_environment(tmp_path)
+    env["COPILOT_SKIP_CLI_DOWNLOAD"] = "1"
+    result = _run(["install", "--yes"], env)
     assert result.returncode == 1
     assert "COPILOT_SKIP_CLI_DOWNLOAD" in result.stderr
