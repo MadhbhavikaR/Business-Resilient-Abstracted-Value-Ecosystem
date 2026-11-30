@@ -32,7 +32,6 @@ class TestReleaseUpdateNotifier:
         assert notifier._is_newer_version("v1.10.0", "v1.2.9") is True
         assert notifier._is_newer_version("v2.0.0", "v2.0.0") is False
 
-
     def test_missing_latest_release_is_treated_as_no_updates(self) -> None:
         class _Response:
             status = 404
