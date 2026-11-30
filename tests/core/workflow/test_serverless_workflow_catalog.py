@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from jsonschema.exceptions import ValidationError
 
 from brave_core_sdk.workflow import ServerlessWorkflowCatalog
 
@@ -17,6 +18,8 @@ def _write_workflow(path: Path, workflow_id: str) -> None:
                 "name: Demo flow",
                 "version: '1.0.0'",
                 "specVersion: '0.8'",
+                "timeouts:",
+                "  workflowExecTimeout: PT5M",
                 "metadata:",
                 '  brave.inputs: \'{"developer":"Extension developer"}\'',
                 "start: StepOne",
@@ -60,4 +63,19 @@ def test_catalog_rejects_duplicate_workflow_ids(tmp_path: Path) -> None:
 
 def test_catalog_rejects_empty_directory(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="contains no YAML files"):
+        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+
+def test_catalog_validates_external_timeout_schema_reference(tmp_path: Path) -> None:
+    workflow_path = tmp_path / "invalid_timeout.yaml"
+    _write_workflow(workflow_path, "invalid_timeout")
+    workflow_path.write_text(
+        workflow_path.read_text(encoding="utf-8").replace(
+            "workflowExecTimeout: PT5M",
+            "workflowExecTimeout:\n    unexpected: true",
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValidationError):
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
