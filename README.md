@@ -1,12 +1,6 @@
 # BRAVE: Business Resilient Abstracted Value Ecosystem
 
-BRAVE is a Python-based, extensible data management platform built around the foundational idea of providing easy and best user experience by abstracting the complexities behind the scenes.
-
-BRAVE being an extendable platform with very generic foundation, capabilities are provided by independently developed extensions that communicate with other extensions to perform your work. The Engine discovers extensions, validates prerequisites, resolves dependencies, and executes them in dependency-safe order.
-
-The TUI runs in hybrid interaction mode by default: keyboard and mouse are both supported.
-
-Use slash commands from the command center. Typing `/` opens suggestions immediately. Use `Up/Down` to move through suggestions, `Tab` to insert, and press `Enter` to run.
+BRAVE is a Python-based, extensible data management platform built around Core, Engine, and CLI foundations. Capabilities are provided by independently developed extensions that communicate through the Core output bus using strongly typed outputs. The Engine discovers extensions, validates prerequisites, resolves dependencies, and executes them in dependency-safe order.
 
 ## Project navigation
 
