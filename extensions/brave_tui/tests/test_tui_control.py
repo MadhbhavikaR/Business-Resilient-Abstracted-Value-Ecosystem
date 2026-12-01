@@ -19,7 +19,7 @@ from brave_tui.tui_events.brave_tui_event_bus import EventBus
 @pytest.fixture
 def short_socket_dir() -> Iterator[Path]:
     # Unix socket paths are limited to about 104 bytes on macOS, so avoid pytest's long tmp paths.
-    with tempfile.TemporaryDirectory(prefix="btc-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="btc-") as directory:
         yield Path(directory)
 
 
