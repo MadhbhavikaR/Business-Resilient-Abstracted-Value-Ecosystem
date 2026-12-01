@@ -9,5 +9,8 @@ description = "Expose the headless BRAVE commands to MCP clients over stdio."
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.28,<2"]
 
+[dependency-groups]
+test = ["pytest>=9.2.0"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
