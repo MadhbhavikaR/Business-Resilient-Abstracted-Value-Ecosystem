@@ -1,4 +1,4 @@
-#auth-basic-popup {
+#brave-auth-basic-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -9,11 +9,11 @@
   overflow-y: auto;
 }
 
-#auth-basic-title {
+#brave-auth-basic-title {
   text-style: bold;
   color: #88dfff;
 }
 
-#auth-basic-feedback {
+#brave-auth-basic-feedback {
   color: $error;
 }
