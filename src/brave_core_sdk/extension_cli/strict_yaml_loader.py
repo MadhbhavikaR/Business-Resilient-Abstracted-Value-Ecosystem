@@ -35,4 +35,4 @@ def load_strict_yaml(text: str) -> Any:
         yaml.YAMLError: If the text is not valid YAML.
 
     """
-    return yaml.load(text, Loader=StrictYamlLoader)
+    return StrictYamlLoader(text).get_single_data()

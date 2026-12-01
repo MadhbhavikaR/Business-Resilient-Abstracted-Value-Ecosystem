@@ -15,7 +15,7 @@ class AuthClientCredentialsPopupController(AuthCredentialPopupBase):
     """Confirm the client credentials auth mode. The popup takes no input."""
 
     KIND: ClassVar[str] = "client_credentials"
-    SCREEN_ID: ClassVar[str] = "auth-client-credentials-screen"
+    SCREEN_ID: ClassVar[str] = "brave-auth-client-credentials-screen"
     BSML_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_client_credentials_popup.bsml")
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_client_credentials_popup.tcss")
     MODEL: ClassVar[type[AuthClientCredentialsPopupModel]] = AuthClientCredentialsPopupModel

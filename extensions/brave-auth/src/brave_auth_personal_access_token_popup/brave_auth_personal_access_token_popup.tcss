@@ -1,4 +1,4 @@
-#auth-personal-access-token-popup {
+#brave-auth-personal-access-token-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -9,11 +9,11 @@
   overflow-y: auto;
 }
 
-#auth-pat-title {
+#brave-auth-pat-title {
   text-style: bold;
   color: #88dfff;
 }
 
-#auth-pat-feedback {
+#brave-auth-pat-feedback {
   color: $error;
 }

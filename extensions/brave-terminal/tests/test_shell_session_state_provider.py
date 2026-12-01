@@ -29,7 +29,7 @@ def test_capture_without_session_returns_none() -> None:
 
     assert provider.capture() is None
     assert provider.working_directory() is None
-    assert provider.restore({"cwd": "/tmp"}, None) is True
+    assert provider.restore({"cwd": "/workspace"}, None) is True
 
 
 def test_restore_adopts_saved_cwd_and_env(tmp_path: Path) -> None:

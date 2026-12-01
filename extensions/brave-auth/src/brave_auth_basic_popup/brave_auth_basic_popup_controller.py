@@ -14,11 +14,11 @@ class AuthBasicPopupController(AuthCredentialPopupBase):
     """Collect a username and a password for HTTP basic auth."""
 
     KIND: ClassVar[str] = "basic"
-    SCREEN_ID: ClassVar[str] = "auth-basic-screen"
+    SCREEN_ID: ClassVar[str] = "brave-auth-basic-screen"
     BSML_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_basic_popup.bsml")
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_basic_popup.tcss")
     MODEL: ClassVar[type[AuthBasicPopupModel]] = AuthBasicPopupModel
     FIELDS: ClassVar[Mapping[str, str]] = {
-        "auth-basic-username": "username",
-        "auth-basic-password": "password",
+        "brave-auth-basic-username": "username",
+        "brave-auth-basic-password": "password",
     }

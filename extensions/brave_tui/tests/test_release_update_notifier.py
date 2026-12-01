@@ -31,3 +31,22 @@ class TestReleaseUpdateNotifier:
 
         assert notifier._is_newer_version("v1.10.0", "v1.2.9") is True
         assert notifier._is_newer_version("v2.0.0", "v2.0.0") is False
+
+    def test_missing_latest_release_is_treated_as_no_updates(self) -> None:
+        class _Response:
+            status = 404
+            text = '{"message":"Not Found"}'
+
+        class _HttpClient:
+            def request(self, *_args, **_kwargs):
+                return _Response()
+
+        notifier = ReleaseUpdateNotifier(repository="owner/repo")
+
+        actions = notifier.check(
+            current_cli_version="1.0.0",
+            extension_versions={"auth": "1.0.0"},
+            http_client=_HttpClient(),
+        )
+
+        assert actions == []

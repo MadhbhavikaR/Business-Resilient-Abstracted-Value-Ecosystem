@@ -145,10 +145,15 @@ class TuiRuntime:
     _STYLE_RULE_SELECTOR_RE = re.compile(r"([^{}]+)\{")
     _STYLE_TOKEN_RE = re.compile(r"[#.](?P<token>[a-zA-Z_][a-zA-Z0-9_-]*)")
 
-    def __init__(self, config: dict[str, object] | None = None) -> None:
+    def __init__(
+        self,
+        config: dict[str, object] | None = None,
+        *,
+        extension_root: Path | None = None,
+    ) -> None:
         self._config = dict(config or {})
         self._general_config: dict[str, object] = {}
-        self._extension_root: Path | None = None
+        self._extension_root = extension_root
         self._shared_files: SharedFileStore | None = None
         self._shared_file_worker: SharedFileCleanupWorker | None = None
         self._completion_providers: list[CompletionProvider] = [

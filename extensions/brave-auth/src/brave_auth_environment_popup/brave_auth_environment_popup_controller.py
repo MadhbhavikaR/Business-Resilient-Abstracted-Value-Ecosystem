@@ -13,7 +13,7 @@ class AuthEnvironmentPopupController(AuthCredentialPopupBase):
     """Confirm the environment auth mode. The popup takes no input."""
 
     KIND: ClassVar[str] = "environment"
-    SCREEN_ID: ClassVar[str] = "auth-environment-screen"
+    SCREEN_ID: ClassVar[str] = "brave-auth-environment-screen"
     BSML_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_environment_popup.bsml")
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_environment_popup.tcss")
     MODEL: ClassVar[type[AuthEnvironmentPopupModel]] = AuthEnvironmentPopupModel

@@ -748,7 +748,7 @@ def test_auth_stylesheets_satisfy_extension_selector_contract(tmp_path):
 
     for css_path in css_paths:
         css_text = css_path.read_text(encoding="utf-8")
-        assert runtime._validate_extension_style_sheet("auth", css_text) == []
+        assert runtime._validate_extension_style_sheet("brave-auth", css_text) == []
 
 
 def test_extension_style_scope_names_the_workspace_widget_type():

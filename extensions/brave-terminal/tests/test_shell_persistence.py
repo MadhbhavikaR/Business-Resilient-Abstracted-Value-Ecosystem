@@ -19,15 +19,15 @@ posix_only = pytest.mark.skipif(os.name == "nt", reason="uses POSIX shell comman
 
 
 def test_shell_state_parses_cwd_and_environment() -> None:
-    state = ShellState.parse(b"/tmp/work\0FOO=bar\0EMPTY=\0")
+    state = ShellState.parse(b"/workspace/work\0FOO=bar\0EMPTY=\0")
 
     assert state is not None
-    assert state.cwd == "/tmp/work"
+    assert state.cwd == "/workspace/work"
     assert state.env == {"FOO": "bar", "EMPTY": ""}
 
 
 def test_shell_state_keeps_equals_signs_in_values() -> None:
-    state = ShellState.parse(b"/tmp\0OPTS=a=b=c\0")
+    state = ShellState.parse(b"/workspace\0OPTS=a=b=c\0")
 
     assert state is not None
     assert state.env["OPTS"] == "a=b=c"

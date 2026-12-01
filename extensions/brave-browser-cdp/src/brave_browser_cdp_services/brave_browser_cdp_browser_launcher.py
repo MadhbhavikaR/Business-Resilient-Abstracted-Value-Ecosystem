@@ -70,7 +70,11 @@ class BrowserLauncher:
     @staticmethod
     def _is_ready(endpoint: str) -> bool:
         try:
-            with urllib.request.urlopen(f"{endpoint}/json/version", timeout=1):
+            request = urllib.request.Request(
+                f"{endpoint}/json/version",
+                headers={"Accept": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=1):  # nosec B310: fixed loopback CDP endpoint
                 return True
         except (urllib.error.URLError, OSError):
             return False

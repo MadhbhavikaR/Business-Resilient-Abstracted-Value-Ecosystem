@@ -1,11 +1,11 @@
-<screen id="auth-basic-screen">
-  <section id="auth-basic-popup">
-    <h2 id="auth-basic-title">Basic Authentication</h2>
-    <p id="auth-basic-hint">Submit: Enter | Cancel: Esc</p>
-    <p id="auth-basic-message">Provide username and password for basic authentication.</p>
-    <input id="auth-basic-username" onchange="change" placeholder="Basic username" />
-    <input id="auth-basic-password" secret="true" onchange="change" placeholder="Basic password" />
-    <p id="auth-basic-feedback">${feedback}</p>
+<screen id="brave-auth-basic-screen">
+  <section id="brave-auth-basic-popup">
+    <h2 id="brave-auth-basic-title">Basic Authentication</h2>
+    <p id="brave-auth-basic-hint">Submit: Enter | Cancel: Esc</p>
+    <p id="brave-auth-basic-message">Provide username and password for basic authentication.</p>
+    <input id="brave-auth-basic-username" onchange="change" placeholder="Basic username" />
+    <input id="brave-auth-basic-password" secret="true" onchange="change" placeholder="Basic password" />
+    <p id="brave-auth-basic-feedback">${feedback}</p>
     <button id="submit">Submit</button>
     <button id="cancel">Cancel</button>
   </section>

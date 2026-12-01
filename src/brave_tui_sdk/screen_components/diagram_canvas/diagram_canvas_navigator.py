@@ -39,9 +39,7 @@ class DiagramCanvasNavigator:
                 f"fix: pass one of {', '.join(DIRECTIONS)}."
             )
         if current not in regions:
-            raise ValueError(
-                f"Region {current!r} is not on the canvas. fix: select a key from the regions list."
-            )
+            raise ValueError(f"Selected region {current!r} is unavailable; choose an existing canvas key.")
         origin = regions[current]
         best_key: str | None = None
         best_score = float("inf")

@@ -1,4 +1,4 @@
-#auth-device-popup {
+#brave-auth-device-popup {
   align: left top;
   width: 100%;
   height: 100%;
@@ -6,7 +6,7 @@
   background: transparent;
 }
 
-#auth-device-popup {
+#brave-auth-device-popup {
   width: 100%;
   max-width: 100%;
   height: 100%;
@@ -17,15 +17,15 @@
   overflow-y: auto;
 }
 
-#auth-device-popup-title {
+#brave-auth-device-popup-title {
   text-style: bold;
   color: #88dfff;
 }
 
-#auth-device-popup-code {
+#brave-auth-device-popup-code {
   text-style: bold;
 }
 
-#auth-device-popup-feedback {
+#brave-auth-device-popup-feedback {
   color: $success;
 }
