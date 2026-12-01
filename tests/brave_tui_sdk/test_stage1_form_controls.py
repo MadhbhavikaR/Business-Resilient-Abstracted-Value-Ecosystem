@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from textual.widgets import Checkbox, Input, RadioButton, RadioSet, Select, Static, Switch, TextArea
+from textual.widgets import Checkbox, Input, RadioSet, Select, Static, Switch, TextArea
 
 from brave_tui_sdk.app.brave_app import BraveApp
 from brave_tui_sdk.events.ui_event import UIEvent
@@ -106,7 +106,9 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             app.query_one("#notes", TextArea).text = "note-2"
             app.query_one("#region", Select).value = "eu"
             app.query_one("#updates", Switch).value = False
-            app.query_one("#plan-pro", RadioButton).value = True
+            plan = app.query_one("#plan", RadioSet)
+            plan.focus()
+            await pilot.press("down")
             await pilot.pause()
 
             await pilot.click("#submit-profile")
