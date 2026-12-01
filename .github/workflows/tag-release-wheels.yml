@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v[0-9]*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing semantic-version tag to publish"
+        required: true
+        type: string
 
 permissions: {}
 
@@ -17,12 +23,13 @@ jobs:
       - name: Checkout tagged source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
 
       - name: Validate Semantic Version tag
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           python - <<'PY'
           import os
@@ -48,10 +55,13 @@ jobs:
 
       - name: Require tagged commit on main
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
-            echo "::error::Tag $GITHUB_REF_NAME does not point to a commit on main."
+          tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          if ! git merge-base --is-ancestor "$tagged_sha" refs/remotes/origin/main; then
+            echo "::error::Tag $RELEASE_TAG does not point to a commit on main."
             exit 1
           fi
 
@@ -71,20 +81,21 @@ jobs:
       - name: Build release catalogs
         env:
           RELEASE_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
-          release_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
+          tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          release_epoch="$(git show -s --format=%ct "$tagged_sha")"
           uv run --system-certs python bin/build-catalog.py \
             --wheel-dir output \
             --out-dir output \
             --epoch "$release_epoch" \
             --base-url "https://github.com/$RELEASE_REPOSITORY/releases/download/$RELEASE_TAG/"
 
-      - name: Publish GitHub Release with wheels
+      - name: Upload wheels and catalogs to the existing GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
           shopt -s nullglob
@@ -93,6 +104,19 @@ jobs:
             echo "::error::No wheel or catalog assets were built."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "${assets[@]}" \
-            --title "BRAVE $RELEASE_TAG" \
-            --generate-notes
+
+          # The tag workflow may run after a release was created manually.
+          # Upload to that release and replace same-named assets on retries.
+          gh release view "$RELEASE_TAG" >/dev/null
+          gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+
+          # Fail unless every built wheel and both catalogs are attached.
+          uploaded_assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          for asset in "${assets[@]}"; do
+            asset_name="$(basename "$asset")"
+            if ! grep -Fxq "$asset_name" <<< "$uploaded_assets"; then
+              echo "::error::Release asset missing after upload: $asset_name"
+              exit 1
+            fi
+          done
+          echo "Verified ${#assets[@]} release assets on $RELEASE_TAG."
