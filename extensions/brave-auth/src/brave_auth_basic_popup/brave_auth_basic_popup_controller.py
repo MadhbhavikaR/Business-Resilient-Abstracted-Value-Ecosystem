@@ -19,6 +19,6 @@ class AuthBasicPopupController(AuthCredentialPopupBase):
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_basic_popup.tcss")
     MODEL: ClassVar[type[AuthBasicPopupModel]] = AuthBasicPopupModel
     FIELDS: ClassVar[Mapping[str, str]] = {
-        "auth-basic-username": "username",
-        "auth-basic-password": "password",
+        "brave-auth-basic-username": "username",
+        "brave-auth-basic-password": "password",
     }
