@@ -5,8 +5,8 @@ set -euo pipefail
 REPO="MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem"
 GIT_HTTPS_PREFIX="https://github.com/$REPO/"
 GIT_SSH_PREFIX="git@github.com:$REPO/"
-RELEASE_TAG="${BRAVE_RELEASE_TAG:-v0.1.0}"
-RELEASE_CATALOG_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
+RELEASE_TAG="${BRAVE_RELEASE_TAG:-}"
+RELEASE_CATALOG_BASE=""
 BRAVE_HOME_DIR="${BRAVE_HOME:-$HOME/.brave}"
 VENV_DIR="$BRAVE_HOME_DIR/.venv"
 VENV_PYTHON="$VENV_DIR/bin/python"
@@ -29,13 +29,13 @@ Installs BRAVE into $BRAVE_HOME (default: ~/.brave) with uv, and writes brave.sh
 The base install has the core framework, the three SDKs, and the brave-http-client, brave-auth, brave_tui, and brave-marketplace extensions.
 
 Wheel sources. Sources are tried in the order given. A source that lacks a package passes it to the next source.
-  --pypi       Use the package index that uv uses. Default source: the v0.1.0 GitHub Release catalogs.
+  --pypi       Use the package index that uv uses. Default source: the latest published GitHub Release with both catalog files.
                PyPI installs all missing packages in one step, so it either provides all of them or none.
-               Set BRAVE_RELEASE_TAG to select another release tag.
+               Set BRAVE_RELEASE_TAG to pin a specific release tag.
   --git VALUE  A release catalog JSON: brave-framework.json or brave-marketplace.json. Repeat for each file.
                Accepted values:
-                 https://github.com/lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem/...
-                 git@github.com:lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem/<path>
+                 https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/...
+                 git@github.com:MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/<path>
                  A local .json file, for example output/brave-framework.json. Its wheels sit next to it.
                Each catalog must have a valid HMAC signature. Each wheel is checked against its sha256 in the catalog.
                Pass brave-framework.json first. Its brave-core wheel gives the signing key for the other catalogs.
@@ -128,10 +128,7 @@ if [[ -n "$LOCAL_DIR" ]]; then
   SOURCE_SPECS=("local:$LOCAL_DIR")
 fi
 if [[ ${#SOURCE_SPECS[@]} -eq 0 ]]; then
-  SOURCE_SPECS+=(
-    "git:${RELEASE_CATALOG_BASE}/brave-framework.json"
-    "git:${RELEASE_CATALOG_BASE}/brave-marketplace.json"
-  )
+  SOURCE_SPECS=("release-latest")
 fi
 
 if ! command -v uv >/dev/null 2>&1; then
@@ -209,6 +206,49 @@ if [[ ! -x "$VENV_PYTHON" ]]; then
   mkdir -p "$BRAVE_HOME_DIR"
   echo "Creating $VENV_DIR with Python >=$MIN_PYTHON_VERSION"
   uv --system-certs venv --python ">=$MIN_PYTHON_VERSION" "$VENV_DIR"
+fi
+
+# Resolve the newest published release that contains both signed catalog assets.
+if [[ "${SOURCE_SPECS[0]:-}" == "release-latest" ]]; then
+  if [[ -z "$RELEASE_TAG" ]]; then
+    if ! command -v curl >/dev/null 2>&1; then
+      echo "curl is required to find the latest BRAVE release. fix: install curl or set BRAVE_RELEASE_TAG." >&2
+      exit 1
+    fi
+    release_api_args=(--fail --silent --show-error --location
+      --header "Accept: application/vnd.github+json"
+      --header "X-GitHub-Api-Version: 2022-11-28")
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+      release_api_args+=(--header "Authorization: Bearer ${GITHUB_TOKEN}")
+    fi
+    release_json="$(curl "${release_api_args[@]}" "https://api.github.com/repos/$REPO/releases?per_page=100")" || {
+      echo "Could not query GitHub Releases. fix: check network access or set BRAVE_RELEASE_TAG." >&2
+      exit 1
+    }
+    RELEASE_TAG="$(printf '%s' "$release_json" | "$VENV_PYTHON" -c '
+import json
+import sys
+
+releases = json.load(sys.stdin)
+required = {"brave-framework.json", "brave-marketplace.json"}
+candidates = [
+    release for release in releases
+    if not release.get("draft")
+    and release.get("published_at")
+    and required.issubset({asset.get("name") for asset in release.get("assets", [])})
+]
+if not candidates:
+    raise SystemExit("No published BRAVE release has both catalog assets. fix: publish both catalog JSON files or set BRAVE_RELEASE_TAG.")
+latest = max(candidates, key=lambda release: release["published_at"])
+print(latest["tag_name"])
+')" || exit 1
+  fi
+  RELEASE_CATALOG_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
+  SOURCE_SPECS=(
+    "git:${RELEASE_CATALOG_BASE}/brave-framework.json"
+    "git:${RELEASE_CATALOG_BASE}/brave-marketplace.json"
+  )
+  echo "Using BRAVE release: $RELEASE_TAG"
 fi
 
 # Reads the saved profile. Prints two lines: agentic (yes, no, or empty) and harnesses (comma list).
