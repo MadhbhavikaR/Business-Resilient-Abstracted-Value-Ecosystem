@@ -43,6 +43,21 @@ uv run --system-certs pytest -q
 - `ruff format --check src tests extensions`
 - `pytest -q`
 
+### Publish a GitHub Wheel Release
+
+Create and push a Semantic Version tag from a commit on `main`:
+
+```bash
+git switch main
+git pull --ff-only
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The `Semantic Version Release` workflow validates tags in `vMAJOR.MINOR.PATCH` format. It also accepts SemVer prerelease and build metadata, such as `v1.2.3-rc.1` and `v1.2.3+build.42`. The workflow builds all core, SDK, and extension wheels, creates the signed framework and marketplace catalogs, and publishes them as assets on the matching GitHub Release. The tag must point to a commit on `main`.
+
+Each wheel keeps the version declared by its own project metadata or extension manifest. The Git tag identifies the combined BRAVE release. It does not rewrite individual package versions.
+
 ### Install from GitHub Release Wheels
 
 Use the installer to install the foundational/core BRAVE wheels. Choose the sources with flags. The installer tries the sources in the order you pass them:
