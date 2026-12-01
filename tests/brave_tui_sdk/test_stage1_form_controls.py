@@ -106,7 +106,7 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             app.query_one("#notes", TextArea).text = "note-2"
             app.query_one("#region", Select).value = "eu"
             app.query_one("#updates", Switch).value = False
-            app.query_one("#plan-pro", RadioButton).value = True
+            await pilot.click("#plan-pro")
             await pilot.pause()
 
             await pilot.click("#submit-profile")
