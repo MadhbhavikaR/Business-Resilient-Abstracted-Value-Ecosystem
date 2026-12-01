@@ -20,4 +20,4 @@ class AuthPersonalAccessTokenPopupController(AuthCredentialPopupBase):
     BSML_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_personal_access_token_popup.bsml")
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_personal_access_token_popup.tcss")
     MODEL: ClassVar[type[AuthPersonalAccessTokenPopupModel]] = AuthPersonalAccessTokenPopupModel
-    FIELDS: ClassVar[Mapping[str, str]] = {"auth-pat-token": "token"}
+    FIELDS: ClassVar[Mapping[str, str]] = {"brave-auth-pat-token": "token"}
