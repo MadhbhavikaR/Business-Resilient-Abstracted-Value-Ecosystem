@@ -32,9 +32,9 @@ jobs:
           tag = os.environ["RELEASE_TAG"]
           identifier = r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
           semver = re.compile(
-              rf"^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"
-              rf"(?:-({identifier}(?:\\.{identifier})*))?"
-              rf"(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+              rf"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+              rf"(?:-({identifier}(?:\.{identifier})*))?"
+              rf"(?:\\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
           )
           if semver.fullmatch(tag) is None:
               print(
@@ -75,10 +75,10 @@ jobs:
         shell: bash
         run: |
           release_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
-          uv run --system-certs python bin/build-catalog.py \\
-            --wheel-dir output \\
-            --out-dir output \\
-            --epoch "$release_epoch" \\
+          uv run --system-certs python bin/build-catalog.py \
+            --wheel-dir output \
+            --out-dir output \
+            --epoch "$release_epoch" \
             --base-url "https://github.com/$RELEASE_REPOSITORY/releases/download/$RELEASE_TAG/"
 
       - name: Publish GitHub Release with wheels
@@ -93,6 +93,6 @@ jobs:
             echo "::error::No wheel or catalog assets were built."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "${assets[@]}" \\
-            --title "BRAVE $RELEASE_TAG" \\
+          gh release create "$RELEASE_TAG" "${assets[@]}" \
+            --title "BRAVE $RELEASE_TAG" \
             --generate-notes
