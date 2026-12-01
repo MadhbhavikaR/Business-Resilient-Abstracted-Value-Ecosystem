@@ -33,7 +33,7 @@ Foundational and shipped extensions. Each folder is one extension. Each extensio
 ## Verification
 - `brave-core-sdk extension validate <dir>`
 - `uv run --system-certs pytest -q extensions/<name>/tests` for each extension you change.
-- `uv run --system-certs --with-editable extensions/brave-mcp pytest -q extensions/brave-mcp/tests` for brave-mcp.
+- `uv run --system-certs --with mcp==2.3.0 --with-editable extensions/brave-mcp pytest -q extensions/brave-mcp/tests` for brave-mcp.
 
 ## Child DOX Index
 - [brave-harness-copilot](./brave-harness-copilot/AGENTS.md): GitHub Copilot CLI harness.
