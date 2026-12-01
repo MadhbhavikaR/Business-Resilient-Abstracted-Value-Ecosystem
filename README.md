@@ -1,6 +1,12 @@
 # BRAVE: Business Resilient Abstracted Value Ecosystem
 
-BRAVE is a Python-based, extensible data management platform built around Core, Engine, and CLI foundations. Capabilities are provided by independently developed extensions that communicate through the Core output bus using strongly typed outputs. The Engine discovers extensions, validates prerequisites, resolves dependencies, and executes them in dependency-safe order.
+BRAVE is a Python-based, extensible data management platform built around the foundational idea of providing easy and best user experience by abstracting the complexities behind the scenes.
+
+BRAVE being an extendable platform with very generic foundation, capabilities are provided by independently developed extensions that communicate with other extensions to perform your work. The Engine discovers extensions, validates prerequisites, resolves dependencies, and executes them in dependency-safe order.
+
+The TUI runs in hybrid interaction mode by default: keyboard and mouse are both supported.
+
+Use slash commands from the command center. Typing `/` opens suggestions immediately. Use `Up/Down` to move through suggestions, `Tab` to insert, and press `Enter` to run.
 
 ## Project navigation
 
@@ -42,6 +48,21 @@ uv run --system-certs pytest -q
 - `ruff check src tests extensions`
 - `ruff format --check src tests extensions`
 - `pytest -q`
+
+### Publish a GitHub Wheel Release
+
+Create and push a Semantic Version tag from a commit on `main`:
+
+```bash
+git switch main
+git pull --ff-only
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The `Semantic Version Release` workflow validates tags in `vMAJOR.MINOR.PATCH` format. It also accepts SemVer prerelease and build metadata, such as `v1.2.3-rc.1` and `v1.2.3+build.42`. The workflow builds all core, SDK, and extension wheels, creates the signed framework and marketplace catalogs, and publishes them as assets on the matching GitHub Release. The tag must point to a commit on `main`.
+
+Each wheel keeps the version declared by its own project metadata or extension manifest. The Git tag identifies the combined BRAVE release. It does not rewrite individual package versions.
 
 ### Install from GitHub Release Wheels
 
