@@ -21,5 +21,5 @@ Pytest suite for the core, the SDKs, the bin scripts, and the repo-wide policy c
 
 ## Verification
 - `uv run --system-certs pytest -q`
-- `uv run --system-certs --with-editable extensions/brave-mcp pytest -q extensions/brave-mcp/tests`
+- `uv run --system-certs --with mcp==2.3.0 --with-editable extensions/brave-mcp pytest -q extensions/brave-mcp/tests`
 - `uv run --system-certs ruff check src tests extensions examples`
