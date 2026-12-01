@@ -108,7 +108,8 @@ def test_stage1_form_submit_validation_and_reset_contracts() -> None:
             app.query_one("#updates", Switch).value = False
             plan = app.query_one("#plan", RadioSet)
             plan.focus()
-            await pilot.press("down")
+            await pilot.press("right")
+            await pilot.press("enter")
             await pilot.pause()
 
             await pilot.click("#submit-profile")

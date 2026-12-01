@@ -26,8 +26,8 @@ include-package-data = false
 brave_core_sdk = ["schemas/*.json"]
 
 [tool.setuptools.package-dir]
-"" = "src"
+"" = "../../src"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["../../src"]
 include = ["brave_core_sdk*"]
