@@ -2,9 +2,11 @@
 # BRAVE installer. Installs BRAVE from wheels into $BRAVE_HOME (default: ~/.brave).
 set -euo pipefail
 
-REPO="lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem"
+REPO="MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem"
 GIT_HTTPS_PREFIX="https://github.com/$REPO/"
 GIT_SSH_PREFIX="git@github.com:$REPO/"
+RELEASE_TAG="${BRAVE_RELEASE_TAG:-v0.1.0}"
+RELEASE_CATALOG_BASE="https://github.com/$REPO/releases/download/$RELEASE_TAG"
 BRAVE_HOME_DIR="${BRAVE_HOME:-$HOME/.brave}"
 VENV_DIR="$BRAVE_HOME_DIR/.venv"
 VENV_PYTHON="$VENV_DIR/bin/python"
@@ -20,15 +22,16 @@ MIN_PYTHON_VERSION="3.11"
 
 usage() {
   cat <<'USAGE'
-Usage: ./bin/install.sh [--pypi] [--git URL]... [--local DIR]
+Usage: ./bin/install.sh [--git URL]... [--pypi] [--local DIR]
                         [--agentic yes|no] [--harness copilot] [--non-interactive]
 
 Installs BRAVE into $BRAVE_HOME (default: ~/.brave) with uv, and writes brave.sh to $BRAVE_HOME/bin.
 The base install has the core framework, the three SDKs, and the brave-http-client, brave-auth, brave_tui, and brave-marketplace extensions.
 
 Wheel sources. Sources are tried in the order given. A source that lacks a package passes it to the next source.
-  --pypi       The package index that uv uses. Default when no source is given.
+  --pypi       Use the package index that uv uses. Default source: the v0.1.0 GitHub Release catalogs.
                PyPI installs all missing packages in one step, so it either provides all of them or none.
+               Set BRAVE_RELEASE_TAG to select another release tag.
   --git VALUE  A release catalog JSON: brave-framework.json or brave-marketplace.json. Repeat for each file.
                Accepted values:
                  https://github.com/lbg-prasad-madhbhavikar/Business-Resilient-Abstracted-Value-Ecosystem/...
@@ -125,7 +128,10 @@ if [[ -n "$LOCAL_DIR" ]]; then
   SOURCE_SPECS=("local:$LOCAL_DIR")
 fi
 if [[ ${#SOURCE_SPECS[@]} -eq 0 ]]; then
-  SOURCE_SPECS=("pypi")
+  SOURCE_SPECS+=(
+    "git:${RELEASE_CATALOG_BASE}/brave-framework.json"
+    "git:${RELEASE_CATALOG_BASE}/brave-marketplace.json"
+  )
 fi
 
 if ! command -v uv >/dev/null 2>&1; then
