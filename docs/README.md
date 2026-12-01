@@ -1,45 +1,73 @@
 # BRAVE documentation
 
-This folder explains how to use BRAVE and how to build extensions with the BRAVE SDKs.
-
-Each page stands alone. Read the page for your task. You do not need to read the source code.
+Use this index to find the guide or reference for your task. The pages explain how to install, use, configure, and extend BRAVE.
 
 ## Start here
 
-| Page | Read it when |
-| --- | --- |
-| [quick-start.md](./quick-start.md) | You want to run BRAVE and make a first extension. |
-| [architecture/extension-guide.md](./architecture/extension-guide.md) | You want to build an extension from start to finish. |
+| Your task | Page |
+|---|---|
+| Install BRAVE from a release | [Installation guide](./installing.md) |
+| Run BRAVE from a repository checkout | [Quick start](./quick-start.md) |
+| Publish a release | [Release guide](./releases.md) |
+| Find a first-party extension | [Extension catalogue](../extensions/README.md) |
 
-## Extension authoring
+## Build extensions
 
-| Page | Read it when |
-| --- | --- |
-| [architecture/extension-authoring-rules.md](./architecture/extension-authoring-rules.md) | You want the rules that every extension must follow. |
-| [architecture/core-extensions.md](./architecture/core-extensions.md) | You want the `extension.yaml` fields and the folder layout. |
-| [architecture/extension-cli.md](./architecture/extension-cli.md) | You want the `brave-core-sdk extension` commands and exit codes. |
-| [architecture/brave-core-sdk-reference.md](./architecture/brave-core-sdk-reference.md) | You want every public symbol in `brave_core_sdk`. |
+| Topic | Page |
+|---|---|
+| Build an extension from a starter project | [Extension development guide](./architecture/extension-guide.md) |
+| Check the rules before release | [Extension authoring rules](./architecture/extension-authoring-rules.md) |
+| Manifest fields and folder layout | [Extension manifest and layout](./architecture/core-extensions.md) |
+| Create, validate, test, and package an extension | [Extension CLI](./architecture/extension-cli.md) |
+| Public core SDK types | [Core SDK reference](./architecture/brave-core-sdk-reference.md) |
 
-## Core platform
+## Understand the platform
 
-| Page | Read it when |
-| --- | --- |
-| [architecture/engine.md](./architecture/engine.md) | You want to know how BRAVE starts and stops extensions. |
-| [architecture/core-config.md](./architecture/core-config.md) | You want to set or override settings. |
-| [architecture/core-secrets.md](./architecture/core-secrets.md) | You want to store or read secrets. |
-| [architecture/core-bus.md](./architecture/core-bus.md) | You want to send messages between parts of BRAVE. |
-| [architecture/core-interaction.md](./architecture/core-interaction.md) | You want to ask the user a question. |
-| [architecture/core-workflow.md](./architecture/core-workflow.md) | You want to run Serverless workflows. |
-| [architecture/sessions.md](./architecture/sessions.md) | You want to manage named sessions. |
+| Topic | Page |
+|---|---|
+| Repository folders and packages | [Repository architecture](./architecture/repository-architecture.md) |
+| Start, run, and stop extensions | [Engine](./architecture/engine.md) |
+| Configuration and setting priority | [Configuration](./architecture/core-config.md) |
+| Encrypted secret storage | [Secrets](./architecture/core-secrets.md) |
+| Messages between extensions | [Message bus](./architecture/core-bus.md) |
+| Questions and user input | [Interaction](./architecture/core-interaction.md) |
+| Workflows | [Workflow runtime](./architecture/core-workflow.md) |
+| Named sessions | [Sessions](./architecture/sessions.md) |
 
-## Foundational extensions and tools
+## Terminal interface and screens
 
-| Page | Read it when |
-| --- | --- |
-| [architecture/foundational-extensions.md](./architecture/foundational-extensions.md) | You want to know what each first-party extension owns. |
-| [architecture/agent-coding-framework.md](./architecture/agent-coding-framework.md) | You want to call an external coding agent. |
-| [architecture/repository-architecture.md](./architecture/repository-architecture.md) | You want the folder map of the repository. |
-| [architecture/tui.md](./architecture/tui.md) | You want the terminal UI behavior. |
-| [architecture/tui-sdk-reference.md](./architecture/tui-sdk-reference.md) | You want the public symbols in `brave_tui_sdk`. |
-| [architecture/tui-component-catalog.md](./architecture/tui-component-catalog.md) | You want the list of TUI components. |
-| [bsml.md](./bsml.md) | You want the BSML screen markup. |
+| Topic | Page |
+|---|---|
+| Terminal interface behavior | [TUI overview](./architecture/tui.md) |
+| TUI SDK types | [TUI SDK reference](./architecture/tui-sdk-reference.md) |
+| Built-in screen components | [TUI component catalogue](./architecture/tui-component-catalog.md) |
+| Screen markup | [BSML guide](./bsml.md) |
+| TUI development tools | [TUI devtools](./architecture/tui-devtools.md) |
+
+## Agent and harness integration
+
+| Topic | Page |
+|---|---|
+| Harness integration and public SDK | [Agents SDK](./architecture/agents-sdk.md) |
+| Coding agent framework | [Coding framework](./architecture/agent-coding-framework.md) |
+
+## Decisions and technical plans
+
+- [Architecture decision records](./adr/): decisions and their reasons.
+- [Technical specifications](./specs/): detailed implementation plans and contracts.
+
+## Terms used in these guides
+
+- **Extension:** a package that adds a feature or service to BRAVE.
+- **Manifest:** the `extension.yaml` file that describes an extension.
+- **Service:** a named function that another extension can call.
+- **API:** the commands and services that a package makes available.
+- **Catalog:** a JSON file that lists downloadable packages and their versions.
+- **CLI:** the command-line interface.
+- **TUI:** the terminal user interface.
+
+## Documentation conventions
+
+- This folder is for people who use or develop BRAVE.
+- The root and nested `AGENTS.md` files are instructions for coding agents. They are not user guides.
+- The `resources/help/` folder inside each extension contains help pages shown by BRAVE.

@@ -81,7 +81,7 @@ Use these related calls:
 | `hide_bottom_panel()` | Hides the bottom panel. |
 
 The `${key}` placeholder is a different syntax from the `{{ name }}` syntax of template files.
-See the [BSML syntax reference](../bsml.md#binding-layers).
+See the [BSML syntax reference](../bsml/syntax.md#binding-layers).
 
 ## Markdown Pages With Actions
 

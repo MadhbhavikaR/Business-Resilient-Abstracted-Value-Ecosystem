@@ -208,7 +208,7 @@ Import path: `brave_tui_sdk`
 | `SurfaceDescriptor(id, owner_extension, title, kind, lifetime, min_width=40, min_height=8, focusable=True)` | `brave_tui_sdk` | Describes a surface slot. |
 | `LIFETIME_STEP`, `LIFETIME_WORKFLOW`, `LIFETIME_PERSISTENT`, `LIFETIME_OVERLAY`, `LIFETIME_MODAL` | `brave_tui_sdk` | Lifetime values for a surface. |
 | `EventEnvelope.create(event_type, source_extension, payload=None, workflow_id=None, step_id=None, execution_id=None, schema_version=1)` | `brave_tui_sdk` | Build an event envelope. |
-| `UIEvent(name, element_id, value=None)` | `brave_tui_sdk` | An event from a BSML element. See the [BSML syntax reference](../bsml.md#what-the-host-receives). |
+| `UIEvent(name, element_id, value=None)` | `brave_tui_sdk` | An event from a BSML element. See the [BSML syntax reference](../bsml/events.md#event-data). |
 | `BreadcrumbState(*segments, payload=None)` | `brave_tui_sdk` | Tracks navigation segments and payloads. |
 
 ## Layout nodes
