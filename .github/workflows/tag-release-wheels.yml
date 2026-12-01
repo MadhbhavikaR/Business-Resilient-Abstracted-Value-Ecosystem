@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Existing semantic-version tag to publish"
+        description: "Existing vMAJOR.MINOR.PATCH.EPOCH tag to publish (EPOCH is Unix time)"
         required: true
         type: string
 
@@ -26,7 +26,7 @@ jobs:
           ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
 
-      - name: Validate Semantic Version tag
+      - name: Validate timestamped release tag
         shell: bash
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
@@ -37,16 +37,15 @@ jobs:
           import sys
 
           tag = os.environ["RELEASE_TAG"]
-          identifier = r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
-          semver = re.compile(
-              rf"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-              rf"(?:-({identifier}(?:\.{identifier})*))?"
-              rf"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+          match = re.fullmatch(
+              r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.([1-9][0-9]*)",
+              tag,
           )
-          if semver.fullmatch(tag) is None:
+          if match is None:
               print(
-                  f"::error::Invalid release tag '{tag}'. Use vMAJOR.MINOR.PATCH "
-                  "with optional SemVer prerelease or build metadata, for example v1.2.3.",
+                  f"::error::Invalid release tag '{tag}'. Use "
+                  "vMAJOR.MINOR.PATCH.EPOCH, where EPOCH is a Unix timestamp "
+                  "(seconds), for example v1.2.3.1764547200.",
                   file=sys.stderr,
               )
               raise SystemExit(1)
@@ -84,8 +83,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
-          tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
-          release_epoch="$(git show -s --format=%ct "$tagged_sha")"
+          release_epoch="${RELEASE_TAG##*.}"
           uv run --system-certs python bin/build-catalog.py \
             --wheel-dir output \
             --out-dir output \
