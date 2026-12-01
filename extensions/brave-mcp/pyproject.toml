@@ -19,4 +19,7 @@ where = ["src"]
 brave-core-sdk = { path = "../../packaging/brave-core-sdk" }
 
 [tool.uv]
-override-dependencies = ["jsonschema>=4.20,<5"]
+override-dependencies = [
+    "jsonschema>=4.20,<5",
+    "pyyaml>=6.0.4,<7",
+]
