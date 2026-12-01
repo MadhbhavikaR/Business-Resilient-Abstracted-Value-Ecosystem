@@ -182,7 +182,13 @@ def test_sidebar_model_search_matches_name_id_or_folder_case_insensitively() -> 
             created_at="2026-11-03T10:00:00",
             updated_at="2026-11-03T11:00:00",
         ),
-        _record("s-2", "docs"),
+        SessionRecord(
+            session_id="s-2",
+            name="docs",
+            cwd="/docs",
+            created_at="2026-11-03T10:00:00",
+            updated_at="2026-11-03T11:00:00",
+        ),
     ]
     model = SessionSidebarModel()
     model.load(records, current_id=None)
