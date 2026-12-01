@@ -1,17 +1,17 @@
-<screen id="auth-authorization-header-screen">
-  <section id="auth-authorization-header-popup">
-    <h2 id="auth-authorization-header-title">Authorization Header</h2>
-    <p id="auth-authorization-header-hint">Submit: Enter | Cancel: Esc</p>
-    <p id="auth-authorization-header-message">
+<screen id="brave-auth-authorization-header-screen">
+  <section id="brave-auth-authorization-header-popup">
+    <h2 id="brave-auth-authorization-header-title">Authorization Header</h2>
+    <p id="brave-auth-authorization-header-hint">Submit: Enter | Cancel: Esc</p>
+    <p id="brave-auth-authorization-header-message">
       Provide the full Authorization header value (for example, Bearer &lt;token&gt;).
     </p>
     <input
-      id="auth-authorization-header-value"
+      id="brave-auth-authorization-header-value"
       secret="true"
       onchange="change"
       placeholder="Authorization header value"
     />
-    <p id="auth-authorization-header-feedback">${feedback}</p>
+    <p id="brave-auth-authorization-header-feedback">${feedback}</p>
     <button id="submit">Submit</button>
     <button id="cancel">Cancel</button>
   </section>
