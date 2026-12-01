@@ -21,5 +21,5 @@ class AuthAuthorizationHeaderPopupController(AuthCredentialPopupBase):
     TCSS_PATH: ClassVar[Path] = Path(__file__).with_name("brave_auth_authorization_header_popup.tcss")
     MODEL: ClassVar[type[AuthAuthorizationHeaderPopupModel]] = AuthAuthorizationHeaderPopupModel
     FIELDS: ClassVar[Mapping[str, str]] = {
-        "auth-authorization-header-value": "authorization_header",
+        "brave-auth-authorization-header-value": "authorization_header",
     }
