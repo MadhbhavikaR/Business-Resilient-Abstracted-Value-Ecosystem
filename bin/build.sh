@@ -458,6 +458,9 @@ build_staged_wheel() {
 
   mkdir -p "$stage_dir/src"
   cp "$project_dir/pyproject.toml" "$project_dir/README.md" "$stage_dir/"
+  # The SDK project points to the repository src/ tree when built in place.
+  # In this isolated staging directory, the copied package lives under ./src.
+  sed -i 's|"../../src"|"src"|g' "$stage_dir/pyproject.toml"
   cp -R "$source_dir" "$stage_dir/src/$package_name"
   if [[ "$package_name" == "brave" ]]; then
     stage_agent_docs "$stage_dir/src/brave/agent_docs"
