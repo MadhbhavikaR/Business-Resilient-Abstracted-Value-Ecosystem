@@ -108,7 +108,7 @@ run_prerequisites() {
   run_uv_run pytest -q
 
   echo "Running brave-mcp test suite with its declared dependencies"
-  run_uv_run --project "$ROOT_DIR/extensions/brave-mcp" pytest -q "$ROOT_DIR/extensions/brave-mcp/tests"
+  run_uv_run --project "$ROOT_DIR/extensions/brave-mcp" --group test pytest -q "$ROOT_DIR/extensions/brave-mcp/tests"
 }
 
 build_extensions() {
