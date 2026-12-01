@@ -81,7 +81,7 @@ jobs:
       - name: Build release catalogs
         env:
           RELEASE_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
           tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
@@ -95,7 +95,7 @@ jobs:
       - name: Upload wheels and catalogs to the existing GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
           shopt -s nullglob
