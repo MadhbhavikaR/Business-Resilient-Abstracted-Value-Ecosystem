@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from textual.widgets import Checkbox, Input, RadioButton, RadioSet, Select, Static, Switch, TextArea
+from textual.widgets import Checkbox, Input, RadioSet, Select, Static, Switch, TextArea
 
 from brave_tui_sdk.app.brave_app import BraveApp
 from brave_tui_sdk.events.ui_event import UIEvent
