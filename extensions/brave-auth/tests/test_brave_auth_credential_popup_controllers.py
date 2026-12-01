@@ -56,19 +56,19 @@ def _change(controller: AuthCredentialPopupBase, element_id: str, value: str) ->
 _CASES: ClassVar[list[InputCase]] = [
     InputCase(
         AuthBasicPopupController,
-        (("auth-basic-username", "alice"), ("auth-basic-password", "pw")),
+        (("brave-auth-basic-username", "alice"), ("brave-auth-basic-password", "pw")),
         {"auth_type": "basic", "username": "alice", "password": "pw"},
         "basic auth requires username and password",
     ),
     InputCase(
         AuthPersonalAccessTokenPopupController,
-        (("auth-pat-token", "tok"),),
+        (("brave-auth-pat-token", "tok"),),
         {"auth_type": "personal_access_token", "token": "tok"},
         "personal access token is required",
     ),
     InputCase(
         AuthAuthorizationHeaderPopupController,
-        (("auth-authorization-header-value", "Bearer x"),),
+        (("brave-auth-authorization-header-value", "Bearer x"),),
         {"auth_type": "authorization_header", "authorization_header": "Bearer x"},
         "authorization header value is required",
     ),
