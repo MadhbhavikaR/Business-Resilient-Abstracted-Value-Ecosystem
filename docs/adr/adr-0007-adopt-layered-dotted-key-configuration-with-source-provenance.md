@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE needs deterministic, auditable runtime configuration across extension defaults, repository config files, user-home overrides, and environment variables. Without a strict merge model, operators cannot reliably explain effective values. Current code provides:
@@ -31,7 +30,7 @@ Standardize configuration as an immutable resolved `Config` built from ordered l
 - nested mappings are flattened into dotted keys,
 - layers merge left-to-right with last write winning,
 - source layer is retained per key (`source_of`),
-- environment layer is highest precedence in bootstrap default ordering.
+- command-line overrides have the highest precedence. Environment variables do not override command-line values.
 
 ## Consequences
 
@@ -54,10 +53,10 @@ Standardize configuration as an immutable resolved `Config` built from ordered l
 - **ALT-001**: **Description**: Keep raw nested structures and merge recursively.
 - **ALT-002**: **Rejection Reason**: Rejected because source provenance and deterministic leaf override auditing become harder.
 
-### Environment-first merge precedence
+### Put environment variables above command-line overrides
 
-- **ALT-003**: **Description**: Apply environment values early and allow later file/home layers to override them.
-- **ALT-004**: **Rejection Reason**: Rejected because runtime operator overrides should remain highest priority.
+- **ALT-003**: **Description**: Allow environment variables to replace command-line overrides.
+- **ALT-004**: **Rejection Reason**: Rejected because explicit command-line values are the final layer in the current resolver.
 
 ### Mutable runtime config map
 

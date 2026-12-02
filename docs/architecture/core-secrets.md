@@ -5,7 +5,7 @@ Scope: where the secret store keeps its files, the master key modes, the lock st
 ## Summary
 
 - BRAVE stores secrets in an encrypted file named `secrets.enc`.
-- A master key unlocks the file. The master key is kept in memory while the store is unlocked.
+- The store uses AES-GCM encryption. It uses either a master key that the user supplies or a managed key file.
 - The host provides the store to extensions as the service `secrets.store`.
 - Store secrets with `secrets.store`. Do not store secrets in `config.yaml`.
 
@@ -40,9 +40,13 @@ Do not put the master key in a file that you commit to source control.
 
 ## The lock state
 
-The store unlocks when the host gives it the master key.
+The lock behavior depends on the key mode:
 
-The host sets a session timeout with `configure_session_timeout`. When no timeout is set, the store does not lock on its own. The store does not start the session clock in `managed` mode.
+- In `managed` mode, the host creates or reads `<stem>.key` and opens the store during startup. The store stays unlocked for the process lifetime. Session timeouts do not apply in this mode.
+- In `prompt` and `env` modes, the store requires the supplied master key. A successful unlock opens the store in memory.
+- The host can set a session timeout with `configure_session_timeout`. When the timeout expires, the store locks. `extend_session()` restarts the timer. `lock()` locks the store immediately.
+
+BRAVE stores the managed key beside `secrets.enc`. It creates the key file with mode `0600` and sets the secret directory to mode `0700`.
 
 The brave-auth extension checks the store lock before its work. It uses the `secrets.locked` gate. See [core-bus.md](./core-bus.md).
 
@@ -81,4 +85,4 @@ Name each secret with the extension name as a prefix, for example `greeter.api-t
 
 ## Cryptography
 
-The store encrypts the secrets file with AES-GCM. It derives the key with PBKDF2-HMAC-SHA256 and 480000 iterations. The master-key check uses PBKDF2-HMAC-SHA512 and 600000 iterations.
+The store encrypts the secrets file with AES-GCM. It derives the encryption key with PBKDF2-HMAC-SHA256 and 480,000 iterations. Each save uses a new 16-byte salt and 12-byte nonce. For a user-supplied master key, BRAVE stores a separate verification record. It derives that record with PBKDF2-HMAC-SHA512 and 600,000 iterations. The verification record does not contain the master key.

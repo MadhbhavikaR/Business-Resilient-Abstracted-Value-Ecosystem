@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 The `brave_tui` extension renders Mermaid flowcharts as terminal text. The renderer is `CanvasService`. The component playground must show a rendered diagram. Extensions cannot import `brave_tui` internals (rule 11). The TUI SDK offers no way to render a diagram. The SDK contains only the `diagram_canvas` widget, which draws regions and does not parse Mermaid.

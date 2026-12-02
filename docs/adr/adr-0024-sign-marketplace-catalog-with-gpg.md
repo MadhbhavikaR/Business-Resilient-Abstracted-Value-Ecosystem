@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed** | Accepted | Rejected | Superseded | Deprecated
-
+**Proposed**
 ## Context
 
 [ADR-0023](./adr-0023-sign-marketplace-catalog-with-banner-keyed-hmac-proof-of-concept.md) signs the catalog with an HMAC. The key is the public banner hash. Anyone can forge a catalog that passes the check. The HMAC only detects accidental corruption or casual edits.
@@ -46,7 +45,7 @@ The catalog needs proof of who published it. The publisher must hold a private k
 
 ## Implementation Notes
 
-- The current HMAC path stays in place until this ADR is accepted. Then the workflow and the client switch in one change.
+- This is a proposed design. The current release workflow and marketplace client continue to use the banner-derived HMAC described in ADR-0023. Do not describe GPG verification as available until the workflow, client, key distribution, rotation, and revocation steps are implemented and tested.
 - When this ADR is accepted, set [ADR-0023](./adr-0023-sign-marketplace-catalog-with-banner-keyed-hmac-proof-of-concept.md) to Superseded and set its `superseded_by` field to this record.
 - The workflow change belongs in [tag-release-wheels.yml](../../.github/workflows/tag-release-wheels.yml).
 - The client verifier belongs in the marketplace service. Choose the verifier before implementation (ALT-004 or ALT-005).

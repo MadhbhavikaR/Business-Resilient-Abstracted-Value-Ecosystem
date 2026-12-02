@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Extension loading in BRAVE must remain deterministic across local development, CI, and runtime environments. Unpinned dependencies or loosely defined source references can resolve differently over time and produce non-reproducible extension graphs. The current implementation in extension dependency parsing and source resolution already codifies strict behavior:

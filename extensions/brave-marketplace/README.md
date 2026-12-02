@@ -1,22 +1,28 @@
 # brave-marketplace
 
-BRAVE marketplace extension.
+The marketplace extension reads release catalogs and lists available extensions. It supports listing, installing, and removing extensions through the command line and terminal interface.
 
-This extension fetches one or more release index JSON files and lists available
-extensions. It supports pull, install, and uninstall workflows in CLI and TUI.
+## Documentation
+
+- [Developer overview](./docs/README.md)
+- [Catalog format](./docs/catalog-format.md)
+- [Catalog security](./docs/catalog-security.md)
+- [Configuration](./docs/configuration.md)
+- [API reference](./docs/api.md)
+- [User help](./resources/help/README.md)
 
 ## Commands
 
 ```shell
-brave-core-sdk extension validate   # check manifest, SDK range, entry point, layout, config
-brave-core-sdk extension test       # run tests in tests/
-brave extension run                 # run the extension locally
-brave-core-sdk extension package    # build dist/brave-marketplace-1.0.0.zip
+brave-core-sdk extension validate
+brave-core-sdk extension test
+brave extension run
+brave-core-sdk extension package
 ```
 
 ## Headless CLI
 
-Run extension commands without the TUI:
+Run extension commands without the terminal interface:
 
 ```shell
 brave exec --extension . --list
@@ -28,9 +34,9 @@ brave exec --extension . marketplace:uninstall --name auth --mode keep-settings
 
 ## Layout
 
-- `extension.yaml`: manifest (only `name`, `version`, and `entry_point` are required)
-- `config.yaml`: required. Holds default values and their `settings_schema` descriptions
-- `src/brave_marketplace/`: extension code
-- `src/brave_marketplace_services/`: marketplace service logic
-- `tests/`: pytest tests
-- `resources/help/README.md`: help index shown to users
+- `extension.yaml`: extension manifest.
+- `config.yaml`: default settings and their descriptions.
+- `src/brave_marketplace/`: extension code.
+- `src/brave_marketplace_services/`: marketplace service logic.
+- `tests/`: automated tests.
+- `resources/help/`: help pages shown to users.

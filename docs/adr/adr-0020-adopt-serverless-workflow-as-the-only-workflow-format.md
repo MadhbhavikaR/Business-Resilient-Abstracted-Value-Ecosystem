@@ -3,6 +3,7 @@ title: "ADR-0020: Adopt Serverless Workflow 0.8 as the only workflow format"
 status: "Accepted"
 date: "2026-11-05"
 authors: "Prasad Madhbhavikar"
+supersedes: "adr-0010"
 tags: ["architecture", "decision", "workflow", "serverless-workflow"]
 superseded_by: ""
 ---
@@ -11,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE has two workflow formats:

@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE TUI extension workflows depend on consistent interaction contracts for form validation and tabular data editing. Ad hoc event payloads and inconsistent validation behavior would increase extension complexity and reduce interoperability across runtime components.

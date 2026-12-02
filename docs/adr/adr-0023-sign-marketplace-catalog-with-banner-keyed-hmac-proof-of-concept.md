@@ -12,15 +12,14 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 The tag release workflow, [tag-release-wheels.yml](../../.github/workflows/tag-release-wheels.yml), publishes the framework wheels and `brave-marketplace.json`. The marketplace extension pulls that catalog and installs the extensions it lists. Without a signature, a change to the catalog on the release host or in transit goes unnoticed.
 
 The release must sign the catalog. The marketplace client must check the signature and reject a catalog that fails the check.
 
-Release tags use the epoch format `r<epoch>`. The tag does not follow the framework or extension versions.
+Release tags use `vMAJOR.MINOR.PATCH.EPOCH`. The first three numbers identify the framework release. `EPOCH` is a positive Unix timestamp in seconds. The tag must point to a commit that is on `main`.
 
 The signing key must be available to the release job and to every client without a secret. The packaged `brave/banner` file meets this need. Every installed BRAVE package contains it.
 
@@ -41,19 +40,19 @@ The signing key must be available to the release job and to every client without
 - POS-003: The change needs no key rotation process and no key distribution.
 - NEG-001: The banner is public. Anyone can compute the same key and forge a valid catalog. The signature does not prove who published the catalog. Do not treat it as publisher authentication.
 - NEG-002: Changing `src/brave/banner` changes the key. Every existing signature becomes invalid. Published catalogs must be re-released after such a change.
-- NEG-003: Catalogs published before this change have no signature. They fail to pull until a new `r<epoch>` release is published.
+- NEG-003: Catalogs published before this change have no signature. They fail signature verification until a newly signed catalog is published under a valid timestamped release tag.
 
 ## Alternatives Considered
 
 - ALT-001: Use a secret key in GitHub Secrets for HMAC. Not chosen for this proof of concept. It proves publisher identity only to holders of the secret. Clients then need a different trust path to get the verification key. The GPG design in [ADR-0024](./adr-0024-sign-marketplace-catalog-with-gpg.md) is a separate path.
-- ALT-002: Sign with GPG. Deferred to [ADR-0024](./adr-0024-sign-marketplace-catalog-with-gpg.md). It proves publisher identity and needs key management.
+- ALT-002: Sign with GPG. Proposed in [ADR-0024](./adr-0024-sign-marketplace-catalog-with-gpg.md); it is not implemented. It proves publisher identity and needs key management.
 - ALT-003: Sign with Sigstore. Not chosen now. It needs keyless signing in CI and a verifier in the client. The verifier adds a large dependency.
 - ALT-004: Publish the checksum next to the catalog. Rejected. An attacker who changes the catalog can change the checksum too.
 - ALT-005: Warn and install anyway when the signature fails. Rejected. A warning does not stop a tampered catalog.
 
 ## Implementation Notes
 
-- Workflow: [tag-release-wheels.yml](../../.github/workflows/tag-release-wheels.yml). The "Validate epoch release tag" step accepts only `r<digits>` tags. The "Build marketplace catalog asset" step signs the catalog and verifies it.
+- Workflow: [tag-release-wheels.yml](../../.github/workflows/tag-release-wheels.yml). The "Validate timestamped release tag" step accepts only `vMAJOR.MINOR.PATCH.EPOCH` tags with a positive Unix timestamp. The "Build marketplace catalog asset" step signs the catalog and verifies it.
 - Client: [brave_marketplace_service.py](../../extensions/brave-marketplace/src/brave_marketplace_services/brave_marketplace_service.py) (`_verify_catalog_signature`, `_banner_signing_key`).
 - Client tests: [test_brave_marketplace.py](../../extensions/brave-marketplace/tests/test_brave_marketplace.py). They cover signed, unsigned, and tampered catalogs.
 - Catalog format and signature fields: [marketplace docs](../../extensions/brave-marketplace/docs/README.md).

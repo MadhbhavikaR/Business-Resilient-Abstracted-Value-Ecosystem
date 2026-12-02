@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE TUI uses BSML (an HTML/XML-inspired markup) as a declarative UI contract while rendering through Textual widgets at runtime. Without a stable mapping layer, extension UI behavior and event handling become inconsistent across controls and releases.

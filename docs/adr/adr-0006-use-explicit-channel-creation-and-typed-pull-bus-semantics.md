@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE extensions and engine components exchange outputs through a shared core bus. If the bus silently created channels or used push callbacks only, misconfiguration would be harder to detect and consumer coupling would increase. The current implementation in bus/channel/subscription modules enforces:

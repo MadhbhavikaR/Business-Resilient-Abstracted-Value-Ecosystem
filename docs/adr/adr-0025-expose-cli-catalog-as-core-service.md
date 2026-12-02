@@ -12,10 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
-Accepted. The engine registers `cli.catalog` at startup.
-
+**Accepted**
 ## Context
 
 The `brave-mcp` extension offers every headless command to MCP clients. It must read the list of commands from the started extensions. Today only `brave exec` builds that list. The builder lives in `brave.exec_cli`. Extensions cannot import `brave` internals (rule 11, `InternalImportChecker`). The public extension context offers only services that other extensions share.
@@ -50,5 +47,6 @@ The `brave-mcp` extension offers every headless command to MCP clients. It must 
 
 ## References
 
-- [ADR-0024](./adr-0024-sign-marketplace-catalog-with-gpg.md): the previous ADR in this series.
+- [ADR-0016](./adr-0016-enforce-unique-service-names-and-capability-gated-activation.md): service names and required-capability checks.
+- [ADR-0017](./adr-0017-keep-brave-core-sdk-as-canonical-contract-surface.md): public SDK contract ownership.
 - [brave-mcp extension](../../extensions/brave-mcp/docs/README.md): the first consumer of this service.

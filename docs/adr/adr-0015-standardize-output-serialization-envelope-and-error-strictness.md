@@ -12,16 +12,15 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE outputs can cross process boundaries and need stable serialization semantics. Loose encoding/decoding policies can hide malformed payloads and break compatibility unexpectedly. Current serializer behavior defines:
 
 - a canonical JSON envelope containing identity, type, timestamps, producer, attributes, and payload,
-- strict malformed-document errors,
-- ISO timestamp parsing enforcement,
-- backward tolerance for missing `id` by generating a fresh identifier.
+- JSON object and required-field checks when reading a document,
+- ISO timestamp parsing,
+- a new identifier when a document does not contain `id`.
 
 This should be accepted as a durability/interoperability contract.
 
@@ -29,17 +28,18 @@ This should be accepted as a durability/interoperability contract.
 
 Adopt a strict JSON output envelope contract:
 
-- serialized documents must include required structural keys and valid timestamp format,
-- payloads must be JSON-native serializable at publish boundary,
-- malformed or non-object documents must raise explicit serialization errors,
-- creating an output without an `id` generates a new `id`.
+- serialization writes the fields `id`, `type_name`, `producer`, `attributes`, `created_at`, and `payload`,
+- `json.dumps` checks that the payload and attributes can be represented as JSON when the output is serialized,
+- deserialization requires a JSON object with `type_name` and `created_at`, and it parses `created_at` as an ISO date/time,
+- deserialization supplies an empty producer and empty attributes when they are absent, and generates an identifier when `id` is absent,
+- malformed JSON, invalid timestamps, and invalid output fields raise `SerializationError`.
 
 ## Consequences
 
 ### Positive
 
 - **POS-001**: Output transport is deterministic and portable across integrations.
-- **POS-002**: Strict decoding catches corruption/schema drift early.
+- **POS-002**: Deserialization rejects malformed documents instead of silently accepting invalid JSON.
 - **POS-003**: Compatibility path for absent IDs supports controlled evolution of older payload sources.
 
 ### Negative

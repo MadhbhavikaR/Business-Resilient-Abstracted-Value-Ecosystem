@@ -166,11 +166,9 @@ Import path: `brave_tui_sdk`
 | `set_command_center_text(text)` | Set the text in the command center. |
 | `set_command_center_prefix(prefix)` | Set or clear the command center prefix. |
 | `set_command_center_read_only(read_only)` | Make the command center read-only or editable. |
-| `show_command_center()` | Show the command center. |
-| `hide_command_center()` | Hide the command center. |
 | `show_bottom_panel(title, text)` | Show text in the bottom panel. |
 | `append_bottom_panel(header, body, footer="", *, footer_style="dim", preview_lines=None, notice="", accent="cyan")` | Add a block to the bottom panel. |
-| `replace_last_bottom_panel(header, body, footer="", *, footer_style, preview_lines, notice, accent, header_style, thinking, tools)` | Replace the newest transcript box, or append one when the panel is empty. |
+| `replace_last_bottom_panel(header, body, footer="", *, footer_style="dim", preview_lines=None, notice="", accent="cyan", header_style="", thinking="", tools="")` | Replace the newest transcript box, or append one when the panel is empty. |
 | `hide_bottom_panel()` | Hide the bottom panel. |
 | `start_live_terminal(session, *, on_exit)` | Show a live terminal session. `on_exit` runs when the session ends. |
 | `style_contract()` | Return the TCSS rules as a dict. |
@@ -208,7 +206,7 @@ Import path: `brave_tui_sdk`
 | `SurfaceDescriptor(id, owner_extension, title, kind, lifetime, min_width=40, min_height=8, focusable=True)` | `brave_tui_sdk` | Describes a surface slot. |
 | `LIFETIME_STEP`, `LIFETIME_WORKFLOW`, `LIFETIME_PERSISTENT`, `LIFETIME_OVERLAY`, `LIFETIME_MODAL` | `brave_tui_sdk` | Lifetime values for a surface. |
 | `EventEnvelope.create(event_type, source_extension, payload=None, workflow_id=None, step_id=None, execution_id=None, schema_version=1)` | `brave_tui_sdk` | Build an event envelope. |
-| `UIEvent(name, element_id, value=None)` | `brave_tui_sdk` | An event from a BSML element. See the [BSML syntax reference](../bsml.md#what-the-host-receives). |
+| `UIEvent(name, element_id, value=None)` | `brave_tui_sdk` | An event from a BSML element. See the [BSML syntax reference](../bsml/events.md#event-data). |
 | `BreadcrumbState(*segments, payload=None)` | `brave_tui_sdk` | Tracks navigation segments and payloads. |
 
 ## Layout nodes

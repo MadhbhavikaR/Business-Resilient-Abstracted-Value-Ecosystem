@@ -1,44 +1,26 @@
-# brave-mcp docs
+# brave-mcp
 
-The `brave-mcp` extension exposes BRAVE headless commands to MCP clients.
-An MCP client calls a tool. The tool runs a BRAVE command through the same path as `brave exec`.
+The `brave-mcp` extension exposes BRAVE headless commands as tools for MCP clients. Each tool runs the same command that a person can run through `brave exec`.
 
-## How tools are named
+## Start here
 
-Each tool name is the command name with `:` replaced by `-`.
-For example, `contracts:get` becomes `contracts-get`.
+- [Client setup](./client-setup.md): list tools, start the server, and configure an MCP client.
+- [Security](./security.md): understand which commands a connected client can run.
+- [User help](../resources/help/README.md): server commands and tool listing.
 
-The `brave-mcp` commands are not exposed as tools.
+## Tool names and inputs
 
-If two commands map to one tool name, `mcp:tools` and `mcp:serve` fail with exit code 2.
-The error names both commands. Rename one command in its extension.
+The server changes each command name from `group:action` to `group-action`. For example, `workflow:run` becomes `workflow-run`.
 
-## Input rules
+Tools accept string, number, and boolean inputs. They do not accept lists or objects. A failed tool call returns an error result. The server remains available for later calls.
 
-1. Pass each input as a JSON string, number, or boolean.
-2. Pass booleans as JSON `true` or `false`. BRAVE receives `"true"` or `"false"`.
-3. Do not pass lists or objects. The tool returns an error result.
-4. Supply every required input. A missing input returns an error result that names it.
+If two commands produce the same tool name, the server reports the conflict and stops the setup. Rename one of the commands to make the tool names unique.
 
-## Errors
+## Server behavior
 
-A failed tool call returns an MCP error result (`isError: true`). The server keeps running.
+The server uses standard input and standard output for MCP messages. Keep both streams available until the client receives its replies.
 
-## Commands
+## Related documentation
 
-| Command | Purpose |
-|---|---|
-| `mcp:serve` | Start the MCP server on stdin and stdout. |
-| `mcp:tools` | List the tools that `mcp:serve` offers. |
-
-Run `brave exec mcp:tools` to check the tool list before you connect a client.
-
-## Security
-
-`mcp:serve` offers every loaded command to any connected MCP client.
-This includes commands that read or change secrets, data, or workflow state.
-Load only the extensions you trust. Connect only trusted clients.
-
-## Known limitation
-
-`mcp:serve` stops when stdin closes. A client that sends requests and then closes stdin can lose the replies. Keep stdin open until every reply arrives.
+- [CLI command catalog](../../../docs/architecture/brave-core-sdk-reference.md#command-catalog)
+- [Core secret storage](../../../docs/architecture/core-secrets.md)

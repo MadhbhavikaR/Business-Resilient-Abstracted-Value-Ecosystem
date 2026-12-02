@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Agent harnesses depend on external programs. The Copilot CLI and the pi binary are not Python packages. The `github-copilot-sdk` package does not include the CLI. It downloads the CLI from GitHub Releases on first use, or when a download is forced.

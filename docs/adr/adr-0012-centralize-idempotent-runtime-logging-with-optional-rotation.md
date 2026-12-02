@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE spans core runtime, engine, and extensions, and requires a consistent logging baseline. Repeated startup paths and test invocations can accidentally duplicate handlers, causing noisy/duplicated logs. Current logging setup enforces:

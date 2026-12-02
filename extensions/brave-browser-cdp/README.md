@@ -1,44 +1,23 @@
 # brave-browser-cdp
 
-Capture a web page in Edge, Chrome, or Brave over the Chrome DevTools Protocol (CDP). Rebuild its UI flow and API calls as screen specs.
-
-The extension never reads or stores tokens. Tokens flow only through the `brave-auth` extension.
+Capture a website session in Edge, Chrome, or Brave. The extension records page structure, screenshots, and API request details. It can compare captured API calls with an OpenAPI or Swagger specification.
 
 ## Workflow
 
-1. `webui:capture`: start the browser with CDP, open the page, record screens, element metadata, and API call shapes. Writes `capture.json` and screenshots.
-2. `webui:analyze`: read the capture. Match each API call to an OpenAPI or Swagger spec (optional, YAML or JSON file or https URL). Writes `flow.mmd`, `analysis.yaml`, and `screens/*.yaml`.
+1. Run `webui:capture` to open a page and record the interaction.
+2. Run `webui:analyze` to create a page flow and screen specifications.
+3. Review the generated files before using them to build an extension.
 
-Without a spec, the output is flow only. Every API call is listed under `unmatched_calls`.
+Without an API specification, analysis still creates the page flow. It lists API calls that it could not match.
 
-## Commands
+## Documentation
 
-```shell
-brave-core-sdk extension validate   # check manifest, SDK range, entry point, layout, config
-brave-core-sdk extension test       # run tests in tests/
-brave extension run                 # run the extension locally (needs the BRAVE platform)
-brave-core-sdk extension package    # build dist/brave-browser-cdp-1.0.0.zip
-```
+- [Developer overview](./docs/README.md)
+- [API reference](./docs/api.md)
+- [Capture help](./resources/help/webui-capture.md)
+- [Analysis help](./resources/help/webui-analyze.md)
+- [User help index](./resources/help/README.md)
 
-## Headless CLI
+## Security
 
-Run extension commands without the TUI:
-
-```shell
-brave exec --extension . --list
-brave exec --extension . webui:capture --url https://example.test/login --output ./capture
-brave exec --extension . webui:analyze --capture ./capture --swagger ./openapi.yaml --output ./analysis
-brave exec --extension . webui:analyze --capture ./capture --output ./analysis   # no spec
-```
-
-Commands are declared in `src/brave_browser_cdp/brave_browser_cdp_cli_commands.py`. Exit code 2 means invalid input. Exit code 1 means a runtime failure.
-
-## Layout
-
-- `extension.yaml`: manifest
-- `config.yaml`: default settings (browser, CDP port, profile folder, timeout, auth provider)
-- `src/brave_browser_cdp/`: extension entry point and CLI commands
-- `src/brave_browser_cdp_services/`: capture and analysis services (CDP launcher, recorder, spec loader, route matcher, writers)
-- `tests/`: pytest tests
-- `tests/`: pytest tests
-- `resources/help/README.md`: help index shown to users
+This extension does not read or store tokens. It uses [brave-auth](../brave-auth/docs/README.md) when an API specification URL requires authentication.
