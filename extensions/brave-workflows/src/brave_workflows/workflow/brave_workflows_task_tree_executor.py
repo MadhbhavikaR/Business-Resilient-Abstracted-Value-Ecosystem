@@ -282,7 +282,6 @@ class WorkflowTaskExecutor:
     def _complete(
         self, path: str, name: str, output: Any, scope: dict[str, Any]
     ) -> None:
-        scope["taskResults"][path] = copy.deepcopy(output)
         scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
