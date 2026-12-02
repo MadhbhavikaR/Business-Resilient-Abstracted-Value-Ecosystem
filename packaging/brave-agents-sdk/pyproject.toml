@@ -3,7 +3,7 @@ name = "brave-agents-sdk"
 version = "0.1.1"
 description = "Public agents SDK for BRAVE harness add-ons"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "brave-core-sdk>=0.2.0,<0.3.0",
 ]
