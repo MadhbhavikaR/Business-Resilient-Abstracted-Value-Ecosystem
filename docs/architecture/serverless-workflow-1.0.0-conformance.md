@@ -13,11 +13,11 @@ Do not silently move to 1.0.1, 1.0.2, 1.0.3, or 1.1.0 semantics while claiming 1
 
 ## Current implementation progress (not conformance sign-off)
 
-The branch now has a recursive task-tree executor wired into `WorkflowRunner`. It currently has execution paths for `call`, nested `do`, `for`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. It also handles task-level `if`, task input mapping, output/export expressions, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
+The branch has a recursive task-tree executor wired into `WorkflowRunner`. Implemented paths now include `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. Event, process, and non-HTTP standard-call integrations are explicit host ports; no arbitrary shell/container execution is performed by the engine itself. The runner also handles task-level `if`, task input mapping, workflow/task output and export mapping, JSON Schema 2020-12 validation for these data mappings, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
 
-The runner checkpoints completed task paths, shared workflow context, task outputs, and step results. Resume tests cover continuation inside a nested `do` after a completed child task. Loop task results are recorded by iteration path so replay can skip already completed child tasks.
+Fork branches execute concurrently with isolated scopes and deterministic result ordering; competing forks select the first successful branch. Event emission creates CloudEvent envelopes with deterministic per-run/task IDs. Listen supports `one`, `any`, and `all` filters, correlation values, read modes, timeout/cancellation, per-delivery checkpoint-before-ack, and a `foreach` task list. Run tasks delegate to a host-controlled `RunPort`; `await: false` still requires an asynchronous process-lifecycle adapter. Standard OpenAPI, gRPC, AsyncAPI, A2A, and MCP calls can be routed through a host `StandardCallPort`; protocol-specific adapters are not included yet.
 
-This is deliberately marked as partial. `emit`, `fork`, `listen`, and `run` need runtime ports and semantics; non-HTTP standard call adapters, full runtime-expression semantics, schema validation for transformed data, complete error filters/retry/timeout behavior, and durable event/wait/concurrency recovery are still outstanding. No task row below is marked complete until its full acceptance criteria and CTK coverage pass.
+Checkpoints preserve completed task paths, the previous task output/input, workflow context, task results/transitions, and partial listen progress. Tests cover nested-task resume, named transitions, concurrent fork execution, event emission, listen recovery after an acknowledged event, task input/output mapping, and workflow output. This remains partial: full specification runtime-expression contexts/modes, all task semantics and combinations, reusable functions/errors/retry/timeouts/authentication/secrets/catalogs, non-blocking run lifecycle, durable fork branch recovery, full protocol implementations, and official CTK execution remain outstanding. No task row below is marked complete until its full acceptance criteria and CTK coverage pass.
 
 ## Conformance gates
 
@@ -54,14 +54,14 @@ Every task kind below must be executable at top level and when nested wherever t
 ### Cross-cutting runtime semantics
 
 - [ ] Implement the specification's runtime-expression language and evaluation modes; the first jq-based evaluator is in place, but full expression context and mode semantics remain incomplete.
-- [ ] Implement workflow/task input, output and export transformations and their schemas.
+- [ ] Complete workflow/task input, output and export transformations and their schemas across every task kind and runtime-expression mode (the core mappings and JSON Schema 2020-12 validation paths are present).
 - [ ] Implement workflow context, task input, task output, and iteration/branch scopes.
 - [ ] Implement task-level `if`, `timeout`, and `then` directives.
 - [ ] Implement all flow directives and their scope/termination behavior.
 - [ ] Implement reusable functions, errors, retry policies, timeouts, authentication, secrets, catalogs, and extensions.
 - [ ] Implement error types and required status semantics.
 - [ ] Implement lifecycle events and event payload contracts.
-- [ ] Implement durable suspension/resumption for waits, listens, long-running calls, and nested/parallel work.
+- [ ] Complete durable suspension/resumption for waits, listens, long-running calls, and nested/parallel work (listen progress is checkpointed; fork branch-level recovery and non-blocking run recovery remain outstanding).
 - [ ] Define and test at-least-once/idempotency behavior for side-effecting tasks and checkpoint recovery.
 - [ ] Enforce cancellation, execution budgets, timeouts, and resource limits without changing specification semantics.
 - [ ] Keep BRAVE `brave://` operations as an extension call target; do not require every standard call to use it.
