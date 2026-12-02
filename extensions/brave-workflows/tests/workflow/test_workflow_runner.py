@@ -496,7 +496,6 @@ do:
 
 
 
-
 class _MemoryEventSubscription(WorkflowEventSubscription):
     def __init__(self, deliveries: list[EventDelivery]) -> None:
         self._deliveries = list(deliveries)
@@ -529,7 +528,6 @@ class _MemoryEventPort(WorkflowEventPort):
             for event in self._events
         ]
         return _MemoryEventSubscription(deliveries)
-
 
 
 
@@ -668,7 +666,6 @@ do:
     assert "0/event/1" in checkpoint["completedTaskPaths"]
 
 
-
 def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -724,9 +721,7 @@ do:
         ]
     )
     resumed_request = replace(request, resume_point=resume_point)
-    second_result = _runner(
-        ScriptedHarnessPort(_HARNESS, []), event_port=second_port
-    ).run(resumed_request)
+    second_result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=second_port).run(resumed_request)
 
     assert second_result.status is RunStatus.SUCCEEDED
     assert second_result.steps["waitForBoth"] == [{"order": 1}, {"order": 2}]
