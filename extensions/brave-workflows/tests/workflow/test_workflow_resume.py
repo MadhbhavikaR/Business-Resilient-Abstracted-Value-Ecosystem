@@ -197,9 +197,7 @@ do:
     (tmp_path / "nested_resume.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested_resume")
     first_harness = ScriptedHarnessPort("fake", [_GOOD, _TIMED_OUT])
-    first_result = _runner(first_harness).run(
-        _request(tmp_path, definition, MemoryRunEventSink())
-    )
+    first_result = _runner(first_harness).run(_request(tmp_path, definition, MemoryRunEventSink()))
 
     assert first_result.status is RunStatus.TIMED_OUT
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
