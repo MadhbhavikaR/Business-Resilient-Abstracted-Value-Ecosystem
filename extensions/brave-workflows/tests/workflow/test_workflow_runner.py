@@ -368,7 +368,7 @@ def test_nested_do_uses_shared_context_and_checkpoints_task_paths(tmp_path: Path
 do:
   - prepare:
       set:
-        greeting: "${ .inputs.topic + ' ready' }"
+        greeting: '${ .inputs.topic + " ready" }'
   - nested:
       do:
         - Draft:
@@ -386,7 +386,7 @@ do:
   - stop:
       switch:
         - finish:
-            when: "${ .context.greeting == 'BRAVE ready' }"
+            when: '${ .context.greeting == "BRAVE ready" }'
             then: end
   - unreachable:
       call: brave://harness/invoke
