@@ -32,7 +32,8 @@ class WorkflowGraph:
             operation = str(getattr(task, "call", "") or "").strip()
             if not operation.startswith("brave://"):
                 raise WorkflowError(
-                    f"workflow '{self._workflow_id}' task '{names[index]}' uses unsupported call '{operation}'"
+                    f"workflow '{self._workflow_id}' task '{names[index]}' uses "
+                    f"unsupported call '{operation}'"
                 )
             arguments = getattr(task, "with_", None) or {}
             if not isinstance(arguments, dict):
@@ -51,7 +52,8 @@ class WorkflowGraph:
             then = str(getattr(task, "then", "") or "").strip()
             if then not in {"", "continue", "end"}:
                 raise WorkflowError(
-                    f"workflow '{self._workflow_id}' task '{names[index]}' has unsupported then directive '{then}'"
+                    f"workflow '{self._workflow_id}' task '{names[index]}' has unsupported "
+                    f"then directive '{then}'"
                 )
             next_name = names[index + 1] if index + 1 < len(names) and then != "end" else None
             state = SimpleNamespace(
