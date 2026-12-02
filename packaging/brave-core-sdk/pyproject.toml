@@ -23,7 +23,7 @@ build-backend = "setuptools.build_meta"
 include-package-data = false
 
 [tool.setuptools.package-data]
-brave_core_sdk = ["schemas/*.json"]
+brave_core_sdk = ["schemas/*.json", "schemas/*.yaml"]
 
 [tool.setuptools.package-dir]
 "" = "../../src"
