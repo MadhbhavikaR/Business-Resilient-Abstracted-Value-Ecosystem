@@ -39,7 +39,6 @@ def test_plain_text_is_unchanged() -> None:
     assert TemplateRenderer().render("no expressions here", _SCOPE) == "no expressions here"
 
 
-
 def test_jq_filter_and_arithmetic_expressions_are_evaluated() -> None:
     renderer = TemplateRenderer()
 
