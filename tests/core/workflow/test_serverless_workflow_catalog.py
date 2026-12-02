@@ -87,3 +87,44 @@ def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="must use document.dsl '1.0.0'"):
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+
+
+def test_catalog_rejects_duplicate_yaml_mapping_keys(tmp_path: Path) -> None:
+    workflow_path = tmp_path / "duplicate_key.yaml"
+    workflow_path.write_text(
+        """document:
+  dsl: "1.0.0"
+  dsl: "1.0.0"
+  namespace: brave
+  name: duplicate_key
+  version: "1.0.0"
+do:
+  - hello:
+      call: brave://capability/hello:run
+      with: {}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="duplicate key 'dsl'"):
+        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+
+def test_catalog_rejects_schema_invalid_task_definition(tmp_path: Path) -> None:
+    workflow_path = tmp_path / "invalid_task.yaml"
+    workflow_path.write_text(
+        """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid_task
+  version: "1.0.0"
+do:
+  - invalid:
+      notAStandardTask: {}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="does not conform to Serverless Workflow 1.0.0"):
+        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
