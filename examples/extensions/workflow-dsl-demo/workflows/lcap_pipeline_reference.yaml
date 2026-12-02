@@ -1,7 +1,7 @@
 document:
   dsl: "1.0.0"
   namespace: brave
-  name: lcap_pipeline_reference
+  name: lcap-pipeline-reference
   version: "1.0.0"
   title: LCAP pipeline reference
   summary: Reference sequence for contracts:get, lcap:import:generate, and lcap:import.
