@@ -33,7 +33,7 @@ build-backend = "setuptools.build_meta"
 name = "$name"
 version = "$version"
 description = "$description"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = []
 
 [tool.setuptools.packages.find]
