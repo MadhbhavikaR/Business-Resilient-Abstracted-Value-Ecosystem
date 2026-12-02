@@ -569,9 +569,6 @@ do:
     assert result.status is RunStatus.SUCCEEDED
     assert harness.requests[0]["prompt"].startswith("hello")
 
-
-
-
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -596,7 +593,6 @@ output:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == "ready"
-
 
 def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
     class FakeRunPort(RunPort):
