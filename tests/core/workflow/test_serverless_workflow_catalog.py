@@ -40,6 +40,7 @@ def test_catalog_loads_valid_workflow_files(tmp_path: Path) -> None:
     assert definition is not None
     assert definition.workflow_id == "sdk_onboarding"
     assert definition.default_inputs["developer"] == "Extension developer"
+    assert definition.raw_document["do"][0]["hello"]["call"] == "brave://capability/hello.snippets.preview"
 
 
 def test_catalog_rejects_duplicate_workflow_ids(tmp_path: Path) -> None:
@@ -75,6 +76,9 @@ do:
     catalog = ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
     assert catalog.ids() == ("http_task",)
+    definition = catalog.get("http_task")
+    assert definition is not None
+    assert definition.raw_document["do"][0]["request"]["call"] == "http"
 
 
 def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
