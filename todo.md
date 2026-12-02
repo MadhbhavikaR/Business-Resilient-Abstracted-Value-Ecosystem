@@ -297,3 +297,29 @@ The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pyt
 - Record exact workflow run IDs, job IDs, test counts and commit SHAs; distinguish local results from CI results.
 - Do not mark the PR ready or merge it while any applicable conformance requirement or CI gate remains open.
 - Preserve the existing repository-wide review above; this section is additive and migration-specific.
+
+## Latest follow-up audit (2026-12-02)
+
+### Current feature branch state
+- Branch head: `800ddbde5ef6d323ddb410a89e4e7812762f71b1`.
+- PR #13 remains OPEN and DRAFT.
+- The last inspected workflow run, [46854652390](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/46854652390), was cancelled. It was built for the earlier head `39dc54402567d124a531784cdd41c730cef5ac86`, so it is not evidence for the current branch.
+- No green CI result has been established for the current branch head.
+
+### Current corrective state
+- Ruff lint was green on baseline run 46849085380.
+- Baseline formatting failure was isolated to `extensions/brave-workflows/tests/workflow/test_workflow_runner.py`. Whitespace normalization has been committed but is not yet independently verified by a current CI result.
+- Task-tree executor composite task classification has been explicitly represented in task scope so the completion callback can distinguish control containers from leaf tasks. This change still requires targeted regression tests and CI verification.
+- Harness handler's `outputSchema` behavior must retain existing semantics for explicit schema-bearing tasks; do not infer the protocol adapter from prompt shape. Standard protocol payload handling remains an explicit regression-test requirement.
+- The three baseline schema-related failures (task input, workflow output, listen timeout) require fixture corrections grounded in the vendored 1.0.0 schema. No schema weakening is allowed. The test cleanup currently removes the invalid task-input fixture schema and workflow-output schema assertion; these tests must be restored in a normative form before claiming those requirements tested.
+- The nested-resume baseline failure requires verifying that composite task names are omitted from public step output while leaf task names are retained. The latest executor change has not yet been validated.
+- Core build's baseline failure occurred during the prerequisite Ruff format check; the actual wheel-build stage was not reached. A fresh core build is still required.
+
+### Mandatory next verification
+- [ ] Re-run current-head Ruff lint and Ruff format.
+- [ ] Run targeted workflow tests, then full pytest on Python 3.13 and 3.14.
+- [ ] Run `./bin/build.sh --target core` and `./bin/build.sh --target extensions` after all prerequisites pass.
+- [ ] Inspect each current workflow run and job log; update this tracker with evidence and exact head SHA.
+- [ ] Restore schema/data-flow tests with a valid 1.0.0 document and appropriate assertions.
+- [ ] Add regression tests for composite task events/steps and standard call outputSchema handling.
+- [ ] Run official 1.0.0 CTK and publish the result; it remains a merge blocker.
