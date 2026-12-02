@@ -104,6 +104,9 @@ class WorkflowTaskExecutor:
             task_scope["task"]["input"] = copy.deepcopy(raw_input)
             if not self._condition(body.get("if"), task_scope):
                 self._apply_output_and_export(name, body, raw_input, task_scope)
+                skipped_output = body.get("output") or {}
+                if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
+                    self._validate_schema(task_scope["task"].get("output"), skipped_output["schema"], f"task '{name}' output")
                 self._complete(path, name, raw_input, task_scope)
                 scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
                 scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
@@ -228,18 +231,14 @@ class WorkflowTaskExecutor:
                 loop_scope = self._task_scope(scope, name, f"{path}/i{loop_index}")
                 loop_scope[each_name] = value
                 loop_scope[index_name] = loop_index
+                loop_scope["input"] = copy.deepcopy(value)
+                loop_scope["task"]["input"] = copy.deepcopy(value)
                 while_condition = task.get("while")
                 if while_condition is not None and not self._condition(while_condition, loop_scope):
                     break
                 iteration_prefix = f"{path}/i{loop_index}/do"
                 loop_directive = self.execute(task["do"], loop_scope, iteration_prefix)
-                results.append(
-                    {
-                        result_path: copy.deepcopy(result)
-                        for result_path, result in scope["taskResults"].items()
-                        if result_path.startswith(iteration_prefix + "/")
-                    }
-                )
+                results.append(copy.deepcopy(loop_scope.get("task", {}).get("output")))
                 if loop_directive == _END:
                     return results, _END
                 if loop_directive == _EXIT:
@@ -748,10 +747,12 @@ class WorkflowTaskExecutor:
     def _snapshot_scope(scope: dict[str, Any]) -> dict[str, Any]:
         return {
             "inputs": copy.deepcopy(scope["inputs"]),
+            "input": copy.deepcopy(scope.get("input", scope["inputs"])),
             "steps": copy.deepcopy(scope["steps"]),
             "context": copy.deepcopy(scope["context"]),
             "taskResults": copy.deepcopy(scope["taskResults"]),
             "taskTransitions": copy.deepcopy(scope["taskTransitions"]),
+            "eventProgress": copy.deepcopy(scope.get("eventProgress", {})),
         }
 
     @staticmethod
