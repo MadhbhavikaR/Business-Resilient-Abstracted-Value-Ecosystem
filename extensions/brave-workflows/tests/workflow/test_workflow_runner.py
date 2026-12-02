@@ -74,11 +74,11 @@ def _runner(harness: ScriptedHarnessPort, http_handler: HttpStepHandler | None =
     policy = HarnessStepPolicy(default_harness=_HARNESS, timeout_seconds=30, max_attempts=3)
     validator = JsonSchemaValidator()
     registered_handlers = [
-            CapabilityStepHandler(NoCapabilityPort()),
-            CommandStepHandler(UnavailableCommandPort()),
-            ValidateStepHandler(validator),
-            HarnessStepHandler(harness, policy, JsonReplyParser(), validator),
-        ]
+        CapabilityStepHandler(NoCapabilityPort()),
+        CommandStepHandler(UnavailableCommandPort()),
+        ValidateStepHandler(validator),
+        HarnessStepHandler(harness, policy, JsonReplyParser(), validator),
+    ]
     if http_handler is not None:
         registered_handlers.append(http_handler)
     handlers = StepHandlerRegistry(registered_handlers)
