@@ -13,6 +13,9 @@ from brave_workflows.workflow.brave_workflows_harness_step_policy import Harness
 from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReplyParser
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
+from brave_workflows.workflow.brave_workflows_operation_kind import OperationKind
+from brave_workflows.workflow.brave_workflows_standard_call_port import StandardCallPort
+from brave_workflows.workflow.brave_workflows_standard_call_step_handler import StandardCallStepHandler
 from brave_workflows.workflow.brave_workflows_event_port import WorkflowEventPort
 from brave_workflows.workflow.brave_workflows_run_port import RunPort
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
@@ -37,12 +40,14 @@ class WorkflowRunnerFactory:
         command_port: CommandPort | None = None,
         event_port: WorkflowEventPort | None = None,
         run_port: RunPort | None = None,
+        standard_call_port: StandardCallPort | None = None,
     ) -> None:
         self._settings = settings
         self._capability_port = capability_port
         self._command_port: CommandPort = command_port or UnavailableCommandPort()
         self._event_port = event_port
         self._run_port = run_port
+        self._standard_call_port = standard_call_port
 
     def create(self) -> WorkflowRunner:
         """Return a runner that uses the configured ports."""
@@ -52,13 +57,23 @@ class WorkflowRunnerFactory:
             max_attempts=self._settings.harness_max_attempts,
         )
         validator = JsonSchemaValidator()
-        handlers = StepHandlerRegistry(
-            [
-                CapabilityStepHandler(self._capability_port),
-                HttpStepHandler(),
-                CommandStepHandler(self._command_port),
-                ValidateStepHandler(validator),
-                HarnessStepHandler(self._capability_port, policy, JsonReplyParser(), validator),
-            ]
-        )
+        registered_handlers = [
+            CapabilityStepHandler(self._capability_port),
+            HttpStepHandler(),
+            CommandStepHandler(self._command_port),
+            ValidateStepHandler(validator),
+            HarnessStepHandler(self._capability_port, policy, JsonReplyParser(), validator),
+        ]
+        if self._standard_call_port is not None:
+            registered_handlers.extend(
+                StandardCallStepHandler(kind, self._standard_call_port)
+                for kind in (
+                    OperationKind.OPENAPI,
+                    OperationKind.GRPC,
+                    OperationKind.ASYNCAPI,
+                    OperationKind.A2A,
+                    OperationKind.MCP,
+                )
+            )
+        handlers = StepHandlerRegistry(registered_handlers)
         return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), self._event_port, self._run_port)
