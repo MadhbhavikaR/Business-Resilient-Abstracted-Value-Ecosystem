@@ -12,25 +12,15 @@ from brave_workflows.workflow.brave_workflows_declared_workflow_loader import Wo
 
 def _write_workflow(path: Path, workflow_id: str) -> None:
     path.write_text(
-        "\n".join(
-            [
-                f"id: {workflow_id}",
-                "name: Get running",
-                "version: '1.0.0'",
-                "specVersion: '0.8'",
-                "start: StepOne",
-                "states:",
-                "  - name: StepOne",
-                "    type: operation",
-                "    actions:",
-                "      - functionRef:",
-                "          refName: helloAction",
-                "    end: true",
-                "functions:",
-                "  - name: helloAction",
-                "    operation: brave://capability/hello.snippets.preview",
-            ]
-        ),
+        f"""document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: {workflow_id}
+  version: "1.0.0"
+do:
+  - hello:
+      call: brave://capability/hello.snippets.preview
+""",
         encoding="utf-8",
     )
 
