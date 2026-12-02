@@ -35,7 +35,6 @@ def test_nested_dicts_and_lists_are_rendered() -> None:
     }
 
 
-
 def test_spec_runtime_variables_are_available_to_jq() -> None:
     scope = {
         "context": {"answer": 42},
