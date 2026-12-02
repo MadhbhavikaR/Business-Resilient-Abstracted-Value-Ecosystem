@@ -1,6 +1,6 @@
 name: component-playground
 description: SDK-first TUI component playground with per-usecase render/code panes.
-version: "3.1.0"
+version: "3.1.1"
 sdk: ">=0.1,<0.3"
 entry_point: component_playground.component_playground:ComponentPlaygroundExtension
 import_paths:
