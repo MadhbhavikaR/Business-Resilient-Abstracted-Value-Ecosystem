@@ -94,9 +94,7 @@ class WorkflowRunner:
         }
         if resume is not None:
             restored_scope = {
-                key: value
-                for key, value in resume.workflow_context.items()
-                if key not in {"inputs", "steps"}
+                key: value for key, value in resume.workflow_context.items() if key not in {"inputs", "steps"}
             }
             workflow_scope.update(restored_scope)
             workflow_scope["inputs"] = request.inputs
