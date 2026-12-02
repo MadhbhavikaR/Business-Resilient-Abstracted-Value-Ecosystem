@@ -8,6 +8,7 @@ from brave_workflows.workflow.brave_workflows_capability_step_handler import Cap
 from brave_workflows.workflow.brave_workflows_command_port import CommandPort
 from brave_workflows.workflow.brave_workflows_command_step_handler import CommandStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_handler import HarnessStepHandler
+from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_policy import HarnessStepPolicy
 from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReplyParser
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
@@ -48,6 +49,7 @@ class WorkflowRunnerFactory:
         handlers = StepHandlerRegistry(
             [
                 CapabilityStepHandler(self._capability_port),
+                HttpStepHandler(),
                 CommandStepHandler(self._command_port),
                 ValidateStepHandler(validator),
                 HarnessStepHandler(self._capability_port, policy, JsonReplyParser(), validator),
