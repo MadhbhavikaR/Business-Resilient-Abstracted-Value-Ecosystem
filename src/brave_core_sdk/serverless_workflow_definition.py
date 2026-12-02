@@ -17,6 +17,7 @@ class ServerlessWorkflowDefinition:
     workflow_id: str
     workflow: Workflow
     source_path: Path
+    raw_document: dict[str, Any] | None = None
 
     def _metadata(self) -> dict[str, Any]:
         """Return BRAVE metadata attached to the workflow document."""
