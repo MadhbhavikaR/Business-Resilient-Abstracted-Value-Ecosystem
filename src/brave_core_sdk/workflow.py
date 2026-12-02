@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from importlib.resources import files
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -14,6 +15,59 @@ from serverlessworkflow.sdk.workflow import Workflow
 from brave_core_sdk.serverless_workflow_definition import ServerlessWorkflowDefinition
 
 _SCHEMA_RESOURCE = "serverless-workflow-1.0.0.yaml"
+
+
+class _WorkflowYamlLoader(yaml.SafeLoader):
+    """YAML 1.2-compatible safe loader that rejects duplicate mapping keys."""
+
+
+_WorkflowYamlLoader.yaml_implicit_resolvers = {
+    initial: [
+        (tag, pattern)
+        for tag, pattern in resolvers
+        if tag != "tag:yaml.org,2002:bool"
+    ]
+    for initial, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+_WorkflowYamlLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool",
+    re.compile(r"^(?:true|false)$", re.IGNORECASE),
+    list("tTfF"),
+)
+
+
+def _construct_unique_mapping(
+    loader: _WorkflowYamlLoader, node: yaml.MappingNode, deep: bool = False
+) -> dict[Any, Any]:
+    """Construct a mapping while rejecting duplicate keys."""
+    loader.flatten_mapping(node)
+    result: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        try:
+            duplicate = key in result
+        except TypeError as error:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a workflow mapping",
+                node.start_mark,
+                "found an unhashable mapping key",
+                key_node.start_mark,
+            ) from error
+        if duplicate:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a workflow mapping",
+                node.start_mark,
+                f"found duplicate key {key!r}",
+                key_node.start_mark,
+            )
+        result[key] = loader.construct_object(value_node, deep=deep)
+    return result
+
+
+_WorkflowYamlLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_unique_mapping,
+)
 
 
 class ServerlessWorkflowCatalog:
@@ -46,7 +100,7 @@ class ServerlessWorkflowCatalog:
         for path in paths:
             source = path.read_text(encoding="utf-8")
             try:
-                raw: Any = yaml.safe_load(source)
+                raw: Any = yaml.load(source, Loader=_WorkflowYamlLoader)
             except yaml.YAMLError as error:
                 raise ValueError(f"invalid YAML in workflow file '{path.name}': {error}") from error
 
