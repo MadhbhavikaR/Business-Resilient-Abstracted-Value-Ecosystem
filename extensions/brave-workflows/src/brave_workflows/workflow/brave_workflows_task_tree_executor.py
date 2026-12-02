@@ -107,10 +107,7 @@ class WorkflowTaskExecutor:
             if not self._condition(body.get("if"), task_scope):
                 self._apply_output_and_export(name, body, raw_input, task_scope)
                 skipped_output = body.get("output") or {}
-                if (
-                    isinstance(skipped_output, dict)
-                    and isinstance(skipped_output.get("schema"), dict)
-                ):
+                if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
                     self._validate_schema(
                         task_scope["task"].get("output"),
                         skipped_output["schema"],
@@ -128,9 +125,7 @@ class WorkflowTaskExecutor:
             else:
                 task_input = raw_input
             if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
-                self._validate_schema(
-                    task_input, input_config["schema"], f"task '{name}' input"
-                )
+                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
             task_scope["input"] = copy.deepcopy(task_input)
             task_scope["task"]["input"] = copy.deepcopy(task_input)
 
@@ -327,9 +322,7 @@ class WorkflowTaskExecutor:
         port.publish(envelope)
         return envelope
 
-    def _execute_listen(
-        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
-    ) -> list[Any]:
+    def _execute_listen(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> list[Any]:
         """Consume matching CloudEvents and checkpoint each durable delivery."""
         port = self._environment.event_port
         if port is None:
@@ -360,9 +353,7 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' listen timeout must define an after duration")
             deadline = time.monotonic() + self._duration_seconds(timeout_config["after"])
         progress_map = scope.setdefault("eventProgress", {})
-        progress = progress_map.setdefault(
-            path, {"events": [], "matchedFilters": [], "correlation": {}}
-        )
+        progress = progress_map.setdefault(path, {"events": [], "matchedFilters": [], "correlation": {}})
         if not isinstance(progress, dict):
             raise WorkflowError(f"task '{name}' restored listen progress is invalid")
         consumed: list[Any] = list(progress.get("events", []))
@@ -408,8 +399,10 @@ class WorkflowTaskExecutor:
                         already_complete = True
                         break
 
-                    candidate_indices = range(len(filters)) if mode != "all" else (
-                        index for index in range(len(filters)) if index not in matched
+                    candidate_indices = (
+                        range(len(filters))
+                        if mode != "all"
+                        else (index for index in range(len(filters)) if index not in matched)
                     )
                     matched_index = next(
                         (
@@ -478,9 +471,7 @@ class WorkflowTaskExecutor:
             if isinstance(export_config, dict) and "as" in export_config:
                 exported = self._renderer.render(export_config["as"], iterator_scope)
                 if not isinstance(exported, dict):
-                    raise WorkflowError(
-                        f"task '{name}' listen.foreach.export.as must evaluate to an object"
-                    )
+                    raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
                 if isinstance(export_config.get("schema"), dict):
                     self._validate_schema(
                         exported, export_config["schema"], f"task '{name}' listen.foreach export"
@@ -563,9 +554,7 @@ class WorkflowTaskExecutor:
                 correlation[key] = copy.deepcopy(actual)
         return True
 
-    def _execute_fork(
-        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
-    ) -> Any:
+    def _execute_fork(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
         """Execute isolated fork branches concurrently and merge their task records."""
         config = task.get("fork")
         if not isinstance(config, dict):
