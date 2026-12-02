@@ -357,3 +357,87 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.steps["request"] == {"ok": True}
+
+
+def test_nested_do_uses_shared_context_and_checkpoints_task_paths(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested_scope
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        greeting: "${ .inputs.topic + ' ready' }"
+  - nested:
+      do:
+        - Draft:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .context.greeting }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+            output:
+              as: "${ .steps.Draft }"
+  - stop:
+      switch:
+        - finish:
+            when: "${ .context.greeting == 'BRAVE ready' }"
+            then: end
+  - unreachable:
+      call: brave://harness/invoke
+      with:
+        prompt: "must not execute"
+      then: end
+"""
+    (tmp_path / "nested_scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested_scope")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert harness.requests[0]["prompt"] == "BRAVE ready"
+    assert "Draft" in result.steps
+    assert checkpoint is not None
+    assert "0" in checkpoint["completedTaskPaths"]
+    assert "1/do/0" in checkpoint["completedTaskPaths"]
+    assert "2" in checkpoint["completedTaskPaths"]
+    assert "3" not in checkpoint["completedTaskPaths"]
+
+
+def test_task_if_false_skips_call_and_continues(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: conditional_task
+  version: "1.0.0"
+do:
+  - skipped:
+      if: "${ .inputs.enabled }"
+      call: brave://harness/invoke
+      with:
+        prompt: "must not execute"
+  - done:
+      call: brave://harness/invoke
+      with:
+        prompt: "executed"
+      then: end
+"""
+    (tmp_path / "conditional.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("conditional_task")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"enabled": False})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 1
+    assert harness.requests[0]["prompt"] == "executed"
