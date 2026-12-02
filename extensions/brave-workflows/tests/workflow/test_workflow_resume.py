@@ -116,7 +116,8 @@ def test_timed_out_run_checkpoint_holds_position_and_completed_steps(tmp_path: P
     assert checkpoint is not None
     assert checkpoint["status"] == RunStatus.TIMED_OUT.value
     assert checkpoint["inputs"] == {"topic": "BRAVE"}
-    assert checkpoint["position"] == {"stateName": "Publish", "actionIndex": 0}
+    assert checkpoint["position"] == {"stateName": None, "actionIndex": 0}
+    assert checkpoint["completedTaskPaths"] == ["0"]
     assert set(checkpoint["steps"]) == {"Draft"}
 
 
