@@ -105,7 +105,12 @@ class WorkflowTaskExecutor:
                     "raise", "run", "set", "switch", "try", "wait",
                 ) if key in body
             )
-            self._on_step_started(name, str(body[task_kind]) if task_kind == "call" else task_kind)
+            operation_label = (
+                self._parser.parse(str(body["call"])).kind.value
+                if task_kind == "call"
+                else task_kind
+            )
+            self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
             self._complete(path, name, output, task_scope)
@@ -247,7 +252,7 @@ class WorkflowTaskExecutor:
                 directive = self.execute(catch_tasks, scope, f"{path}/catch")
             if directive == _EXIT:
                 directive = _CONTINUE
-            return None, self._directive(task) or directive
+            return scope.get("task", {}).get("output"), self._directive(task) or directive
 
         if kind == "raise":
             error = task["raise"].get("error", {})
