@@ -1,6 +1,6 @@
 name: brave_tui
 description: Interactive Textual shell runtime for BRAVE workflows.
-version: "0.1.0"
+version: "0.1.1"
 sdk: ">=0.1,<0.3"
 entry_point: brave_tui.brave_tui_tui_ext:TuiExtension
 capabilities:
