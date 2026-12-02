@@ -74,3 +74,15 @@ do:
 
     with pytest.raises(ValueError, match="must call a brave:// operation"):
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+
+def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
+    _write_workflow(tmp_path / "wrong_version.yaml", "wrong_version")
+    workflow_path = tmp_path / "wrong_version.yaml"
+    workflow_path.write_text(
+        workflow_path.read_text(encoding="utf-8").replace('dsl: "1.0.0"', 'dsl: "0.8"'),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="must use document.dsl '1.0.0'"):
+        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
