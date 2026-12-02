@@ -737,7 +737,7 @@ ensure_copilot_runtime() {
     echo "copilot: runtime found at COPILOT_CLI_PATH."
     return 0
   fi
-  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
+  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
   if [[ -n "$cached" ]]; then
     echo "copilot: runtime found at $cached."
     return 0
@@ -756,11 +756,11 @@ ensure_copilot_runtime() {
     echo "copilot: download skipped. fix: $COPILOT_FIX"
     return 0
   fi
-  if ! (cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" --with truststore python -c "import runpy, sys, truststore; truststore.inject_into_ssl(); sys.argv = ['copilot', 'download-runtime']; runpy.run_module('copilot', run_name='__main__', alter_sys=True)"); then
+  if ! (cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" --with truststore python -c "import runpy, sys, truststore; truststore.inject_into_ssl(); sys.argv = ['copilot', 'download-runtime']; runpy.run_module('copilot', run_name='__main__', alter_sys=True)"); then
     echo "copilot: download failed. Read the error above. fix: $COPILOT_FIX"
     return 0
   fi
-  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
+  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
   if [[ -n "$cached" ]]; then
     echo "copilot: runtime installed at $cached."
     return 0
