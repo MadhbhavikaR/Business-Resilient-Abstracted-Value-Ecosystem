@@ -108,7 +108,11 @@ class WorkflowTaskExecutor:
                 self._apply_output_and_export(name, body, raw_input, task_scope)
                 skipped_output = body.get("output") or {}
                 if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
-                    self._validate_schema(task_scope["task"].get("output"), skipped_output["schema"], f"task '{name}' output")
+                    self._validate_schema(
+                        task_scope["task"].get("output"),
+                        skipped_output["schema"],
+                        f"task '{name}' output",
+                    )
                 self._complete(path, name, raw_input, task_scope)
                 scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
                 scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
@@ -134,7 +138,9 @@ class WorkflowTaskExecutor:
             self._apply_output_and_export(name, body, output, task_scope)
             output_config = body.get("output") or {}
             if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
-                self._validate_schema(task_scope["task"].get("output"), output_config["schema"], f"task '{name}' output")
+                self._validate_schema(
+                    task_scope["task"].get("output"), output_config["schema"], f"task '{name}' output"
+                )
             self._complete(path, name, output, task_scope)
             self._consume_target_transitions(path, task_scope)
             scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
@@ -386,7 +392,9 @@ class WorkflowTaskExecutor:
                         delivery.acknowledge()
                         already_complete = True
                         break
-                    if isinstance(until, dict) and self._event_matches_strategy(until, event, event_scope, correlation):
+                    if isinstance(until, dict) and self._event_matches_strategy(
+                        until, event, event_scope, correlation
+                    ):
                         progress["complete"] = True
                         self._checkpoint_event_progress(path, progress, scope, len(consumed))
                         delivery.acknowledge()
@@ -461,9 +469,13 @@ class WorkflowTaskExecutor:
             if isinstance(export_config, dict) and "as" in export_config:
                 exported = self._renderer.render(export_config["as"], iterator_scope)
                 if not isinstance(exported, dict):
-                    raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
+                    raise WorkflowError(
+                        f"task '{name}' listen.foreach.export.as must evaluate to an object"
+                    )
                 if isinstance(export_config.get("schema"), dict):
-                    self._validate_schema(exported, export_config["schema"], f"task '{name}' listen.foreach export")
+                    self._validate_schema(
+                        exported, export_config["schema"], f"task '{name}' listen.foreach export"
+                    )
                 scope["context"].clear()
                 scope["context"].update(copy.deepcopy(exported))
             scope["steps"].update(
@@ -492,7 +504,11 @@ class WorkflowTaskExecutor:
         self._on_checkpoint(f"{path}/event/{sequence}", self._snapshot_scope(scope))
 
     def _event_matches_strategy(
-        self, strategy: dict[str, Any], event: dict[str, Any], event_scope: dict[str, Any], correlation: dict[str, Any]
+        self,
+        strategy: dict[str, Any],
+        event: dict[str, Any],
+        event_scope: dict[str, Any],
+        correlation: dict[str, Any],
     ) -> bool:
         modes = [mode for mode in ("one", "any", "all") if mode in strategy]
         if len(modes) != 1:
@@ -641,7 +657,9 @@ class WorkflowTaskExecutor:
                 if key in base_steps and base_steps[key] == value:
                     continue
                 if key in merged_steps and merged_steps[key] != value:
-                    raise WorkflowError(f"fork task '{name}' branches produced conflicting step output '{key}'")
+                    raise WorkflowError(
+                        f"fork task '{name}' branches produced conflicting step output '{key}'"
+                    )
                 merged_steps[key] = copy.deepcopy(value)
             for key, value in branch_scope["taskResults"].items():
                 if key not in base_results:
