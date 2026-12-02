@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.kernel.brave_workflows_execution_budget import ExecutionBudget
 from brave_workflows.kernel.brave_workflows_run_event_emitter import RunEventEmitter
+from brave_workflows.workflow.brave_workflows_event_port import WorkflowEventPort
 
 
 @dataclass(frozen=True)
@@ -22,3 +23,4 @@ class StepEnvironment:
     emitter: RunEventEmitter
     budget: ExecutionBudget
     cancel_token: CancelToken
+    event_port: WorkflowEventPort | None = None
