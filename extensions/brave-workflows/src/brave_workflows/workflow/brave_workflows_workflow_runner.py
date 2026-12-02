@@ -88,6 +88,8 @@ class WorkflowRunner:
                 if isinstance(request.definition.raw_document, dict)
                 else {}
             ),
+            "workflow": {"definition": request.definition.raw_document},
+            "runtime": {"name": "BRAVE", "version": "2.0.0"},
         }
         if resume is not None:
             restored_scope = {
