@@ -109,7 +109,7 @@ build-backend = "setuptools.build_meta"
 name = "greeter"
 version = "1.0.0"
 description = "Greeting service and command."
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = []
 
 [tool.setuptools.packages.find]
