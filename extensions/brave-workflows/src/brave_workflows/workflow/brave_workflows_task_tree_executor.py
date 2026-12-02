@@ -136,6 +136,7 @@ class WorkflowTaskExecutor:
             )
             is_composite = task_kind in {"do", "for", "fork", "try", "switch"}
             task_scope["task"]["composite"] = is_composite
+            task_scope["task"]["composite"] = is_composite
             if not is_composite:
                 self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
