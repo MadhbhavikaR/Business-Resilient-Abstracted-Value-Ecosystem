@@ -716,7 +716,10 @@ class WorkflowTaskExecutor:
         self, name: str, task: dict[str, Any], output: Any, scope: dict[str, Any]
     ) -> None:
         scope["task"]["output"] = copy.deepcopy(output)
-        scope["steps"][name] = copy.deepcopy(output)
+        task_kind = self._task_kind(task)
+        exposes_step = task_kind in {"call", "emit", "listen", "raise", "run", "wait"}
+        if exposes_step:
+            scope["steps"][name] = copy.deepcopy(output)
         output_config = task.get("output") or {}
         if isinstance(output_config, dict) and "as" in output_config:
             expression = output_config["as"]
@@ -726,7 +729,8 @@ class WorkflowTaskExecutor:
             else:
                 output = self._renderer.render(expression, scope)
                 scope["task"]["output"] = copy.deepcopy(output)
-                scope["steps"][name] = copy.deepcopy(output)
+                if exposes_step:
+                    scope["steps"][name] = copy.deepcopy(output)
         export_config = task.get("export") or {}
         if isinstance(export_config, dict) and "as" in export_config:
             exported = self._renderer.render(export_config["as"], scope)
