@@ -93,7 +93,6 @@ def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
 
-
 def test_catalog_rejects_duplicate_yaml_mapping_keys(tmp_path: Path) -> None:
     workflow_path = tmp_path / "duplicate_key.yaml"
     workflow_path.write_text(
