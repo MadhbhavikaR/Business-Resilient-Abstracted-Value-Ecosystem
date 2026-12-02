@@ -67,6 +67,7 @@ class WorkflowRunner:
             "inputs": request.inputs,
             "steps": context.steps_snapshot(),
             "context": dict(resume.workflow_context.get("context", {})) if resume else {},
+            "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
         }
         if resume is not None:
             workflow_scope.update(
@@ -78,6 +79,13 @@ class WorkflowRunner:
 
         tree_document = request.definition.raw_document
         task_tree_enabled = isinstance(tree_document, dict) and isinstance(tree_document.get("do"), list)
+        if (
+            task_tree_enabled
+            and resume is not None
+            and not resume.completed_task_paths
+            and resume.position.state_name is not None
+        ):
+            task_tree_enabled = False
         cursor = RunCursor(RunPosition(None, 0))
         self._checkpoint(
             request,
@@ -295,6 +303,7 @@ class WorkflowRunner:
         if workflow_scope is not None:
             checkpoint["workflowContext"] = {
                 "context": workflow_scope.get("context", {}),
+                "taskResults": workflow_scope.get("taskResults", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 
