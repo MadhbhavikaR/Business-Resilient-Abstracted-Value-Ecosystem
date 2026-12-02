@@ -44,6 +44,15 @@ class ServerlessWorkflowCatalog:
                 raise ValueError(f"invalid Serverless Workflow 1.0 file '{path.name}': {error}") from error
 
             document = getattr(workflow, "document", None)
+            dsl = str(getattr(document, "dsl", "") or "").strip()
+            namespace = str(getattr(document, "namespace", "") or "").strip()
+            document_version = str(getattr(document, "version", "") or "").strip()
+            if dsl != "1.0.0":
+                raise ValueError(f"workflow file '{path.name}' must use document.dsl '1.0.0'")
+            if not namespace or not document_version:
+                raise ValueError(
+                    f"workflow file '{path.name}' must set document.namespace and document.version"
+                )
             workflow_id = str(getattr(document, "name", "") or "").strip()
             if not workflow_id:
                 raise ValueError(f"workflow file '{path.name}' has no document.name")
