@@ -31,14 +31,14 @@ do:
 
 
 def test_catalog_loads_valid_workflow_files(tmp_path: Path) -> None:
-    _write_workflow(tmp_path / "sdk_onboarding.yaml", "sdk_onboarding")
+    _write_workflow(tmp_path / "sdk-onboarding.yaml", "sdk-onboarding")
 
     catalog = ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
-    assert catalog.ids() == ("sdk_onboarding",)
-    definition = catalog.get("sdk_onboarding")
+    assert catalog.ids() == ("sdk-onboarding",)
+    definition = catalog.get("sdk-onboarding")
     assert definition is not None
-    assert definition.workflow_id == "sdk_onboarding"
+    assert definition.workflow_id == "sdk-onboarding"
     assert definition.default_inputs["developer"] == "Extension developer"
     assert definition.raw_document["do"][0]["hello"]["call"] == "brave://capability/hello.snippets.preview"
 
@@ -82,8 +82,8 @@ do:
 
 
 def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
-    _write_workflow(tmp_path / "wrong_version.yaml", "wrong_version")
-    workflow_path = tmp_path / "wrong_version.yaml"
+    _write_workflow(tmp_path / "wrong-version.yaml", "wrong-version")
+    workflow_path = tmp_path / "wrong-version.yaml"
     workflow_path.write_text(
         workflow_path.read_text(encoding="utf-8").replace('dsl: "1.0.0"', 'dsl: "0.8"'),
         encoding="utf-8",
@@ -94,13 +94,13 @@ def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
 
 
 def test_catalog_rejects_duplicate_yaml_mapping_keys(tmp_path: Path) -> None:
-    workflow_path = tmp_path / "duplicate_key.yaml"
+    workflow_path = tmp_path / "duplicate-key.yaml"
     workflow_path.write_text(
         """document:
   dsl: "1.0.0"
   dsl: "1.0.0"
   namespace: brave
-  name: duplicate_key
+  name: duplicate-key
   version: "1.0.0"
 do:
   - hello:
@@ -114,13 +114,13 @@ do:
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
 
-def test_catalog_rejects_schema_invalid_task_definition(tmp_path: Path) -> None:
-    workflow_path = tmp_path / "invalid_task.yaml"
+def test_catalog_rejects_schema_invalid-task_definition(tmp_path: Path) -> None:
+    workflow_path = tmp_path / "invalid-task.yaml"
     workflow_path.write_text(
         """document:
   dsl: "1.0.0"
   namespace: brave
-  name: invalid_task
+  name: invalid-task
   version: "1.0.0"
 do:
   - invalid:
