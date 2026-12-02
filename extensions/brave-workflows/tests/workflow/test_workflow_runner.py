@@ -25,6 +25,8 @@ from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReply
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
+from brave_workflows.workflow.brave_workflows_resume_point import ResumePoint
+from brave_workflows.workflow.brave_workflows_run_position import RunPosition
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_unavailable_command_port import UnavailableCommandPort
 from brave_workflows.workflow.brave_workflows_validate_step_handler import ValidateStepHandler
@@ -478,3 +480,50 @@ do:
     assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
     assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
     assert "0" in checkpoint["completedTaskPaths"]
+
+
+def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: named_transition
+  version: "1.0.0"
+do:
+  - first:
+      set:
+        ready: true
+  - skipped:
+      call: brave://harness/invoke
+      with:
+        prompt: "must be skipped"
+  - target:
+      call: brave://harness/invoke
+      with:
+        prompt: "transition target"
+      then: end
+"""
+    (tmp_path / "named_transition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("named_transition")
+    resume_point = ResumePoint(
+        steps={},
+        position=RunPosition(state_name=None, action_index=0),
+        completed_task_paths=frozenset({"0"}),
+        workflow_context={
+            "context": {"ready": True},
+            "taskResults": {"0": {"ready": True}},
+            "taskTransitions": {"0": "2"},
+        },
+    )
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, resume_point=resume_point)
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 1
+    assert harness.requests[0]["prompt"] == "transition target"
+    assert checkpoint is not None
+    assert "1" not in checkpoint["completedTaskPaths"]
+    assert checkpoint["workflowContext"]["taskTransitions"] == {}
