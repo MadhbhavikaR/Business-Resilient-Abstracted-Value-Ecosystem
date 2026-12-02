@@ -107,7 +107,10 @@ class WorkflowTaskExecutor:
             if not self._condition(body.get("if"), task_scope):
                 self._apply_output_and_export(name, body, raw_input, task_scope)
                 skipped_output = body.get("output") or {}
-                if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
+                if (
+                    isinstance(skipped_output, dict)
+                    and isinstance(skipped_output.get("schema"), dict)
+                ):
                     self._validate_schema(
                         task_scope["task"].get("output"),
                         skipped_output["schema"],
@@ -125,7 +128,9 @@ class WorkflowTaskExecutor:
             else:
                 task_input = raw_input
             if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
-                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
+                self._validate_schema(
+                    task_input, input_config["schema"], f"task '{name}' input"
+                )
             task_scope["input"] = copy.deepcopy(task_input)
             task_scope["task"]["input"] = copy.deepcopy(task_input)
 
