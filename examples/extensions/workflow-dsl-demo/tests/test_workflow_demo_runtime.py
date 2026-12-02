@@ -63,7 +63,7 @@ def test_workflow_orchestrates_capabilities_and_persists_summary(tmp_path: Path)
 
     summary_page = sdk.runtime.workspace_page_calls[-1]
     assert summary_page["title"] == "Workflow Step-by-Step"
-    assert "sdk_onboarding" in summary_page["markdown"]
+    assert "sdk-onboarding" in summary_page["markdown"]
     persisted = sdk.state.get("workflow-dsl-demo", "workflow.last_execution")
     assert isinstance(persisted, dict)
     assert persisted["track"] == "integration"
