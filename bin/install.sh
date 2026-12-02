@@ -191,7 +191,7 @@ if [[ "$interactive" == "yes" && -d "$VENV_DIR" ]]; then
   fi
 fi
 
-if [[ -x "$VENV_PYTHON" ]] && ! "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+if [[ -x "$VENV_PYTHON" ]] && ! "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)'; then
   echo "Existing $VENV_DIR uses Python $("$VENV_PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')."
   echo "brave-core requires Python >=$MIN_PYTHON_VERSION. Recreating $VENV_DIR."
   rm -rf "$VENV_DIR"
