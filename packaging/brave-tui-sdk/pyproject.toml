@@ -3,7 +3,7 @@ name = "brave-tui-sdk"
 version = "0.1.0"
 description = "Public TUI SDK contracts for BRAVE extensions"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "defusedxml>=0.7.1",
     "textual>=8.2.8",
