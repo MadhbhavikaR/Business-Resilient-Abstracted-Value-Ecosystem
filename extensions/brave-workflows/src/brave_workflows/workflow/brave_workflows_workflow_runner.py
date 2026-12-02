@@ -74,7 +74,7 @@ class WorkflowRunner:
             restored_scope = {
                 key: value
                 for key, value in resume.workflow_context.items()
-                if key not in {"inputs", "steps"}
+                if key not in {"inputs", "input", "steps"}
             }
             workflow_scope.update(restored_scope)
             workflow_scope["inputs"] = request.inputs
@@ -84,6 +84,12 @@ class WorkflowRunner:
 
         tree_document = request.definition.raw_document
         task_tree_enabled = isinstance(tree_document, dict) and isinstance(tree_document.get("do"), list)
+        if task_tree_enabled:
+            workflow_input = tree_document.get("input") or {}
+            if isinstance(workflow_input, dict) and "from" in workflow_input:
+                workflow_scope["input"] = self._renderer.render(
+                    workflow_input["from"], workflow_scope
+                )
         if (
             task_tree_enabled
             and resume is not None
