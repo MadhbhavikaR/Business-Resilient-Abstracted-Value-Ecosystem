@@ -338,10 +338,14 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
         timeout_config = task.get("timeout")
         deadline: float | None = None
+        if isinstance(timeout_config, str):
+            timeout_config = scope.get("timeouts", {}).get(timeout_config)
+            if timeout_config is None:
+                raise WorkflowError(f"task '{name}' references unknown timeout '{task.get('timeout')}'")
         if timeout_config is not None:
-            if not isinstance(timeout_config, dict):
-                raise WorkflowError(f"task '{name}' listen timeout references must be resolved before execution")
-            deadline = time.monotonic() + self._duration_seconds(timeout_config)
+            if not isinstance(timeout_config, dict) or not isinstance(timeout_config.get("after"), dict):
+                raise WorkflowError(f"task '{name}' listen timeout must define an after duration")
+            deadline = time.monotonic() + self._duration_seconds(timeout_config["after"])
         progress_map = scope.setdefault("eventProgress", {})
         progress = progress_map.setdefault(
             path, {"events": [], "matchedFilters": [], "correlation": {}}
