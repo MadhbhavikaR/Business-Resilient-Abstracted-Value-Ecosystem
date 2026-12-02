@@ -381,3 +381,11 @@ The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pyt
 ## Ruff formatter correction — latest follow-up (2026-12-02)
 
 The Ruff 0.17.6 diff from run `46855832334` was caused by blank-line counts between adjacent top-level tests. The test module is now adjusted to Ruff's standard separation (two empty physical lines before each top-level `def` and a single blank line inside the previous test body). This edit is pending a fresh `ruff format --check` result.
+
+
+### Latest Ruff check result — head `f12734f639f967b5e7cef89247a0b228839dc852`
+
+- Ruff lint: PASS.
+- Ruff format: FAIL — formatter expects exactly one blank line between the end of `test_task_input_mapping_uses_previous_task_output_and_validates_schema` and the following top-level workflow-output test function. Ruff reported the extra blank at line 573.
+- This exact single-line whitespace correction has been applied on the branch. A new Ruff check is still required.
+- Security, package build and test jobs from that run were incomplete/cancelled as the head advanced. No full suite result is claimed.
