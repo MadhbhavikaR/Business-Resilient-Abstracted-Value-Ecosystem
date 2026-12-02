@@ -813,9 +813,10 @@ do:
     result = _runner(harness).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert {
-        item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests
-    } == {"first", "second"}
+    assert {item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests} == {
+        "first",
+        "second",
+    }
     assert result.steps["first"]["data"]["title"] == "first"
     assert result.steps["second"]["data"]["title"] == "second"
     assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
