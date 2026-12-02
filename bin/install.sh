@@ -332,7 +332,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 # serverlessworkflow-sdk currently pins PyYAML 6.0, which conflicts with BRAVE's
 # minimum supported version. Keep the override active for every install source.
 override_file="$tmp_dir/uv-overrides.txt"
-printf '%s\\n' 'pyyaml>=6.0.4,<7' > "$override_file"
+printf '%s\n' 'pyyaml>=6.0.4,<7' > "$override_file"
 
 # One line per provided wheel: prefix, wheel path ("-" when pypi installed it), and source label.
 found_file="$tmp_dir/found.tsv"
