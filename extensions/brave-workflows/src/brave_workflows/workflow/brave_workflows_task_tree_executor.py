@@ -79,14 +79,15 @@ class WorkflowTaskExecutor:
             path = f"{prefix}/{index}" if prefix else str(index)
             if path in self._completed_paths:
                 scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
-                transition = scope["taskTransitions"].pop(path, None)
+                transition = scope["taskTransitions"].get(path)
                 if transition is not None:
-                    if transition not in names:
-                        raise WorkflowError(
-                            f"checkpoint transition from task '{name}' references unknown task '{transition}'"
-                        )
-                    index = names.index(transition)
+                    target_index = int(transition.rsplit("/", 1)[-1])
+                    if transition in self._completed_paths:
+                        del scope["taskTransitions"][path]
+                        self._on_checkpoint(path, self._snapshot_scope(scope))
+                    index = target_index
                     continue
+                self._consume_target_transitions(path, scope)
                 index += 1
                 continue
             self._environment.budget.spend_transition()
@@ -102,6 +103,7 @@ class WorkflowTaskExecutor:
             if not self._condition(body.get("if"), task_scope):
                 self._completed_paths.add(path)
                 self._on_checkpoint(path, self._snapshot_scope(task_scope))
+                self._consume_target_transitions(path, task_scope)
                 index += 1
                 continue
 
@@ -130,6 +132,7 @@ class WorkflowTaskExecutor:
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
             self._complete(path, name, output, task_scope)
+            self._consume_target_transitions(path, task_scope)
             scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
 
             if directive == _END:
@@ -152,7 +155,7 @@ class WorkflowTaskExecutor:
                         if completed == target_path or completed.startswith(target_path + "/"):
                             del scope["taskResults"][completed]
                 if target_path != path:
-                    scope["taskTransitions"][path] = target
+                    scope["taskTransitions"][path] = target_path
                     self._on_checkpoint(path, self._snapshot_scope(scope))
                 index = target_index
                 continue
@@ -330,6 +333,18 @@ class WorkflowTaskExecutor:
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
         self._on_step_completed(name)
+
+    def _consume_target_transitions(self, path: str, scope: dict[str, Any]) -> None:
+        completed_sources = [
+            source
+            for source, target in scope["taskTransitions"].items()
+            if target == path
+        ]
+        if not completed_sources:
+            return
+        for source in completed_sources:
+            del scope["taskTransitions"][source]
+        self._on_checkpoint(path, self._snapshot_scope(scope))
 
     def _condition(self, expression: Any, scope: dict[str, Any]) -> bool:
         if expression is None:
