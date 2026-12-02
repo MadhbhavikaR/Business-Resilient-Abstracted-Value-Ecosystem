@@ -184,9 +184,7 @@ class WorkflowTaskExecutor:
             if key in task
         ]
         if len(kinds) != 1:
-            raise WorkflowError(
-                f"task '{name}' must define exactly one task kind; found {kinds!r}"
-            )
+            raise WorkflowError(f"task '{name}' must define exactly one task kind; found {kinds!r}")
         kind = kinds[0]
         directive: str | None = None
 
@@ -335,11 +333,7 @@ class WorkflowTaskExecutor:
         self._on_step_completed(name)
 
     def _consume_target_transitions(self, path: str, scope: dict[str, Any]) -> None:
-        completed_sources = [
-            source
-            for source, target in scope["taskTransitions"].items()
-            if target == path
-        ]
+        completed_sources = [source for source, target in scope["taskTransitions"].items() if target == path]
         if not completed_sources:
             return
         for source in completed_sources:
