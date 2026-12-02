@@ -7,7 +7,7 @@ name = "brave-mcp"
 version = "0.1.1"
 description = "Expose the headless BRAVE commands to MCP clients over stdio."
 requires-python = ">=3.11"
-dependencies = ["brave-core-sdk", "mcp>=2.0,<3"]
+dependencies = ["brave-core-sdk>=0.2.0,<0.3.0", "mcp>=2.0,<3"]
 
 [dependency-groups]
 test = ["pytest>=9.2.0"]
