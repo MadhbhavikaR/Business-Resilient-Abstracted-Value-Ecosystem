@@ -3,7 +3,7 @@ name = "brave-tui-devtools-sdk"
 version = "0.1.0"
 description = "Optional devtools SDK for BRAVE TUI extensions"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "brave-tui-sdk>=0.1.0,<0.2.0",
 ]
