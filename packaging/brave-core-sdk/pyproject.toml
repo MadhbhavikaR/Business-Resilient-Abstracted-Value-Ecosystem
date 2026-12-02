@@ -3,7 +3,7 @@ name = "brave-core-sdk"
 version = "0.2.0"
 description = "Public core SDK contracts for BRAVE extensions"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "jsonschema==4.4.0",
     "packaging>=26.3",
