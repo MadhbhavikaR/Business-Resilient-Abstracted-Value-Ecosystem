@@ -14,6 +14,8 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
 
+from jsonschema import Draft202012Validator, FormatChecker
+
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
@@ -97,18 +99,26 @@ class WorkflowTaskExecutor:
             if not isinstance(body, dict):
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
-            input_config = body.get("input") or {}
-            if isinstance(input_config, dict) and "from" in input_config:
-                task_scope["input"] = self._renderer.render(input_config["from"], task_scope)
-            else:
-                task_scope["input"] = scope.get("input", scope["inputs"])
-            task_scope["task"]["input"] = copy.deepcopy(task_scope["input"])
+            raw_input = copy.deepcopy(scope.get("input", scope["inputs"]))
+            task_scope["input"] = copy.deepcopy(raw_input)
+            task_scope["task"]["input"] = copy.deepcopy(raw_input)
             if not self._condition(body.get("if"), task_scope):
-                self._completed_paths.add(path)
-                self._on_checkpoint(path, self._snapshot_scope(task_scope))
+                self._apply_output_and_export(name, body, raw_input, task_scope)
+                self._complete(path, name, raw_input, task_scope)
+                scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
+                scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
                 self._consume_target_transitions(path, task_scope)
                 index += 1
                 continue
+            input_config = body.get("input") or {}
+            if isinstance(input_config, dict) and "from" in input_config:
+                task_input = self._renderer.render(input_config["from"], task_scope)
+            else:
+                task_input = raw_input
+            if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
+                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
+            task_scope["input"] = copy.deepcopy(task_input)
+            task_scope["task"]["input"] = copy.deepcopy(task_input)
 
             task_kind = self._task_kind(body)
             operation_label = (
@@ -117,8 +127,12 @@ class WorkflowTaskExecutor:
             self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
+            output_config = body.get("output") or {}
+            if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
+                self._validate_schema(task_scope["task"].get("output"), output_config["schema"], f"task '{name}' output")
             self._complete(path, name, output, task_scope)
             self._consume_target_transitions(path, task_scope)
+            scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
             scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
 
             if directive == _END:
@@ -646,6 +660,9 @@ class WorkflowTaskExecutor:
             exported = self._renderer.render(export_config["as"], scope)
             if not isinstance(exported, dict):
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
+            export_schema = export_config.get("schema")
+            if isinstance(export_schema, dict):
+                self._validate_schema(exported, export_schema, f"task '{name}' export")
             scope["context"].clear()
             scope["context"].update(copy.deepcopy(exported))
 
@@ -671,6 +688,25 @@ class WorkflowTaskExecutor:
         template = expression if expression.strip().startswith("${") else f"${{ {expression} }}"
         value = self._renderer.render(template, scope)
         return bool(value)
+
+    @staticmethod
+    def _validate_schema(value: Any, schema: dict[str, Any], label: str) -> None:
+        """Validate workflow data against the complete JSON Schema 2020-12 dialect."""
+        try:
+            Draft202012Validator.check_schema(schema)
+            validator = Draft202012Validator(schema, format_checker=FormatChecker())
+            errors = sorted(
+                validator.iter_errors(value),
+                key=lambda error: (list(map(str, error.absolute_path)), error.message),
+            )
+        except Exception as error:
+            raise WorkflowError(f"{label} schema is invalid: {error}") from error
+        if errors:
+            details = "; ".join(
+                f"{'.'.join(map(str, error.absolute_path)) or '<root>'}: {error.message}"
+                for error in errors[:10]
+            )
+            raise WorkflowError(f"{label} failed schema validation: {details}")
 
     @staticmethod
     def _task_kind(task: dict[str, Any]) -> str:
