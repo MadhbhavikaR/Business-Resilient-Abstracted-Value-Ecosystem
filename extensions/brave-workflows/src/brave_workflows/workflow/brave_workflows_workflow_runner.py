@@ -82,6 +82,7 @@ class WorkflowRunner:
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
             "taskTransitions": dict(resume.workflow_context.get("taskTransitions", {})) if resume else {},
             "eventProgress": dict(resume.workflow_context.get("eventProgress", {})) if resume else {},
+            "timeouts": dict((tree_document.get("use") or {}).get("timeouts", {})) if isinstance(tree_document, dict) else {},
         }
         if resume is not None:
             restored_scope = {
