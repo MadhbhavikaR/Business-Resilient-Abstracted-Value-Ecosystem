@@ -76,4 +76,6 @@ class WorkflowRunnerFactory:
                 )
             )
         handlers = StepHandlerRegistry(registered_handlers)
-        return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), self._event_port, self._run_port)
+        return WorkflowRunner(
+            handlers, TemplateRenderer(), OperationParser(), self._event_port, self._run_port
+        )
