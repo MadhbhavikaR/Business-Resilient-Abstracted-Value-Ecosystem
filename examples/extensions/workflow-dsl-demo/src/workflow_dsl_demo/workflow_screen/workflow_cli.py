@@ -17,7 +17,7 @@ from brave_core_sdk import (
 from workflow_dsl_demo.services.workflow_input_service import WorkflowInputService
 
 _T = TypeVar("_T")
-_DEFAULT_WORKFLOW_ID = "sdk_onboarding"
+_DEFAULT_WORKFLOW_ID = "sdk-onboarding"
 _EXIT_FAILED = 1
 _EXIT_USAGE = 2
 # Start of the SDK problem text for missing inputs. The command replaces that text.
