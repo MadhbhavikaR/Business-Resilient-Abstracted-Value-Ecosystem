@@ -1,7 +1,7 @@
 name: inter-extension-communication-demo
 description: Demonstrates direct extension-to-extension communication through shared capabilities.
 version: "1.0.0"
-sdk: ">=0.1,<0.2"
+sdk: ">=0.1,<0.3"
 entry_point: inter_extension_communication_demo.inter_extension_communication_demo_ext:InterExtensionCommunicationDemoExtension
 import_paths:
   - ../../shared/src
