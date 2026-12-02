@@ -79,11 +79,7 @@ class HarnessStepHandler(EventingStepHandler):
             ``{"text": <final text>, "data": <parsed object or None>}``.
         """
         prompt = required_text(call, "prompt")
-        schema = (
-            optional_object(call, "outputSchema")
-            if call.operation.kind is OperationKind.HARNESS or "outputSchema" in call.arguments
-            else None
-        )
+        schema = optional_object(call, "outputSchema")
         harness_name = optional_text(call, "harness") or self._policy.default_harness
         attempts_argument = optional_number(call, "maxAttempts")
         max_attempts = self._policy.max_attempts if attempts_argument is None else int(attempts_argument)
