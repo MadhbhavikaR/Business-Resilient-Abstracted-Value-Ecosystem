@@ -18,6 +18,7 @@ from brave_workflows.workflow.brave_workflows_step_environment import StepEnviro
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 
 Checkpoint = Callable[[str, dict[str, Any]], None]
 StepStarted = Callable[[str, str], None]
@@ -70,7 +71,8 @@ class WorkflowTaskExecutor:
 
         index = 0
         while index < len(tasks):
-            self._environment.cancel_token.raise_if_cancelled()
+            if self._environment.cancel_token.is_cancelled:
+                raise WorkflowCancelledError("workflow run was cancelled")
             self._environment.budget.spend_transition()
             item = tasks[index]
             name, body = next(iter(item.items()))
@@ -82,10 +84,18 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
             if not self._condition(body.get("if"), task_scope):
-                self._complete(path, name, None, task_scope)
+                self._completed_paths.add(path)
+                self._on_checkpoint(path, self._snapshot_scope(task_scope))
                 index += 1
                 continue
 
+            task_kind = next(
+                key for key in (
+                    "call", "do", "emit", "for", "fork", "listen",
+                    "raise", "run", "set", "switch", "try", "wait",
+                ) if key in body
+            )
+            self._on_step_started(name, str(body[task_kind]) if task_kind == "call" else task_kind)
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
             self._complete(path, name, output, task_scope)
@@ -131,7 +141,6 @@ class WorkflowTaskExecutor:
             if not isinstance(arguments, dict):
                 raise WorkflowError(f"task '{name}' with must evaluate to an object")
             operation = self._parser.parse(operation_name)
-            self._on_step_started(name, operation.kind.value)
             call = StepCall(
                 step_name=name,
                 state_name=name,
@@ -139,7 +148,6 @@ class WorkflowTaskExecutor:
                 arguments=arguments,
             )
             output = self._handlers.get(operation.kind).handle(call, self._environment)
-            self._on_step_completed(name)
             return output, self._directive(task)
 
         if kind == "do":
@@ -191,6 +199,8 @@ class WorkflowTaskExecutor:
         if kind == "try":
             try:
                 directive = self.execute(task["try"], scope, f"{path}/try")
+            except WorkflowCancelledError:
+                raise
             except WorkflowError as error:
                 catch = task.get("catch", {})
                 error_name = str(catch.get("as", "error"))
@@ -219,7 +229,8 @@ class WorkflowTaskExecutor:
             seconds = self._duration_seconds(task["wait"])
             deadline = time.monotonic() + seconds
             while True:
-                self._environment.cancel_token.raise_if_cancelled()
+                if self._environment.cancel_token.is_cancelled:
+                    raise WorkflowCancelledError("workflow run was cancelled")
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     break
@@ -236,11 +247,17 @@ class WorkflowTaskExecutor:
         self, name: str, task: dict[str, Any], output: Any, scope: dict[str, Any]
     ) -> None:
         scope["task"]["output"] = copy.deepcopy(output)
+        scope["steps"][name] = copy.deepcopy(output)
         output_config = task.get("output") or {}
         if isinstance(output_config, dict) and "as" in output_config:
-            output = self._renderer.render(output_config["as"], scope)
-            scope["task"]["output"] = copy.deepcopy(output)
-        scope["steps"][name] = copy.deepcopy(output)
+            expression = output_config["as"]
+            alias = self._step_alias(expression)
+            if alias is not None:
+                scope["steps"][alias] = copy.deepcopy(output)
+            else:
+                output = self._renderer.render(expression, scope)
+                scope["task"]["output"] = copy.deepcopy(output)
+                scope["steps"][name] = copy.deepcopy(output)
         export_config = task.get("export") or {}
         if isinstance(export_config, dict) and "as" in export_config:
             exported = self._renderer.render(export_config["as"], scope)
@@ -285,6 +302,15 @@ class WorkflowTaskExecutor:
             "steps": copy.deepcopy(scope["steps"]),
             "context": copy.deepcopy(scope["context"]),
         }
+
+    @staticmethod
+    def _step_alias(expression: Any) -> str | None:
+        if not isinstance(expression, str):
+            return None
+        import re
+
+        match = re.fullmatch(r"\$\{\s*\.steps\.([A-Za-z0-9_-]+)\s*\}", expression)
+        return match.group(1) if match else None
 
     @staticmethod
     def _duration_seconds(value: Any) -> float:
