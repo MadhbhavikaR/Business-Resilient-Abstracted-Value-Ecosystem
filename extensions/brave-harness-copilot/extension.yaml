@@ -5,6 +5,6 @@ sdk: ">=0.1,<0.3"
 entry_point: brave_harness_copilot.brave_harness_copilot_extension:CopilotHarnessExtension
 dependencies:
   - name: brave_tui
-    version: "0.1.0"
+    version: "0.1.1"
 capabilities:
   - agents.invoke.copilot
