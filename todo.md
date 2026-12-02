@@ -333,3 +333,13 @@ The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pyt
 - [ ] Correct the BRAVE harness test assertions to check the user prompt separately from the expected output-schema repair suffix.
 - [ ] Restore data-flow tests using the normative `schema.document` inline JSON Schema wrapper.
 - [ ] Re-run targeted/full tests, Ruff, security scans, both builds, and official CTK on the latest branch commit. No new CI pass is claimed until these checks finish successfully.
+
+
+## Schema/step-projection refinement (2026-12-02)
+
+- [x] Fix `for` task kind parsing; the structural nested `do` list is not considered a second kind.
+- [x] Fix public step projection so `set` and composite containers do not automatically become named `.steps` entries; output/export behavior is retained for actual step-producing task kinds.
+- [x] Confirm vendored schema inline JSON Schema representation is `schema: { document: <JSON Schema> }`; data-flow fixtures now use that wrapper.
+- [ ] Resolve `listen-all-resume` fixture against schema. Current task-base schema has `timeout`, but the combined `listenTask` `oneOf/unevaluatedProperties` construct rejects the fixture in the test; do not work around this by weakening the vendored schema. Use the exact official 1.0.0 example shape/validator behavior and add a schema-only regression.
+- [ ] Confirm branch-wide public step semantics against specification; set task results should be available through task context if required, not blindly projected as step records.
+- [ ] Full targeted and CI validation remains outstanding; latest known workflow 46854652390 was cancelled and did not test current head.
