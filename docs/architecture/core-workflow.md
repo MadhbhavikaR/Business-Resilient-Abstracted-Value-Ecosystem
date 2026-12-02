@@ -18,12 +18,13 @@ The catalog validates raw YAML with the normative Draft 2020-12 schema before co
 The runtime is task-tree based:
 
 - `WorkflowTaskExecutor` traverses named task lists recursively. The runner delegates operation calls through the existing `StepHandlerRegistry`.
-- The current executor implements `call`, nested `do`, `for`, `set`, `switch`, `try`, `raise`, and duration-based `wait` paths, plus task-level `if`, task input mapping, output/export mapping, and the `continue`, `exit`, `end`, and task-name transition forms.
-- Loop variables are scoped to an iteration; nested tasks share workflow inputs, workflow context, and step outputs.
-- Checkpoints include completed task paths, step outputs, workflow context, and nested task results. Resume skips completed paths and reconstructs the shared scope before continuing.
-- Standard call targets are resolved through adapters. HTTP is currently implemented; OpenAPI, gRPC, AsyncAPI, A2A, and other configured targets still require adapters. BRAVE capability, command, harness, and validation operations remain extension targets.
-- `emit`, `fork`, `listen`, and `run` require dedicated event, concurrency, subscription, and process runtime ports and are not yet implemented. The executor fails explicitly rather than treating them as successful no-ops.
-- Full specification expression contexts/modes, task/workflow schema validation, timeout/retry policies, typed error filters, and durable wait/listen/fork recovery remain outstanding.
+- The recursive executor has paths for `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`, plus task-level `if`, task input mapping, workflow/task output and export mapping, and the `continue`, `exit`, `end`, and task-name transition forms.
+- Loop variables are scoped to an iteration. Fork branches execute concurrently with isolated scopes; their outputs are merged in declaration order and conflicting step outputs fail the fork.
+- Event emission and consumption use an injected `WorkflowEventPort`. Listen supports `one`, `any`, and `all` filters, correlation, read modes, timeouts, cancellation, checkpoint-before-ack, and nested `foreach` tasks. A durable broker implementation must honor the acknowledgement contract.
+- Run tasks use an injected `RunPort`; the host adapter owns sandboxing, process lifecycle, cancellation, and resource policy. The engine does not directly invoke arbitrary shell commands or containers. Non-blocking `await: false` needs an asynchronous adapter.
+- Non-HTTP standard calls can be routed through an injected `StandardCallPort` for OpenAPI, gRPC, AsyncAPI, A2A, and MCP. Protocol-specific clients are host implementations; HTTP has its own handler. BRAVE capability, command, harness, and validation operations remain extension targets.
+- Checkpoints include completed task paths, prior task input/output, step outputs, workflow context, task results/transitions, and partial listen progress. Resume skips completed paths and reconstructs shared scope. Side-effecting adapters must deduplicate using stable task/run identifiers; checkpoints alone do not guarantee exactly-once execution.
+- Full specification runtime-expression contexts/modes, complete retry and timeout semantics, typed error filters, full protocol implementations, non-blocking process lifecycle, and durable fork branch recovery remain outstanding.
 
 See the [full conformance matrix](./serverless-workflow-1.0.0-conformance.md) for task-by-task acceptance criteria. The matrix remains authoritative; a task is not complete merely because its dispatch path exists.
 
