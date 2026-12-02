@@ -79,6 +79,14 @@ class WorkflowTaskExecutor:
             path = f"{prefix}/{index}" if prefix else str(index)
             if path in self._completed_paths:
                 scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
+                transition = scope["taskTransitions"].pop(path, None)
+                if transition is not None:
+                    if transition not in names:
+                        raise WorkflowError(
+                            f"checkpoint transition from task '{name}' references unknown task '{transition}'"
+                        )
+                    index = names.index(transition)
+                    continue
                 index += 1
                 continue
             self._environment.budget.spend_transition()
@@ -143,6 +151,9 @@ class WorkflowTaskExecutor:
                     for completed in tuple(scope["taskResults"]):
                         if completed == target_path or completed.startswith(target_path + "/"):
                             del scope["taskResults"][completed]
+                if target_path != path:
+                    scope["taskTransitions"][path] = target
+                    self._on_checkpoint(path, self._snapshot_scope(scope))
                 index = target_index
                 continue
             index += 1
@@ -350,6 +361,7 @@ class WorkflowTaskExecutor:
             "steps": copy.deepcopy(scope["steps"]),
             "context": copy.deepcopy(scope["context"]),
             "taskResults": copy.deepcopy(scope["taskResults"]),
+            "taskTransitions": copy.deepcopy(scope["taskTransitions"]),
         }
 
     @staticmethod
