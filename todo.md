@@ -323,3 +323,13 @@ The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pyt
 - [ ] Restore schema/data-flow tests with a valid 1.0.0 document and appropriate assertions.
 - [ ] Add regression tests for composite task events/steps and standard call outputSchema handling.
 - [ ] Run official 1.0.0 CTK and publish the result; it remains a merge blocker.
+
+
+## Follow-up implementation correction (2026-12-02)
+
+- [x] Fix task-kind detection for the `for` task's nested `do` list: `_task_kind` excludes the structural `do` key when `for` is present.
+- [x] Record composite task identity at runtime for `do`, `for`, `fork`, `try`, and `switch` execution.
+- [ ] Exclude non-step task kinds such as `set` and composite control tasks from public `.steps` while preserving task output, exports, and checkpoint context.
+- [ ] Correct the BRAVE harness test assertions to check the user prompt separately from the expected output-schema repair suffix.
+- [ ] Restore data-flow tests using the normative `schema.document` inline JSON Schema wrapper.
+- [ ] Re-run targeted/full tests, Ruff, security scans, both builds, and official CTK on the latest branch commit. No new CI pass is claimed until these checks finish successfully.
