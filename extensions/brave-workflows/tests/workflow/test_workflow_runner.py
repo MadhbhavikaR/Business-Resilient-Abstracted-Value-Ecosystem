@@ -532,6 +532,7 @@ class _MemoryEventPort(WorkflowEventPort):
         ]
         return _MemoryEventSubscription(deliveries)
 
+
 def test_task_input_mapping_uses_previous_task_output_and_validates_schema(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -569,6 +570,8 @@ do:
     assert result.status is RunStatus.SUCCEEDED
     assert harness.requests[0]["prompt"].startswith("hello")
 
+
+
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -593,6 +596,7 @@ output:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == "ready"
+
 
 def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
     class FakeRunPort(RunPort):
@@ -702,6 +706,7 @@ do:
     assert checkpoint is not None
     assert "0/event/1" in checkpoint["completedTaskPaths"]
 
+
 def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -759,6 +764,7 @@ do:
     assert second_result.status is RunStatus.SUCCEEDED
     assert second_result.steps["waitForBoth"] == [{"order": 1}, {"order": 2}]
     assert second_port.acknowledged == 1
+
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
     class BarrierHarnessPort(CapabilityPort):
