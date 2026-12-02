@@ -1,7 +1,7 @@
 document:
   dsl: "1.0.0"
   namespace: brave
-  name: draft_summary
+  name: draft-summary
   version: "1.0.0"
   title: Draft and verify a summary
   summary: One bounded AI draft, checked by a deterministic schema validator.
