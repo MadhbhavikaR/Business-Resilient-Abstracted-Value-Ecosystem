@@ -1,19 +1,21 @@
 # Core workflow
 
-Scope: this page explains workflows. A workflow is a Serverless Workflow YAML file that the `brave-workflows` extension runs. Source: `extensions/brave-workflows/src/brave_workflows/` and `src/brave_core_sdk/workflow*.py`.
+Scope: this page explains the BRAVE-supported subset of Serverless Workflow Specification 1.0. The `brave-workflows` extension parses definitions with `serverlessworkflow-sdk==2.0.0`, then executes supported BRAVE tasks. Source: `extensions/brave-workflows/src/brave_workflows/` and `src/brave_core_sdk/workflow.py`.
 
 ## Summary
 
-- A workflow is a YAML file with `states` and `functions`.
+- A workflow is a YAML file with a `document` and an ordered `do` task list.
+- `document.name` is the workflow id.
+- Each supported task calls one `brave://` operation through its `call` and `with` fields.
+- The current BRAVE runner supports sequential task execution. It does not yet implement branching, parallel tasks, loops, or the full Serverless Workflow execution model.
 - The `brave-workflows` extension lists, runs, and resumes workflows.
-- A `brave://` operation calls a capability, a command, a harness, or a JSON Schema check.
-- A workflow declares its input defaults and input schema in `metadata`.
+- Workflow defaults and the input schema are stored in `document.metadata`.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `workflow:list` | List the workflows. Each entry has the id, the default inputs, and the input schema. |
+| `workflow:list` | List workflows with their ids, default inputs, and input schemas. |
 | `workflow:run <id> [--inputs JSON]` | Run one workflow. `--inputs` takes a JSON object. |
 | `workflow:resume <run_id>` | Resume a stopped run from its checkpoint. |
 
@@ -21,12 +23,10 @@ Scope: this page explains workflows. A workflow is a Serverless Workflow YAML fi
 
 The extension loads workflows from two places:
 
-- The folder `workflows_dir`. Each `.yaml` or `.yml` file in the folder is a workflow. The workflow id is the `id` field of the file. The extension raises `ValueError` when the folder does not exist, when it has no YAML file, or when a file has no `id`.
-- The `workflows` list in the `extension.yaml` of each extension. See [core-extensions.md](./core-extensions.md).
+- The `workflows_dir` folder. Each `.yaml` or `.yml` file is a workflow. Its id is `document.name`.
+- The `workflows` list in each extension's `extension.yaml`.
 
-A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. The extension loads declared workflows at start. A declared workflow id that already exists raises `WorkflowError` with the text `declared twice`.
-
-The extension registers each declared workflow as a TUI slash command, `/<extension>:<id>`. The slash command reads arguments as `key=value` tokens. A value that is valid JSON keeps its JSON type. Any other value is text.
+A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. The extension loads declared workflows at start. A duplicate declared id raises `WorkflowError`.
 
 Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
 
@@ -34,49 +34,41 @@ Each declared path must point to a `.yaml` or `.yml` file directly under `workfl
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `workflows_dir` | `workflows` | The folder with the workflow files. A relative path resolves against the extension folder. |
+| `workflows_dir` | `workflows` | The folder with workflow files. A relative path resolves against the extension folder. |
 | `runs_dir` | `.brave/workflow-runs` | The folder with one sub-folder for each run. A relative path resolves against the current working directory. |
-
-Set an option in an override file. See [core-config.md](./core-config.md):
-
-```yaml
-extensions:
-  workflows:
-    workflows_dir: /absolute/path/to/workflows
-```
 
 ## File format
 
-A workflow file has these parts:
+A workflow uses the Serverless Workflow 1.0 `document` and `do` fields. BRAVE requires:
 
-| Part | Purpose |
-| --- | --- |
-| `id` | The workflow id. |
-| `specVersion` | The Serverless Workflow version. The example files use `"0.8"`. |
-| `start` | The name of the first state. |
-| `states` | The states. Each state has a `name`, a `type`, `actions`, and a `transition`. |
-| `functions` | The operations. Each function has a `name` and an `operation` URI. |
-| `metadata` | The keys `brave.inputs` and `brave.inputSchema`. Each key holds JSON text. |
+- `document.dsl`: `1.0.0`.
+- `document.namespace`, `document.name`, and `document.version`.
+- `document.metadata.brave.inputs`: JSON text containing default input values.
+- `document.metadata.brave.inputSchema`: optional JSON text containing the input JSON Schema.
+- `do`: one or more named tasks. Each task must use `call: brave://...` and an object-valued `with`.
 
-`brave.inputs` holds a JSON object with the default input values. `brave.inputSchema` holds a JSON Schema object for the inputs. The extension raises an error when either value is not a JSON object.
-
-This example sets the input defaults and the input schema. It omits the other parts of the file:
+Example:
 
 ```yaml
-id: sdk_onboarding
-specVersion: "0.8"
-metadata:
-  brave.inputs: '{"developer":"Extension developer"}'
-  brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer"}}}'
+document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: hello
+  version: "1.0.0"
+  metadata:
+    brave.inputs: '{"who":"World"}'
+    brave.inputSchema: '{"type":"object","properties":{"who":{"type":"string"}}}'
+do:
+  - greet:
+      call: brave://command
+      with:
+        command: "hello ${ .inputs.who }"
+      output:
+        as: "${ .steps.greet }"
+      then: end
 ```
 
-This example defines a function. A state calls it through `functionRef`:
-
-```yaml
-functions:
-  - name: writerMetadata
-    operation: brave://capability/inter.demo.path
-```
+The SDK parses the document into typed workflow and task objects. The BRAVE catalog checks the runtime contract: document name, non-empty unique task names, and supported `brave://` calls. This is not a claim that BRAVE currently implements every normative schema or runtime rule in the full specification.
 
 ## Inputs
 
@@ -90,52 +82,39 @@ The merged inputs must match `brave.inputSchema`. The extension raises `ValueErr
 
 ## Operations
 
-A function `operation` uses one of these URIs:
+A task's `call` field uses one of these URIs. Pass arguments in `with`:
 
 | URI | Required arguments | Behaviour |
 | --- | --- | --- |
-| `brave://capability/<service>:<method>` | None in the URI. Pass the method arguments in `arguments`. | Calls a public method (a name that does not start with `_`) on the service `<service>` from the service registry. A missing service or method raises `WorkflowError`. |
-| `brave://command` | `command` (text). Optional: `arguments` (object). | Runs the command `command` with `arguments`. |
-| `brave://harness/invoke` | `prompt` (text). Optional: `harness` (text), `outputSchema` (object). | Calls the service `agents.invoke.<harness>:invoke`. It runs the prompt again only when the output does not match `outputSchema`. |
-| `brave://validate/json-schema` | `schema` (object). `value` is the value to check. | Returns `valid: true` when `value` matches `schema`. Otherwise it fails the step and lists every error. |
+| `brave://capability/<service>:<method>` | Method arguments in `with`. | Calls a public method on the service from the service registry. |
+| `brave://command` | `command` (text). Optional: `arguments` (object). | Runs a BRAVE command. |
+| `brave://harness/invoke` | `prompt` (text). Optional: `harness` (text), `outputSchema` (object). | Invokes the selected agent harness. |
+| `brave://validate/json-schema` | `schema` (object) and `value`. | Validates a value against a JSON Schema. |
 
-A URI that does not start with `brave://` raises `WorkflowError`. A URI that the parser does not know also raises `WorkflowError`.
+Use `output.as` to map a task result into the workflow step scope. For example, `output.as: "${ .steps.draft }"` stores the result under `steps.draft`.
 
-This function calls a command. Pass the command name in `command` and the arguments in `arguments`:
-
-```yaml
-functions:
-  - name: greet
-    operation: brave://command
-```
-
-```yaml
-arguments:
-  command: greet
-  arguments:
-    who: "${ .inputs.who }"
-```
+The current runtime follows tasks in their declared order. `then: end` ends the workflow. Other flow directives and task kinds are not yet supported by the BRAVE runner.
 
 ## Run records
 
-Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. The folder holds these files:
+Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. It holds:
 
 | File | Content |
 | --- | --- |
-| `checkpoint.json` | The saved state of the run, including its inputs. |
-| `events.jsonl` | The run events, one JSON object for each line. |
+| `checkpoint.json` | The saved task position, run status, inputs, and completed steps. |
+| `events.jsonl` | Run events, one JSON object per line. |
 
-`workflow:resume <run_id>` loads `checkpoint.json` and runs the workflow again from the saved position. The command uses the saved inputs. It raises an error when the checkpoint does not exist or when the run already succeeded.
+`workflow:resume <run_id>` loads the checkpoint and continues from the saved task position. It uses the saved inputs.
 
 ## SDK helpers
 
-The SDK in `brave_core_sdk` provides these workflow types:
+The `brave_core_sdk` package provides:
 
 | Name | Purpose |
 | --- | --- |
-| `ServerlessWorkflowCatalog` | Loads workflow files. Use `load_from_directory(path)`, `load_from_files(paths)`, `get(id)`, and `ids()`. |
-| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, and `source_path`. Properties: `default_inputs` and `input_schema`. |
-| `WorkflowInputResolver` | Resolves run inputs. It reads arguments, standard input, defaults, and prompts. |
-| `WorkflowInputError` | The error for a bad input. It is a subclass of `ValueError`. |
+| `ServerlessWorkflowCatalog` | Parses workflow files with SDK v2 and checks BRAVE's supported runtime contract. |
+| `ServerlessWorkflowDefinition` | One parsed workflow. Fields: `workflow_id`, `workflow`, and `source_path`. Properties: `default_inputs` and `input_schema`. |
+| `WorkflowInputResolver` | Resolves run inputs from arguments, standard input, defaults, and prompts. |
+| `WorkflowInputError` | The error for invalid workflow inputs. |
 
 See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md).
