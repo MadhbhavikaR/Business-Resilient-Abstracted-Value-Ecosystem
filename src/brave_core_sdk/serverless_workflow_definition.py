@@ -59,7 +59,9 @@ class ServerlessWorkflowDefinition:
             ValueError: When the metadata is not a JSON object.
 
         """
-        metadata = self.workflow.metadata if isinstance(self.workflow.metadata, dict) else {}
+        document = getattr(self.workflow, "document", None)
+        raw_metadata = getattr(document, "metadata", None)
+        metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
         encoded = metadata.get("brave.inputSchema")
         if encoded is None:
             return {}
