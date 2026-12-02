@@ -65,6 +65,7 @@ class WorkflowRunner:
         completed_paths = set(resume.completed_task_paths if resume is not None else ())
         workflow_scope: dict[str, Any] = {
             "inputs": request.inputs,
+            "input": request.inputs,
             "steps": context.steps_snapshot(),
             "context": dict(resume.workflow_context.get("context", {})) if resume else {},
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
@@ -77,6 +78,7 @@ class WorkflowRunner:
             }
             workflow_scope.update(restored_scope)
             workflow_scope["inputs"] = request.inputs
+            workflow_scope["input"] = request.inputs
             workflow_scope["steps"] = context.steps_snapshot()
             workflow_scope.setdefault("context", {})
 
