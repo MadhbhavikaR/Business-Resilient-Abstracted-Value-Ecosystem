@@ -11,6 +11,14 @@ This document is the acceptance contract for the BRAVE workflow runtime migratio
 
 Do not silently move to 1.0.1, 1.0.2, 1.0.3, or 1.1.0 semantics while claiming 1.0.0 conformance. A later specification version requires a separate, explicit compatibility decision.
 
+## Current implementation progress (not conformance sign-off)
+
+The branch now has a recursive task-tree executor wired into `WorkflowRunner`. It currently has execution paths for `call`, nested `do`, `for`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. It also handles task-level `if`, task input mapping, output/export expressions, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
+
+The runner checkpoints completed task paths, shared workflow context, task outputs, and step results. Resume tests cover continuation inside a nested `do` after a completed child task. Loop task results are recorded by iteration path so replay can skip already completed child tasks.
+
+This is deliberately marked as partial. `emit`, `fork`, `listen`, and `run` need runtime ports and semantics; non-HTTP standard call adapters, full runtime-expression semantics, schema validation for transformed data, complete error filters/retry/timeout behavior, and durable event/wait/concurrency recovery are still outstanding. No task row below is marked complete until its full acceptance criteria and CTK coverage pass.
+
 ## Conformance gates
 
 ### Definition and validation
