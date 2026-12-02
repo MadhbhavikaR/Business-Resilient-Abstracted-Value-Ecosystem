@@ -114,7 +114,7 @@ do:
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
 
-def test_catalog_rejects_schema_invalid-task_definition(tmp_path: Path) -> None:
+def test_catalog_rejects_schema_invalid_task_definition(tmp_path: Path) -> None:
     workflow_path = tmp_path / "invalid-task.yaml"
     workflow_path.write_text(
         """document:
