@@ -22,11 +22,7 @@ class _WorkflowYamlLoader(yaml.SafeLoader):
 
 
 _WorkflowYamlLoader.yaml_implicit_resolvers = {
-    initial: [
-        (tag, pattern)
-        for tag, pattern in resolvers
-        if tag != "tag:yaml.org,2002:bool"
-    ]
+    initial: [(tag, pattern) for tag, pattern in resolvers if tag != "tag:yaml.org,2002:bool"]
     for initial, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 _WorkflowYamlLoader.add_implicit_resolver(
@@ -117,8 +113,7 @@ class ServerlessWorkflowCatalog:
                 if remainder > 0:
                     details += f"; and {remainder} more validation error(s)"
                 raise ValueError(
-                    f"workflow file '{path.name}' does not conform to Serverless Workflow 1.0.0: "
-                    f"{details}"
+                    f"workflow file '{path.name}' does not conform to Serverless Workflow 1.0.0: {details}"
                 )
 
             document = raw["document"]
