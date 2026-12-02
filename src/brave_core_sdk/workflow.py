@@ -1,17 +1,28 @@
-"""SDK-backed catalog for Serverless Workflow Specification 1.0 definitions."""
+"""SDK-backed catalog with normative Serverless Workflow 1.0 validation."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
 from serverlessworkflow.sdk.workflow import Workflow
 
 from brave_core_sdk.serverless_workflow_definition import ServerlessWorkflowDefinition
 
+_SCHEMA_RESOURCE = "serverless-workflow-1.0.0.yaml"
+
 
 class ServerlessWorkflowCatalog:
-    """Loads and indexes Serverless Workflow 1.0 definitions from a directory."""
+    """Loads and indexes Serverless Workflow 1.0 definitions.
+
+    The normative schema is applied before SDK model construction. BRAVE does
+    not narrow the standard task vocabulary or call targets at catalog time.
+    Runtime-specific integrations are resolved by the execution engine.
+    """
 
     def __init__(self, definitions: dict[str, ServerlessWorkflowDefinition]) -> None:
         """Index parsed definitions by their document name."""
@@ -29,61 +40,39 @@ class ServerlessWorkflowCatalog:
 
     @classmethod
     def load_from_files(cls, paths: Iterable[Path]) -> "ServerlessWorkflowCatalog":
-        """Parse and perform BRAVE runtime-contract checks on workflow files.
-
-        The v2 SDK parses the Specification 1.0 document into typed workflow/task
-        objects. BRAVE additionally requires a document name, at least one task,
-        unique task names, and BRAVE operation calls for the current runtime.
-        Unsupported task kinds fail closed instead of being silently ignored.
-        """
+        """Validate, parse, and index Specification 1.0.0 workflow files."""
+        validator = cls._build_validator()
         definitions: dict[str, ServerlessWorkflowDefinition] = {}
         for path in paths:
+            source = path.read_text(encoding="utf-8")
             try:
-                workflow = Workflow.from_yaml(path.read_text(encoding="utf-8"))
-            except (TypeError, ValueError) as error:
-                raise ValueError(f"invalid Serverless Workflow 1.0 file '{path.name}': {error}") from error
+                raw: Any = yaml.safe_load(source)
+            except yaml.YAMLError as error:
+                raise ValueError(f"invalid YAML in workflow file '{path.name}': {error}") from error
 
-            document = getattr(workflow, "document", None)
-            dsl = str(getattr(document, "dsl", "") or "").strip()
-            namespace = str(getattr(document, "namespace", "") or "").strip()
-            document_version = str(getattr(document, "version", "") or "").strip()
-            if dsl != "1.0.0":
-                raise ValueError(f"workflow file '{path.name}' must use document.dsl '1.0.0'")
-            if not namespace or not document_version:
-                raise ValueError(
-                    f"workflow file '{path.name}' must set document.namespace and document.version"
+            errors = sorted(
+                validator.iter_errors(raw),
+                key=lambda error: (list(map(str, error.absolute_path)), error.message),
+            )
+            if errors:
+                details = "; ".join(
+                    f"{'.'.join(map(str, error.absolute_path)) or '<root>'}: {error.message}"
+                    for error in errors[:10]
                 )
-            workflow_id = str(getattr(document, "name", "") or "").strip()
-            if not workflow_id:
-                raise ValueError(f"workflow file '{path.name}' has no document.name")
+                remainder = len(errors) - 10
+                if remainder > 0:
+                    details += f"; and {remainder} more validation error(s)"
+                raise ValueError(f"workflow file '{path.name}' does not conform to Serverless Workflow 1.0.0: {details}")
+
+            document = raw["document"]
+            workflow_id = document["name"]
             if workflow_id in definitions:
                 raise ValueError(f"duplicate workflow id '{workflow_id}' in '{path.name}'")
 
-            tasks = list(getattr(workflow, "do", []) or [])
-            if not tasks:
-                raise ValueError(f"workflow '{workflow_id}' has no tasks in document.do")
-            task_names: set[str] = set()
-            for item in tasks:
-                task_name = str(getattr(item, "name", "") or "").strip()
-                if not task_name:
-                    raise ValueError(f"workflow '{workflow_id}' contains an unnamed task")
-                if task_name in task_names:
-                    raise ValueError(f"workflow '{workflow_id}' has duplicate task name '{task_name}'")
-                task_names.add(task_name)
-                task = getattr(item, "task", None)
-                operation = str(getattr(task, "call", "") or "").strip()
-                if not operation.startswith("brave://"):
-                    raise ValueError(
-                        f"workflow '{workflow_id}' task '{task_name}' must call a brave:// operation"
-                    )
-                arguments = getattr(task, "with_", None) or {}
-                if not isinstance(arguments, dict):
-                    raise ValueError(f"workflow '{workflow_id}' task '{task_name}' with must be an object")
-                then = str(getattr(task, "then", "") or "").strip()
-                if then not in {"", "continue", "end"}:
-                    raise ValueError(
-                        f"workflow '{workflow_id}' task '{task_name}' has unsupported then directive '{then}'"
-                    )
+            try:
+                workflow = Workflow.from_yaml(source)
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"unable to construct SDK workflow from '{path.name}': {error}") from error
 
             definitions[workflow_id] = ServerlessWorkflowDefinition(
                 workflow_id=workflow_id,
@@ -91,6 +80,14 @@ class ServerlessWorkflowCatalog:
                 source_path=path,
             )
         return cls(definitions=definitions)
+
+    @staticmethod
+    def _build_validator() -> Draft202012Validator:
+        """Build the official 1.0.0 JSON Schema validator from vendored YAML."""
+        schema_path = files("brave_core_sdk").joinpath("schemas", _SCHEMA_RESOURCE)
+        schema = yaml.safe_load(schema_path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        return Draft202012Validator(schema, format_checker=FormatChecker())
 
     def get(self, workflow_id: str) -> ServerlessWorkflowDefinition | None:
         """Return the definition for a workflow id, or None when unknown."""
