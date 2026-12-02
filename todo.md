@@ -369,3 +369,10 @@ The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pyt
 - The public-step projection excludes `set` from the `.steps` mapping. A spec-level review of all task kinds and output aliases is still required.
 - The `listen-all-resume` fixture has its task-level timeout removed pending verification of the listener timeout model. This does not implement missing runtime timeout semantics.
 - No official CTK result exists. PR stays DRAFT.
+
+
+## CI formatting follow-up (2026-12-02)
+
+- The previous `Ruff format` failure on head `82543f3b20c151561ee7edb8a9f73360b2eac12c` reported one file needing formatting. After fixing the fork assertion's exact Ruff diff, the next run reported blank-line normalization around `test_task_input_mapping_uses_previous_task_output_and_validates_schema` and adjacent tests. This is the only formatter diagnostic currently extracted.
+- [ ] Commit Ruff's complete formatter output for `test_workflow_runner.py`; re-run the check on the new head.
+- [ ] Once format passes, inspect the unblocked distribution build and complete both Python test matrices. Previous CI jobs short-circuited before wheel packaging due Ruff format.
