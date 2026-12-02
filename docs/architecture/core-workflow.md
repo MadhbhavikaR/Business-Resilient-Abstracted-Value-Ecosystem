@@ -1,15 +1,30 @@
 # Core workflow
 
-Scope: this page explains the BRAVE-supported subset of Serverless Workflow Specification 1.0. The `brave-workflows` extension parses definitions with `serverlessworkflow-sdk==2.0.0`, then executes supported BRAVE tasks. Source: `extensions/brave-workflows/src/brave_workflows/` and `src/brave_core_sdk/workflow.py`.
+This page describes the BRAVE workflow runtime and its Serverless Workflow Specification 1.0.0 conformance target.
 
-## Summary
+**Conformance status:** work in progress. The catalog now validates workflow documents against the official 1.0.0 JSON Schema. The existing execution runner is still a sequential BRAVE-task implementation and is not yet a conformant 1.0.0 runtime. The migration PR remains draft until the [conformance gate](./serverless-workflow-1.0.0-conformance.md) is complete.
 
-- A workflow is a YAML file with a `document` and an ordered `do` task list.
-- `document.name` is the workflow id.
-- Each supported task calls one `brave://` operation through its `call` and `with` fields.
-- The current BRAVE runner supports sequential task execution. It does not yet implement branching, parallel tasks, loops, or the full Serverless Workflow execution model.
-- The `brave-workflows` extension lists, runs, and resumes workflows.
-- Workflow defaults and the input schema are stored in `document.metadata`.
+## Normative contract
+
+- Specification release: [v1.0.0](https://github.com/open-workflow-specification/specification/tree/v1.0.0).
+- Pinned specification commit: `9de4c031fa08023e7a6863a2769910c6654f7df3`.
+- Vendored schema: `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml`.
+- Conformance scenarios: official [v1.0.0 CTK](https://github.com/open-workflow-specification/specification/tree/v1.0.0/ctk).
+
+The catalog validates the raw YAML with the normative Draft 2020-12 schema before constructing SDK objects. It does not impose a BRAVE-only task vocabulary or require every `call` target to use `brave://`. Semantic rules and runtime behavior are separate conformance obligations.
+
+## Runtime architecture
+
+The target runtime is task-tree based, not a flat state/action walker:
+
+- A dispatcher selects an executor for each of the twelve standard task kinds.
+- Composite tasks execute nested task lists with their defined scoping and control-flow behavior.
+- Runtime expressions, input/output/export transformations, and workflow context are handled consistently across task kinds.
+- Standard call targets are implemented through adapters and explicit ports. BRAVE capability, command, harness, and validation operations are registered extension targets.
+- Event, process, clock, and persistence integrations are isolated behind ports.
+- Checkpoints preserve nested execution, suspension, and parallel branch state.
+
+See the [full conformance matrix](./serverless-workflow-1.0.0-conformance.md) for the task-by-task acceptance criteria.
 
 ## Commands
 
@@ -17,7 +32,7 @@ Scope: this page explains the BRAVE-supported subset of Serverless Workflow Spec
 | --- | --- |
 | `workflow:list` | List workflows with their ids, default inputs, and input schemas. |
 | `workflow:run <id> [--inputs JSON]` | Run one workflow. `--inputs` takes a JSON object. |
-| `workflow:resume <run_id>` | Resume a stopped run from its checkpoint. |
+| `workflow:resume <run_id>` | Resume a suspended or stopped run from its checkpoint. |
 
 ## Workflow locations
 
@@ -26,95 +41,39 @@ The extension loads workflows from two places:
 - The `workflows_dir` folder. Each `.yaml` or `.yml` file is a workflow. Its id is `document.name`.
 - The `workflows` list in each extension's `extension.yaml`.
 
-A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. The extension loads declared workflows at start. A duplicate declared id raises `WorkflowError`.
+A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
 
-Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
+## BRAVE metadata
 
-## Options
+BRAVE-specific input defaults and input schema remain in `document.metadata`:
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `workflows_dir` | `workflows` | The folder with workflow files. A relative path resolves against the extension folder. |
-| `runs_dir` | `.brave/workflow-runs` | The folder with one sub-folder for each run. A relative path resolves against the current working directory. |
+- `brave.inputs`: JSON text containing default input values.
+- `brave.inputSchema`: optional JSON text containing the input JSON Schema.
 
-## File format
+These keys are BRAVE extension metadata; they do not replace or redefine standard workflow `input`, `output`, `export`, or runtime-expression semantics.
 
-A workflow uses the Serverless Workflow 1.0 `document` and `do` fields. BRAVE requires:
+## BRAVE call extension
 
-- `document.dsl`: `1.0.0`.
-- `document.namespace`, `document.name`, and `document.version`.
-- `document.metadata.brave.inputs`: JSON text containing default input values.
-- `document.metadata.brave.inputSchema`: optional JSON text containing the input JSON Schema.
-- `do`: one or more named tasks. Each task must use `call: brave://...` and an object-valued `with`.
+BRAVE operations are extension call targets, for example:
 
-Example:
+- `brave://capability/<service>:<method>`
+- `brave://command`
+- `brave://harness/invoke`
+- `brave://validate/json-schema`
 
-```yaml
-document:
-  dsl: "1.0.0"
-  namespace: brave
-  name: hello
-  version: "1.0.0"
-  metadata:
-    brave.inputs: '{"who":"World"}'
-    brave.inputSchema: '{"type":"object","properties":{"who":{"type":"string"}}}'
-do:
-  - greet:
-      call: brave://command
-      with:
-        command: "hello ${ .inputs.who }"
-      output:
-        as: "${ .steps.greet }"
-      then: end
-```
-
-The SDK parses the document into typed workflow and task objects. The BRAVE catalog checks the runtime contract: document name, non-empty unique task names, and supported `brave://` calls. This is not a claim that BRAVE currently implements every normative schema or runtime rule in the full specification.
-
-## Inputs
-
-The run merges inputs in this order. A later source wins:
-
-1. The `default` key of each property in `brave.inputSchema`.
-2. The values of `brave.inputs`.
-3. The values of `--inputs`.
-
-The merged inputs must match `brave.inputSchema`. The extension raises `ValueError` with the text `invalid inputs` when they do not match.
-
-## Operations
-
-A task's `call` field uses one of these URIs. Pass arguments in `with`:
-
-| URI | Required arguments | Behaviour |
-| --- | --- | --- |
-| `brave://capability/<service>:<method>` | Method arguments in `with`. | Calls a public method on the service from the service registry. |
-| `brave://command` | `command` (text). Optional: `arguments` (object). | Runs a BRAVE command. |
-| `brave://harness/invoke` | `prompt` (text). Optional: `harness` (text), `outputSchema` (object). | Invokes the selected agent harness. |
-| `brave://validate/json-schema` | `schema` (object) and `value`. | Validates a value against a JSON Schema. |
-
-Use `output.as` to map a task result into the workflow step scope. For example, `output.as: "${ .steps.draft }"` stores the result under `steps.draft`.
-
-The current runtime follows tasks in their declared order. `then: end` ends the workflow. Other flow directives and task kinds are not yet supported by the BRAVE runner.
+Their operation-specific arguments are passed through the extension's `with` mapping. They must participate in the standard task input/output/export and error lifecycle.
 
 ## Run records
 
-Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. It holds:
-
-| File | Content |
-| --- | --- |
-| `checkpoint.json` | The saved task position, run status, inputs, and completed steps. |
-| `events.jsonl` | Run events, one JSON object per line. |
-
-`workflow:resume <run_id>` loads the checkpoint and continues from the saved task position. It uses the saved inputs.
+Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. It holds checkpoint and event records. Checkpoints must evolve to preserve all state required for durable nested execution, event waits, time waits, and fork/join recovery.
 
 ## SDK helpers
 
-The `brave_core_sdk` package provides:
-
 | Name | Purpose |
 | --- | --- |
-| `ServerlessWorkflowCatalog` | Parses workflow files with SDK v2 and checks BRAVE's supported runtime contract. |
-| `ServerlessWorkflowDefinition` | One parsed workflow. Fields: `workflow_id`, `workflow`, and `source_path`. Properties: `default_inputs` and `input_schema`. |
+| `ServerlessWorkflowCatalog` | Validates raw YAML against the normative 1.0.0 schema and constructs SDK-backed definitions. |
+| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, and `source_path`. |
 | `WorkflowInputResolver` | Resolves run inputs from arguments, standard input, defaults, and prompts. |
 | `WorkflowInputError` | The error for invalid workflow inputs. |
 
-See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md).
+The catalog's schema validation is not a substitute for the runtime conformance tests. Do not describe the runtime as fully conformant until every gate passes.
