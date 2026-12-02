@@ -35,13 +35,15 @@ class ServerlessWorkflowRunner:
             then = str(getattr(task, "then", "") or "").strip()
             if then not in {"", "continue", "end"}:
                 raise ValueError(
-                    f"workflow '{definition.workflow_id}' task '{task_name}' has unsupported then directive '{then}'"
+                    f"workflow '{definition.workflow_id}' task '{task_name}' has unsupported "
+                    f"then directive '{then}'"
                 )
             if not task_name:
                 raise ValueError(f"workflow '{definition.workflow_id}' contains an unnamed task")
             if not operation.startswith("brave://"):
                 raise ValueError(
-                    f"workflow '{definition.workflow_id}' task '{task_name}' uses unsupported call '{operation}'"
+                    f"workflow '{definition.workflow_id}' task '{task_name}' uses "
+                    f"unsupported call '{operation}'"
                 )
             arguments = dict(getattr(task, "with_", {}) or {})
             rendered_args = self._interpolator.render(arguments, context.scope())
