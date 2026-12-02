@@ -83,7 +83,11 @@ class WorkflowRunner:
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
             "taskTransitions": dict(resume.workflow_context.get("taskTransitions", {})) if resume else {},
             "eventProgress": dict(resume.workflow_context.get("eventProgress", {})) if resume else {},
-            "timeouts": dict((request.definition.raw_document.get("use") or {}).get("timeouts", {})) if isinstance(request.definition.raw_document, dict) else {},
+            "timeouts": (
+                dict((request.definition.raw_document.get("use") or {}).get("timeouts", {}))
+                if isinstance(request.definition.raw_document, dict)
+                else {}
+            ),
         }
         if resume is not None:
             restored_scope = {
@@ -177,7 +181,9 @@ class WorkflowRunner:
                     output_scope["output"] = workflow_output
                     workflow_output = self._renderer.render(output_config["as"], output_scope)
                 if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
-                    WorkflowTaskExecutor._validate_schema(workflow_output, output_config["schema"], "workflow output")
+                    WorkflowTaskExecutor._validate_schema(
+                        workflow_output, output_config["schema"], "workflow output"
+                    )
                 workflow_scope["output"] = workflow_output
             else:
                 graph = WorkflowGraph(request.definition)
