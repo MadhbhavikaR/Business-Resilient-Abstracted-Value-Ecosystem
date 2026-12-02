@@ -305,7 +305,9 @@ class WorkflowTaskExecutor:
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
 
-    def _execute_emit(\n        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str\n    ) -> dict[str, Any]:
+    def _execute_emit(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> dict[str, Any]:
         """Render and publish one CloudEvent envelope."""
         port = self._environment.event_port
         if port is None:
