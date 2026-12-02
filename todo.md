@@ -389,3 +389,8 @@ The Ruff 0.17.6 diff from run `46855832334` was caused by blank-line counts betw
 - Ruff format: FAIL — formatter expects exactly one blank line between the end of `test_task_input_mapping_uses_previous_task_output_and_validates_schema` and the following top-level workflow-output test function. Ruff reported the extra blank at line 573.
 - This exact single-line whitespace correction has been applied on the branch. A new Ruff check is still required.
 - Security, package build and test jobs from that run were incomplete/cancelled as the head advanced. No full suite result is claimed.
+
+
+### Ruff formatting correction — head `8ca621b3d39c28beddcbb84dded1c75694cfa2bc`
+
+Ruff lint passed. Ruff format reported that there was one fewer blank line than expected before `test_workflow_output_is_transformed_and_schema_validated` (line 573). I added the required second empty line. This correction awaits a fresh `ruff format --check`.
