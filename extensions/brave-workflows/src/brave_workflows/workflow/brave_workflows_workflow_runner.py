@@ -67,6 +67,7 @@ class WorkflowRunner:
         )
         workflow_id = request.definition.workflow_id
         machine.transition_to(RunStatus.RUNNING)
+        workflow_output: Any = None
         payload: dict[str, Any] = {"workflowId": workflow_id}
         event_type = RunEventType.WORKFLOW_RESUMED if resume is not None else RunEventType.WORKFLOW_STARTED
         if resume is not None:
@@ -169,6 +170,15 @@ class WorkflowRunner:
                 executor.execute(tree_document["do"], workflow_scope)
                 for step_name, output in workflow_scope["steps"].items():
                     context.record_step(step_name, output)
+                workflow_output = workflow_scope.get("input", request.inputs)
+                output_config = tree_document.get("output") or {}
+                if isinstance(output_config, dict) and "as" in output_config:
+                    output_scope = dict(workflow_scope)
+                    output_scope["output"] = workflow_output
+                    workflow_output = self._renderer.render(output_config["as"], output_scope)
+                if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
+                    WorkflowTaskExecutor._validate_schema(workflow_output, output_config["schema"], "workflow output")
+                workflow_scope["output"] = workflow_output
             else:
                 graph = WorkflowGraph(request.definition)
                 builder = StepCallBuilder(graph, self._renderer, self._parser)
@@ -224,6 +234,7 @@ class WorkflowRunner:
             "",
             completed_paths if task_tree_enabled else None,
             workflow_scope if task_tree_enabled else None,
+            workflow_output,
         )
 
     def _walk(
@@ -283,6 +294,7 @@ class WorkflowRunner:
         message: str,
         completed_paths: set[str] | None = None,
         workflow_scope: dict[str, Any] | None = None,
+        workflow_output: Any = None,
     ) -> WorkflowRunResult:
         machine.transition_to(status)
         git_changes, warnings = self._finish_git(request, emitter)
@@ -294,6 +306,7 @@ class WorkflowRunner:
             workflow_id=request.definition.workflow_id,
             status=status,
             steps=context.steps_snapshot(),
+            output=workflow_output,
             error_message=message,
             git_changes=git_changes,
             warnings=warnings,
@@ -351,9 +364,11 @@ class WorkflowRunner:
             checkpoint["completedTaskPaths"] = sorted(completed_paths)
         if workflow_scope is not None:
             checkpoint["workflowContext"] = {
+                "input": workflow_scope.get("input"),
                 "context": workflow_scope.get("context", {}),
                 "taskResults": workflow_scope.get("taskResults", {}),
                 "taskTransitions": workflow_scope.get("taskTransitions", {}),
+                "eventProgress": workflow_scope.get("eventProgress", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 
