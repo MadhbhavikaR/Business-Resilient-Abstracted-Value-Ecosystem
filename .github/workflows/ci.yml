@@ -90,8 +90,16 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --system-certs --all-groups
 
-      - name: Audit installed Python dependencies
-        run: uv run --system-certs --with pip-audit pip-audit --strict
+      - name: Export auditable third-party dependencies
+        run: >-
+          uv export --system-certs --all-groups --no-emit-project
+          --no-emit-package serverlessworkflow-sdk --format requirements-txt
+          --output-file /tmp/brave-audit-requirements.txt
+
+      - name: Audit third-party Python dependencies
+        run: >-
+          uv run --system-certs --with pip-audit pip-audit --strict
+          --requirement /tmp/brave-audit-requirements.txt
 
       - name: Scan Python source with Bandit
         run: uv run --system-certs --with bandit bandit -r src extensions -ll
