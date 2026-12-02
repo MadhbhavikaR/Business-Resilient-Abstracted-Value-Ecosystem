@@ -645,7 +645,15 @@ do:
     (tmp_path / "listen-event.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("listen-event")
     event_port = _MemoryEventPort(
-        [{"id": "event-1", "specversion": "1.0", "source": "https://brave.example", "type": "brave.workflow.ready", "data": {"ready": True}}]
+        [
+            {
+                "id": "event-1",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.workflow.ready",
+                "data": {"ready": True},
+            }
+        ]
     )
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
