@@ -118,7 +118,7 @@ if [ ${#GIT_ARGS[@]} -gt 0 ]; then
   echo "Installing BRAVE from the catalogs with bin/install.sh"
   "$REPO_ROOT/bin/install.sh" "${install_args[@]}" "${GIT_ARGS[@]}"
 else
-  MIN_PYTHON_VERSION="3.11"
+  MIN_PYTHON_VERSION="3.13"
 
   venv_python_is_supported() {
     "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'
