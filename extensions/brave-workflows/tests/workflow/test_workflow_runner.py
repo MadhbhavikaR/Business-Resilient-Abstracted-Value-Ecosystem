@@ -19,6 +19,7 @@ from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowS
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
 from brave_workflows.workflow.brave_workflows_command_step_handler import CommandStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_handler import HarnessStepHandler
+from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_policy import HarnessStepPolicy
 from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReplyParser
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
@@ -69,17 +70,18 @@ def _definition(tmp_path: Path):
     return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
 
 
-def _runner(harness: ScriptedHarnessPort) -> WorkflowRunner:
+def _runner(harness: ScriptedHarnessPort, http_handler: HttpStepHandler | None = None) -> WorkflowRunner:
     policy = HarnessStepPolicy(default_harness=_HARNESS, timeout_seconds=30, max_attempts=3)
     validator = JsonSchemaValidator()
-    handlers = StepHandlerRegistry(
-        [
+    registered_handlers = [
             CapabilityStepHandler(NoCapabilityPort()),
             CommandStepHandler(UnavailableCommandPort()),
             ValidateStepHandler(validator),
             HarnessStepHandler(harness, policy, JsonReplyParser(), validator),
         ]
-    )
+    if http_handler is not None:
+        registered_handlers.append(http_handler)
+    handlers = StepHandlerRegistry(registered_handlers)
     return WorkflowRunner(handlers, TemplateRenderer(), OperationParser())
 
 
@@ -310,3 +312,48 @@ def test_git_finish_failure_is_a_warning_not_an_error(tmp_path: Path, caplog) ->
     assert result.status is RunStatus.SUCCEEDED
     assert result.warnings == ("finish broke. fix: check git",)
     assert "finish broke" in caplog.text
+
+
+
+def test_standard_http_call_runs_through_the_workflow_runner(tmp_path: Path) -> None:
+    class Response:
+        status_code = 200
+        headers = {"Content-Type": "application/json"}
+        content = b'{"ok": true}'
+        text = '{"ok": true}'
+
+        @staticmethod
+        def json():
+            return {"ok": True}
+
+    class Session:
+        def request(self, method, url, **kwargs):
+            assert method == "GET"
+            assert url == "https://example.test/status"
+            assert kwargs["allow_redirects"] is False
+            return Response()
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: http_runner
+  version: "1.0.0"
+do:
+  - request:
+      call: http
+      with:
+        method: get
+        endpoint: https://example.test/status
+      output:
+        as: "${ .steps.request }"
+      then: end
+"""
+    (tmp_path / "http_runner.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("http_runner")
+    harness = ScriptedHarnessPort(_HARNESS, [])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness, HttpStepHandler(session=Session())).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.steps["request"] == {"ok": True}
