@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import copy
 import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
 
+from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
@@ -190,6 +192,9 @@ class WorkflowTaskExecutor:
                     break
             return None, self._directive(task) or directive
 
+        if kind == "fork":
+            return self._execute_fork(name, task, scope, path), self._directive(task)
+
         if kind == "for":
             config = task["for"]
             values = self._renderer.render(config["in"], scope)
@@ -266,6 +271,124 @@ class WorkflowTaskExecutor:
         # These tasks need external runtime ports and lifecycle contracts; do
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
+
+    def _execute_fork(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> Any:
+        """Execute isolated fork branches concurrently and merge their task records."""
+        config = task.get("fork")
+        if not isinstance(config, dict):
+            raise WorkflowError(f"task '{name}' fork configuration must be an object")
+        branches = config.get("branches")
+        if not isinstance(branches, list) or not branches:
+            raise WorkflowError(f"task '{name}' fork.branches must be a non-empty task list")
+        branch_names: list[str] = []
+        for branch in branches:
+            if not isinstance(branch, dict) or len(branch) != 1:
+                raise WorkflowError(f"task '{name}' fork branches must be named task objects")
+            branch_names.append(str(next(iter(branch))))
+        if len(branch_names) != len(set(branch_names)):
+            raise WorkflowError(f"task '{name}' fork contains duplicate branch names")
+        compete = config.get("compete", False)
+        if not isinstance(compete, bool):
+            raise WorkflowError(f"task '{name}' fork.compete must be a boolean")
+
+        base_steps = copy.deepcopy(scope["steps"])
+        base_results = copy.deepcopy(scope["taskResults"])
+        base_transitions = copy.deepcopy(scope["taskTransitions"])
+        branch_tokens = [CancelToken(parent=self._environment.cancel_token) for _ in branches]
+
+        def run_branch(index: int) -> tuple[dict[str, Any], set[str]]:
+            branch_name = branch_names[index]
+            branch_scope = copy.deepcopy(scope)
+            branch_scope["task"] = {"name": branch_name, "reference": f"{path}/fork/{index}", "output": None}
+            branch_environment = StepEnvironment(
+                emitter=self._environment.emitter,
+                budget=self._environment.budget,
+                cancel_token=branch_tokens[index],
+            )
+            branch_executor = WorkflowTaskExecutor(
+                handlers=self._handlers,
+                renderer=self._renderer,
+                parser=self._parser,
+                environment=branch_environment,
+                on_checkpoint=lambda _path, _snapshot: None,
+                on_step_started=self._on_step_started,
+                on_step_completed=self._on_step_completed,
+                completed_paths=set(self._completed_paths),
+            )
+            branch_executor.execute([branches[index]], branch_scope, f"{path}/fork/{index}")
+            return branch_scope, branch_executor.completed_paths
+
+        results: list[tuple[dict[str, Any], set[str]]] = []
+        with ThreadPoolExecutor(max_workers=len(branches), thread_name_prefix="brave-workflow-fork") as pool:
+            futures: dict[Future[tuple[dict[str, Any], set[str]]], int] = {
+                pool.submit(run_branch, index): index for index in range(len(branches))
+            }
+            if compete:
+                pending = set(futures)
+                failures: list[Exception] = []
+                winner: tuple[dict[str, Any], set[str]] | None = None
+                while pending and winner is None:
+                    completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for future in completed:
+                        try:
+                            winner = future.result()
+                            break
+                        except Exception as error:
+                            failures.append(error)
+                if winner is None:
+                    message = "; ".join(str(error) for error in failures)
+                    raise WorkflowError(f"all branches of fork task '{name}' failed: {message}")
+                for future in pending:
+                    branch_tokens[futures[future]].cancel()
+                    future.cancel()
+                if pending:
+                    wait(pending)
+                results = [winner]
+            else:
+                failures = []
+                for future in futures:
+                    try:
+                        results.append(future.result())
+                    except Exception as error:
+                        failures.append(error)
+                        for token in branch_tokens:
+                            token.cancel()
+                if failures:
+                    message = "; ".join(str(error) for error in failures)
+                    raise WorkflowError(f"fork task '{name}' failed: {message}")
+
+        merged_steps: dict[str, Any] = {}
+        merged_results: dict[str, Any] = {}
+        merged_transitions: dict[str, Any] = {}
+        completed_paths: set[str] = set()
+        outputs: list[Any] = []
+        for branch_scope, branch_paths in results:
+            outputs.append(copy.deepcopy(branch_scope.get("task", {}).get("output")))
+            for key, value in branch_scope["steps"].items():
+                if key in base_steps and base_steps[key] == value:
+                    continue
+                if key in merged_steps and merged_steps[key] != value:
+                    raise WorkflowError(f"fork task '{name}' branches produced conflicting step output '{key}'")
+                merged_steps[key] = copy.deepcopy(value)
+            for key, value in branch_scope["taskResults"].items():
+                if key not in base_results:
+                    merged_results[key] = copy.deepcopy(value)
+            for key, value in branch_scope["taskTransitions"].items():
+                if key not in base_transitions:
+                    merged_transitions[key] = copy.deepcopy(value)
+            completed_paths.update(branch_paths - self._completed_paths)
+
+        scope["steps"].update(merged_steps)
+        scope["taskResults"].update(merged_results)
+        scope["taskTransitions"].update(merged_transitions)
+        self._completed_paths.update(completed_paths)
+        if completed_paths:
+            snapshot = self._snapshot_scope(scope)
+            for completed_path in sorted(completed_paths):
+                self._on_checkpoint(completed_path, snapshot)
+        return outputs[0] if compete else outputs
 
     def _apply_output_and_export(
         self, name: str, task: dict[str, Any], output: Any, scope: dict[str, Any]
