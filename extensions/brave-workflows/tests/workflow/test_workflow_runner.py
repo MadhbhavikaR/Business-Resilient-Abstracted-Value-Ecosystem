@@ -711,9 +711,6 @@ def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again
   version: "1.0.0"
 do:
   - waitForBoth:
-      timeout:
-        after:
-          seconds: 0.2
       listen:
         to:
           all:
