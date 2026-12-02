@@ -70,9 +70,12 @@ class WorkflowRunner:
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
         }
         if resume is not None:
-            workflow_scope.update(
-                {key: value for key, value in resume.workflow_context.items() if key not in {"inputs", "steps"}}
-            )
+            restored_scope = {
+                key: value
+                for key, value in resume.workflow_context.items()
+                if key not in {"inputs", "steps"}
+            }
+            workflow_scope.update(restored_scope)
             workflow_scope["inputs"] = request.inputs
             workflow_scope["steps"] = context.steps_snapshot()
             workflow_scope.setdefault("context", {})
@@ -236,7 +239,8 @@ class WorkflowRunner:
     ) -> WorkflowRunResult:
         machine.transition_to(status)
         git_changes, warnings = self._finish_git(request, emitter)
-        emitter.emit(_TERMINAL_EVENTS[status], _RUNNER_SOURCE, payload={"message": message} if message else {})
+        terminal_payload = {"message": message} if message else {}
+        emitter.emit(_TERMINAL_EVENTS[status], _RUNNER_SOURCE, payload=terminal_payload)
         self._checkpoint(
             request, status, context, cursor.position, completed_paths, workflow_scope
         )
