@@ -5,7 +5,7 @@ sdk: ">=0.1,<0.3"
 entry_point: brave_terminal.brave_terminal_ext:TerminalExtension
 dependencies:
   - name: brave_tui
-    version: "0.1.0"
+    version: "0.1.1"
 capabilities:
   - terminal.shell
   - terminal.output
