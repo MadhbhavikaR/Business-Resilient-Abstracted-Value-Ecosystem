@@ -100,6 +100,13 @@ class ServerlessWorkflowCatalog:
             except yaml.YAMLError as error:
                 raise ValueError(f"invalid YAML in workflow file '{path.name}': {error}") from error
 
+            document = raw.get("document") if isinstance(raw, dict) else None
+            if isinstance(document, dict) and document.get("dsl") != "1.0.0":
+                raise ValueError(
+                    f"workflow file '{path.name}' must use document.dsl '1.0.0'; "
+                    f"found {document.get('dsl')!r}"
+                )
+
             errors = sorted(
                 validator.iter_errors(raw),
                 key=lambda error: (list(map(str, error.absolute_path)), error.message),
