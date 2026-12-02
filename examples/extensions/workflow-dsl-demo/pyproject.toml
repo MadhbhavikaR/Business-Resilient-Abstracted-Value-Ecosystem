@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "workflow-dsl-demo"
-version = "1.0.0"
+version = "2.0.0"
 description = "Manual step-by-step workflow DSL demo over peer extension capabilities."
 requires-python = ">=3.11"
 dependencies = [
