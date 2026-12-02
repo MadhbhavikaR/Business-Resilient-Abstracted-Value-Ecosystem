@@ -15,7 +15,6 @@ from collections.abc import Callable
 from typing import Any
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
-from brave_workflows.workflow.brave_workflows_event_port import EventDelivery
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
@@ -322,6 +321,12 @@ class WorkflowTaskExecutor:
             filters = [filters]
         if not isinstance(filters, list) or not filters:
             raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
+        timeout_config = task.get("timeout")
+        deadline: float | None = None
+        if timeout_config is not None:
+            if not isinstance(timeout_config, dict):
+                raise WorkflowError(f"task '{name}' listen timeout references must be resolved before execution")
+            deadline = time.monotonic() + self._duration_seconds(timeout_config)
         progress_map = scope.setdefault("eventProgress", {})
         progress = progress_map.setdefault(
             path, {"events": [], "matchedFilters": [], "correlation": {}}
@@ -337,7 +342,13 @@ class WorkflowTaskExecutor:
             while True:
                 if self._environment.cancel_token.is_cancelled:
                     raise WorkflowCancelledError("workflow run was cancelled while listening for an event")
-                delivery = subscription.receive(timeout_seconds=0.1)
+                receive_timeout = 0.1
+                if deadline is not None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise WorkflowTimeoutError(f"task '{name}' timed out while listening for an event")
+                    receive_timeout = min(receive_timeout, remaining)
+                delivery = subscription.receive(timeout_seconds=receive_timeout)
                 if delivery is None:
                     continue
                 try:
