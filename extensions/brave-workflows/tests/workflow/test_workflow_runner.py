@@ -531,6 +531,70 @@ class _MemoryEventPort(WorkflowEventPort):
         return _MemoryEventSubscription(deliveries)
 
 
+
+
+def test_task_input_mapping_uses_previous_task_output_and_validates_schema(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: task-input-flow
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        message: hello
+  - consume:
+      input:
+        from: "${ .input.message }"
+        schema:
+          type: string
+      call: brave://harness/invoke
+      with:
+        prompt: "${ .input }"
+        outputSchema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+      then: end
+"""
+    (tmp_path / "task-input-flow.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("task-input-flow")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert harness.requests[0]["prompt"].startswith("hello")
+
+
+def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: workflow-output
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        answer: ready
+output:
+  as: "${ .context.answer }"
+  schema:
+    type: string
+"""
+    (tmp_path / "workflow-output.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("workflow-output")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == "ready"
+
+
 def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
