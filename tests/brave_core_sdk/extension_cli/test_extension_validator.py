@@ -66,7 +66,7 @@ def test_wrong_sdk_range_is_an_error_with_fix(tmp_path: Path) -> None:
     root = _scaffold(tmp_path)
     manifest = root / "extension.yaml"
     manifest.write_text(
-        manifest.read_text(encoding="utf-8").replace('sdk: ">=0.1,<0.2"', 'sdk: ">=5.0,<6.0"'),
+        manifest.read_text(encoding="utf-8").replace('sdk: ">=0.2,<0.3"', 'sdk: ">=5.0,<6.0"'),
         encoding="utf-8",
     )
 
@@ -76,7 +76,7 @@ def test_wrong_sdk_range_is_an_error_with_fix(tmp_path: Path) -> None:
     error = result.errors[0]
     assert error.field == "sdk"
     assert "does not satisfy" in error.message
-    assert ">=0.1,<0.2" in error.fix
+    assert ">=0.2,<0.3" in error.fix
 
 
 def test_missing_sdk_range_is_an_error(tmp_path: Path) -> None:
