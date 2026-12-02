@@ -19,6 +19,7 @@ from brave_workflows.workflow.brave_workflows_step_handler_registry import StepH
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
 Checkpoint = Callable[[str, dict[str, Any]], None]
 StepStarted = Callable[[str, str], None]
@@ -116,7 +117,18 @@ class WorkflowTaskExecutor:
                     raise WorkflowError(
                         f"task '{name}' flow directive references unknown task '{target}'"
                     )
-                index = names.index(target)
+                target_index = names.index(target)
+                if target_index <= index:
+                    target_path = f"{prefix}/{target_index}" if prefix else str(target_index)
+                    self._completed_paths = {
+                        completed
+                        for completed in self._completed_paths
+                        if completed != target_path and not completed.startswith(target_path + "/")
+                    }
+                    for completed in tuple(scope["taskResults"]):
+                        if completed == target_path or completed.startswith(target_path + "/"):
+                            del scope["taskResults"][completed]
+                index = target_index
                 continue
             index += 1
         return _CONTINUE
@@ -211,7 +223,7 @@ class WorkflowTaskExecutor:
         if kind == "try":
             try:
                 directive = self.execute(task["try"], scope, f"{path}/try")
-            except WorkflowCancelledError:
+            except (WorkflowCancelledError, WorkflowTimeoutError):
                 raise
             except WorkflowError as error:
                 catch = task.get("catch", {})
