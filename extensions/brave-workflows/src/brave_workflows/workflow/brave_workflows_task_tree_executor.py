@@ -224,7 +224,7 @@ class WorkflowTaskExecutor:
             return None, self._directive(task) or directive
 
         if kind == "emit":
-            return self._execute_emit(name, task, scope), self._directive(task)
+            return self._execute_emit(name, task, scope, path), self._directive(task)
 
         if kind == "listen":
             return self._execute_listen(name, task, scope, path), self._directive(task)
@@ -305,7 +305,7 @@ class WorkflowTaskExecutor:
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
 
-    def _execute_emit(self, name: str, task: dict[str, Any], scope: dict[str, Any]) -> dict[str, Any]:
+    def _execute_emit(\n        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str\n    ) -> dict[str, Any]:
         """Render and publish one CloudEvent envelope."""
         port = self._environment.event_port
         if port is None:
@@ -321,7 +321,7 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"task '{name}' emit event requires a non-empty type")
         envelope = copy.deepcopy(event)
         envelope.setdefault("specversion", "1.0")
-        envelope.setdefault("id", str(uuid.uuid4()))
+        envelope.setdefault("id", str(uuid.uuid5(uuid.NAMESPACE_URL, scope["runId"] + ":" + path)))
         port.publish(envelope)
         return envelope
 
@@ -450,9 +450,9 @@ class WorkflowTaskExecutor:
         finally:
             if subscription is not None:
                 subscription.close()
-        progress_map.pop(path, None)
         foreach = config.get("foreach")
         if foreach is None:
+            progress_map.pop(path, None)
             return consumed
         if not isinstance(foreach, dict) or not isinstance(foreach.get("do"), list):
             raise WorkflowError(f"task '{name}' listen.foreach must define a nested task list")
@@ -463,6 +463,8 @@ class WorkflowTaskExecutor:
             iterator_scope = copy.deepcopy(scope)
             iterator_scope[item_name] = copy.deepcopy(event_value)
             iterator_scope[index_name] = index
+            iterator_scope["input"] = copy.deepcopy(event_value)
+            iterator_scope["task"]["input"] = copy.deepcopy(event_value)
             self.execute(foreach["do"], iterator_scope, f"{path}/foreach/{index}")
             value = copy.deepcopy(iterator_scope.get("task", {}).get("output"))
             output_config = foreach.get("output") or {}
@@ -499,6 +501,7 @@ class WorkflowTaskExecutor:
             )
             scope["taskTransitions"].update(iterator_scope["taskTransitions"])
             transformed.append(value)
+        progress_map.pop(path, None)
         return transformed
 
     def _checkpoint_event_progress(
