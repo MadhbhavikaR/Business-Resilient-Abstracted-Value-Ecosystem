@@ -23,7 +23,7 @@ def test_missing_input_exits_with_one_and_names_the_input() -> None:
             missing=("track", "developer"),
         )
 
-    result = WorkflowCliCommands._guarded("sdk_onboarding", action, _ok)
+    result = WorkflowCliCommands._guarded("sdk-onboarding", action, _ok)
 
     assert result.exit_code == 1
     assert "track, developer" in result.text
@@ -36,7 +36,7 @@ def test_invalid_input_still_exits_with_two() -> None:
     def action() -> None:
         raise WorkflowInputError(["track must be one of: ui, api"])
 
-    result = WorkflowCliCommands._guarded("sdk_onboarding", action, _ok)
+    result = WorkflowCliCommands._guarded("sdk-onboarding", action, _ok)
 
     assert result.exit_code == 2
     assert result.text == "track must be one of: ui, api"
@@ -67,7 +67,7 @@ def test_unreadable_file_exits_with_one() -> None:
     def action() -> None:
         raise OSError("permission denied")
 
-    result = WorkflowCliCommands._guarded("sdk_onboarding", action, _ok)
+    result = WorkflowCliCommands._guarded("sdk-onboarding", action, _ok)
 
     assert result.exit_code == 1
     assert "cannot read input file" in result.text
