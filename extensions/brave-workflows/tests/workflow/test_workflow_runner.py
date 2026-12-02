@@ -104,10 +104,7 @@ def _request(tmp_path: Path, definition, budget: ExecutionBudget, token: CancelT
 def test_mcp_servers_step_argument_is_forwarded_to_the_harness(tmp_path: Path) -> None:
     workflow = _ONE_STATE_WORKFLOW.replace(
         "        maxAttempts: 2\n",
-        "        maxAttempts: 2\n"
-        "        mcpServers:\n"
-        "          - name: sar\n"
-        "            command: sar-mcp\n",
+        "        maxAttempts: 2\n        mcpServers:\n          - name: sar\n            command: sar-mcp\n",
     )
     (tmp_path / "one_state.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
@@ -312,7 +309,6 @@ def test_git_finish_failure_is_a_warning_not_an_error(tmp_path: Path, caplog) ->
     assert result.status is RunStatus.SUCCEEDED
     assert result.warnings == ("finish broke. fix: check git",)
     assert "finish broke" in caplog.text
-
 
 
 def test_standard_http_call_runs_through_the_workflow_runner(tmp_path: Path) -> None:
