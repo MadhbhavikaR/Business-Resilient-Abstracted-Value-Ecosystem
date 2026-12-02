@@ -81,16 +81,17 @@ class WorkflowRunner:
             "context": dict(resume.workflow_context.get("context", {})) if resume else {},
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
             "taskTransitions": dict(resume.workflow_context.get("taskTransitions", {})) if resume else {},
+            "eventProgress": dict(resume.workflow_context.get("eventProgress", {})) if resume else {},
         }
         if resume is not None:
             restored_scope = {
                 key: value
                 for key, value in resume.workflow_context.items()
-                if key not in {"inputs", "input", "steps"}
+                if key not in {"inputs", "steps"}
             }
             workflow_scope.update(restored_scope)
             workflow_scope["inputs"] = request.inputs
-            workflow_scope["input"] = request.inputs
+            workflow_scope["input"] = restored_scope.get("input", request.inputs)
             workflow_scope["steps"] = context.steps_snapshot()
             workflow_scope.setdefault("context", {})
 
@@ -98,8 +99,11 @@ class WorkflowRunner:
         task_tree_enabled = isinstance(tree_document, dict) and isinstance(tree_document.get("do"), list)
         if task_tree_enabled:
             workflow_input = tree_document.get("input") or {}
-            if isinstance(workflow_input, dict) and "from" in workflow_input:
-                workflow_scope["input"] = self._renderer.render(workflow_input["from"], workflow_scope)
+            if isinstance(workflow_input, dict):
+                if isinstance(workflow_input.get("schema"), dict):
+                    workflow_scope["workflowInputSchema"] = workflow_input["schema"]
+                if resume is None and "from" in workflow_input:
+                    workflow_scope["input"] = self._renderer.render(workflow_input["from"], workflow_scope)
         if (
             task_tree_enabled
             and resume is not None
