@@ -121,7 +121,7 @@ else
   MIN_PYTHON_VERSION="3.13"
 
   venv_python_is_supported() {
-    "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'
+    "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)'
   }
 
   if [ -x "$VENV_PYTHON" ] && ! venv_python_is_supported; then
