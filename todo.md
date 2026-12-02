@@ -132,7 +132,7 @@ The repository contains a large codebase (hundreds of Python source files across
 
 - [ ] **Add concurrency, failure-injection, and platform coverage for storage and process lifecycle.**
   - **Required change:** Test simultaneous secret writes, marketplace installs, source-registry updates, ZIP extraction, browser startup/shutdown, cancellation, child-process failure, and corrupt persisted state. Run the supported Python range and operating systems in CI.
-  - **Acceptance criteria:** CI covers Python 3.11 and the newest supported Python version, plus the supported operating systems. Document platform-specific permission and process limitations.
+  - **Acceptance criteria:** CI covers Python 3.13 and the newest supported Python version, plus the supported operating systems. Document platform-specific permission and process limitations.
   - **Files:** tests across `src/` and `extensions/`, `.github/workflows/`, test documentation.
 
 - [ ] **Add a security disclosure policy and a clear license.**
