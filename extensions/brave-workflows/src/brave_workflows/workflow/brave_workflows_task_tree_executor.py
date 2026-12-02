@@ -407,7 +407,47 @@ class WorkflowTaskExecutor:
         finally:
             subscription.close()
         progress_map.pop(path, None)
-        return consumed
+        foreach = config.get("foreach")
+        if foreach is None:
+            return consumed
+        if not isinstance(foreach, dict) or not isinstance(foreach.get("do"), list):
+            raise WorkflowError(f"task '{name}' listen.foreach must define a nested task list")
+        item_name = str(foreach.get("item", "item"))
+        index_name = str(foreach.get("at", "index"))
+        transformed: list[Any] = []
+        for index, event_value in enumerate(consumed):
+            iterator_scope = copy.deepcopy(scope)
+            iterator_scope[item_name] = copy.deepcopy(event_value)
+            iterator_scope[index_name] = index
+            self.execute(foreach["do"], iterator_scope, f"{path}/foreach/{index}")
+            value = copy.deepcopy(iterator_scope.get("task", {}).get("output"))
+            output_config = foreach.get("output") or {}
+            if isinstance(output_config, dict) and "as" in output_config:
+                value = self._renderer.render(output_config["as"], iterator_scope)
+            export_config = foreach.get("export") or {}
+            if isinstance(export_config, dict) and "as" in export_config:
+                exported = self._renderer.render(export_config["as"], iterator_scope)
+                if not isinstance(exported, dict):
+                    raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
+                scope["context"].clear()
+                scope["context"].clear()\n            scope["context"].update(copy.deepcopy(exported))
+            scope["steps"].update(
+                {
+                    key: copy.deepcopy(value)
+                    for key, value in iterator_scope["steps"].items()
+                    if key not in scope["steps"] or scope["steps"][key] != value
+                }
+            )
+            scope["taskResults"].update(
+                {
+                    key: copy.deepcopy(value)
+                    for key, value in iterator_scope["taskResults"].items()
+                    if key not in scope["taskResults"]
+                }
+            )
+            scope["taskTransitions"].update(iterator_scope["taskTransitions"])
+            transformed.append(value)
+        return transformed
 
     def _checkpoint_event_progress(
         self, path: str, progress: dict[str, Any], scope: dict[str, Any], sequence: int
