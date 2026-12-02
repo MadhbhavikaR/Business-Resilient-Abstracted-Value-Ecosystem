@@ -5,5 +5,5 @@ entry_point: brave_site_extender.brave_site_extender_ext:SiteExtenderExtension
 description: "Turn a captured web UI flow into a new BRAVE extension that calls the same APIs."
 dependencies:
   - name: brave-browser-cdp
-    version: "1.0.0"
+    version: "1.0.1"
     source: pypi:brave-extension-brave-browser-cdp
