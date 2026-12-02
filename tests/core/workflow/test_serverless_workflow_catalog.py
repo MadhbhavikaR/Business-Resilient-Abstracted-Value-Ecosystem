@@ -55,7 +55,7 @@ def test_catalog_rejects_empty_directory(tmp_path: Path) -> None:
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
 
-def test_catalog_rejects_non_brave_call_tasks(tmp_path: Path) -> None:
+def test_catalog_accepts_standard_http_call_tasks(tmp_path: Path) -> None:
     (tmp_path / "http.yaml").write_text(
         """document:
   dsl: "1.0.0"
@@ -72,8 +72,9 @@ do:
         encoding="utf-8",
     )
 
-    with pytest.raises(ValueError, match="must call a brave:// operation"):
-        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+    catalog = ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+    assert catalog.ids() == ("http_task",)
 
 
 def test_catalog_rejects_non_v1_document_dsl(tmp_path: Path) -> None:
