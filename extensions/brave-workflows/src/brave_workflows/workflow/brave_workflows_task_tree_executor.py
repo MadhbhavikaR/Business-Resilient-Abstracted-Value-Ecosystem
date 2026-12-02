@@ -122,9 +122,7 @@ class WorkflowTaskExecutor:
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
             self._complete(path, name, output, task_scope)
-            scope.setdefault("task", {})["output"] = copy.deepcopy(
-                task_scope["task"].get("output")
-            )
+            scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
 
             if directive == _END:
                 return _END
@@ -133,9 +131,7 @@ class WorkflowTaskExecutor:
             if directive not in {None, "", _CONTINUE}:
                 target = str(directive)
                 if target not in names:
-                    raise WorkflowError(
-                        f"task '{name}' flow directive references unknown task '{target}'"
-                    )
+                    raise WorkflowError(f"task '{name}' flow directive references unknown task '{target}'")
                 target_index = names.index(target)
                 if target_index <= index:
                     target_path = f"{prefix}/{target_index}" if prefix else str(target_index)
@@ -158,8 +154,18 @@ class WorkflowTaskExecutor:
         kinds = [
             key
             for key in (
-                "call", "do", "emit", "for", "fork", "listen",
-                "raise", "run", "set", "switch", "try", "wait",
+                "call",
+                "do",
+                "emit",
+                "for",
+                "fork",
+                "listen",
+                "raise",
+                "run",
+                "set",
+                "switch",
+                "try",
+                "wait",
             )
             if key in task
         ]
@@ -284,9 +290,7 @@ class WorkflowTaskExecutor:
 
         # These tasks need external runtime ports and lifecycle contracts; do
         # not silently treat them as successful no-ops.
-        raise WorkflowError(
-            f"task '{name}' uses '{kind}', which requires a configured runtime adapter"
-        )
+        raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
 
     def _apply_output_and_export(
         self, name: str, task: dict[str, Any], output: Any, scope: dict[str, Any]
