@@ -70,10 +70,19 @@ class ServerlessWorkflowCatalog:
                 if task_name in task_names:
                     raise ValueError(f"workflow '{workflow_id}' has duplicate task name '{task_name}'")
                 task_names.add(task_name)
-                operation = str(getattr(getattr(item, "task", None), "call", "") or "").strip()
+                task = getattr(item, "task", None)
+                operation = str(getattr(task, "call", "") or "").strip()
                 if not operation.startswith("brave://"):
                     raise ValueError(
                         f"workflow '{workflow_id}' task '{task_name}' must call a brave:// operation"
+                    )
+                arguments = getattr(task, "with_", None) or {}
+                if not isinstance(arguments, dict):
+                    raise ValueError(f"workflow '{workflow_id}' task '{task_name}' with must be an object")
+                then = str(getattr(task, "then", "") or "").strip()
+                if then not in {"", "continue", "end"}:
+                    raise ValueError(
+                        f"workflow '{workflow_id}' task '{task_name}' has unsupported then directive '{then}'"
                     )
 
             definitions[workflow_id] = ServerlessWorkflowDefinition(
