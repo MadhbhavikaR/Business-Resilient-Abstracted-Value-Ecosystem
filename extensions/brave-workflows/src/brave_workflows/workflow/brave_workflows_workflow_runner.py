@@ -69,6 +69,7 @@ class WorkflowRunner:
             "steps": context.steps_snapshot(),
             "context": dict(resume.workflow_context.get("context", {})) if resume else {},
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
+            "taskTransitions": dict(resume.workflow_context.get("taskTransitions", {})) if resume else {},
         }
         if resume is not None:
             restored_scope = {
@@ -336,6 +337,7 @@ class WorkflowRunner:
             checkpoint["workflowContext"] = {
                 "context": workflow_scope.get("context", {}),
                 "taskResults": workflow_scope.get("taskResults", {}),
+                "taskTransitions": workflow_scope.get("taskTransitions", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 
