@@ -78,6 +78,9 @@ class WorkflowTaskExecutor:
             name, body = next(iter(item.items()))
             path = f"{prefix}/{index}" if prefix else str(index)
             if path in self._completed_paths:
+                scope.setdefault("task", {})["output"] = copy.deepcopy(
+                    scope["taskResults"].get(path)
+                )
                 index += 1
                 continue
             self._environment.budget.spend_transition()
@@ -106,6 +109,9 @@ class WorkflowTaskExecutor:
             output, directive = self._execute_task(name, body, task_scope, path)
             self._apply_output_and_export(name, body, output, task_scope)
             self._complete(path, name, output, task_scope)
+            scope.setdefault("task", {})["output"] = copy.deepcopy(
+                task_scope["task"].get("output")
+            )
 
             if directive == _END:
                 return _END
