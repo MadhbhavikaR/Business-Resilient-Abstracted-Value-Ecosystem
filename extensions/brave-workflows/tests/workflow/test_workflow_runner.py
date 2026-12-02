@@ -20,6 +20,7 @@ from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
 from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
+from brave_workflows.workflow.brave_workflows_run_port import ProcessResult, RunPort
 from brave_workflows.workflow.brave_workflows_event_port import (
     EventDelivery,
     WorkflowEventPort,
@@ -84,6 +85,7 @@ def _runner(
     harness: ScriptedHarnessPort,
     http_handler: HttpStepHandler | None = None,
     event_port: WorkflowEventPort | None = None,
+    run_port: RunPort | None = None,
 ) -> WorkflowRunner:
     policy = HarnessStepPolicy(default_harness=_HARNESS, timeout_seconds=30, max_attempts=3)
     validator = JsonSchemaValidator()
@@ -96,7 +98,7 @@ def _runner(
     if http_handler is not None:
         registered_handlers.append(http_handler)
     handlers = StepHandlerRegistry(registered_handlers)
-    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), event_port)
+    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), event_port, run_port)
 
 
 def _request(tmp_path: Path, definition, budget: ExecutionBudget, token: CancelToken):
@@ -591,6 +593,44 @@ output:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == "ready"
+
+
+
+
+def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
+    class FakeRunPort(RunPort):
+        def __init__(self) -> None:
+            self.configuration: dict | None = None
+
+        def execute(self, configuration: dict) -> ProcessResult:
+            self.configuration = configuration
+            return ProcessResult(stdout="completed", stderr="", code=0)
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: run-task
+  version: "1.0.0"
+do:
+  - execute:
+      run:
+        container:
+          image: example/worker:1
+          command: run-job
+        return: all
+      then: end
+"""
+    (tmp_path / "run-task.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("run-task")
+    run_port = FakeRunPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=run_port).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert run_port.configuration is not None
+    assert run_port.configuration["container"]["image"] == "example/worker:1"
+    assert result.steps["execute"] == {"stdout": "completed", "stderr": "", "code": 0}
 
 
 def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:
