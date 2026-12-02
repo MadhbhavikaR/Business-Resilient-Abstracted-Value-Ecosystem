@@ -100,7 +100,7 @@ class ServerlessWorkflowCatalog:
         for path in paths:
             source = path.read_text(encoding="utf-8")
             try:
-                raw: Any = yaml.load(source, Loader=_WorkflowYamlLoader)
+                raw: Any = yaml.load(source, Loader=_WorkflowYamlLoader)  # nosec B506: Loader derives from SafeLoader.
             except yaml.YAMLError as error:
                 raise ValueError(f"invalid YAML in workflow file '{path.name}': {error}") from error
 
@@ -116,7 +116,10 @@ class ServerlessWorkflowCatalog:
                 remainder = len(errors) - 10
                 if remainder > 0:
                     details += f"; and {remainder} more validation error(s)"
-                raise ValueError(f"workflow file '{path.name}' does not conform to Serverless Workflow 1.0.0: {details}")
+                raise ValueError(
+                    f"workflow file '{path.name}' does not conform to Serverless Workflow 1.0.0: "
+                    f"{details}"
+                )
 
             document = raw["document"]
             workflow_id = document["name"]
