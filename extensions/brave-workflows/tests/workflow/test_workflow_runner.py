@@ -489,7 +489,10 @@ do:
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
 
     assert result.status is RunStatus.SUCCEEDED
-    assert [item["prompt"] for item in harness.requests] == ["first", "second"]
+    assert [item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests] == [
+        "first",
+        "second",
+    ]
     assert checkpoint is not None
     assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
     assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
@@ -542,6 +545,9 @@ do:
   - consume:
       input:
         from: "${ .input.message }"
+        schema:
+          document:
+            type: string
       call: brave://harness/invoke
       with:
         prompt: "${ .input }"
@@ -576,6 +582,9 @@ do:
         answer: ready
 output:
   as: "${ .context.answer }"
+  schema:
+    document:
+      type: string
 """
     (tmp_path / "workflow-output.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("workflow-output")
@@ -807,7 +816,9 @@ do:
     result = _runner(harness).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert {item["prompt"] for item in harness.requests} == {"first", "second"}
+    assert {
+        item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests
+    } == {"first", "second"}
     assert result.steps["first"]["data"]["title"] == "first"
     assert result.steps["second"]["data"]["title"] == "second"
     assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
