@@ -155,3 +155,66 @@ def test_resume_point_past_last_action_fails_run(tmp_path: Path) -> None:
     assert result.status is RunStatus.FAILED
     assert "past the last action" in result.error_message
     assert harness.requests == []
+
+
+def test_resume_skips_completed_nested_tasks_and_restores_context(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested_resume
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        greeting: '${ .inputs.topic + " ready" }'
+  - nested:
+      do:
+        - Draft:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .context.greeting }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+            output:
+              as: "${ .steps.Draft }"
+        - Publish:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .steps.Draft.data.title }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+            output:
+              as: "${ .steps.Publish }"
+"""
+    (tmp_path / "nested_resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested_resume")
+    first_harness = ScriptedHarnessPort("fake", [_GOOD, _TIMED_OUT])
+    first_result = _runner(first_harness).run(
+        _request(tmp_path, definition, MemoryRunEventSink())
+    )
+
+    assert first_result.status is RunStatus.TIMED_OUT
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
+    assert checkpoint is not None
+    assert "0" in checkpoint["completedTaskPaths"]
+    assert "1/do/0" in checkpoint["completedTaskPaths"]
+    assert checkpoint["workflowContext"]["context"]["greeting"] == "BRAVE ready"
+
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_harness = ScriptedHarnessPort("fake", [_GOOD])
+    resumed_result = _runner(resumed_harness).run(
+        _request(tmp_path, definition, MemoryRunEventSink(), resume_point)
+    )
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert len(resumed_harness.requests) == 1
+    assert resumed_harness.requests[0]["prompt"] == "T"
+    assert set(resumed_result.steps) == {"Draft", "Publish"}
