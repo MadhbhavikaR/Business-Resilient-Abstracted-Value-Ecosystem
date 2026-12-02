@@ -35,6 +35,26 @@ def test_nested_dicts_and_lists_are_rendered() -> None:
     }
 
 
+
+def test_spec_runtime_variables_are_available_to_jq() -> None:
+    scope = {
+        "context": {"answer": 42},
+        "input": {"message": "hello"},
+        "task": {"name": "consume"},
+        "workflow": {"definition": {"document": {"name": "sample"}}},
+        "runtime": {"name": "BRAVE", "version": "2.0.0"},
+        "item": "first",
+    }
+    renderer = TemplateRenderer()
+
+    assert renderer.render("${ $context.answer }", scope) == 42
+    assert renderer.render("${ $input.message }", scope) == "hello"
+    assert renderer.render("${ $task.name }", scope) == "consume"
+    assert renderer.render("${ $workflow.definition.document.name }", scope) == "sample"
+    assert renderer.render("${ $runtime.version }", scope) == "2.0.0"
+    assert renderer.render("${ $item }", scope) == "first"
+
+
 def test_plain_text_is_unchanged() -> None:
     assert TemplateRenderer().render("no expressions here", _SCOPE) == "no expressions here"
 
