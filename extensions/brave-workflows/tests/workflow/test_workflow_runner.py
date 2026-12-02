@@ -20,6 +20,11 @@ from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
 from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
+from brave_workflows.workflow.brave_workflows_event_port import (
+    EventDelivery,
+    WorkflowEventPort,
+    WorkflowEventSubscription,
+)
 from brave_workflows.workflow.brave_workflows_command_step_handler import CommandStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_handler import HarnessStepHandler
 from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
@@ -75,7 +80,11 @@ def _definition(tmp_path: Path):
     return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one-state")
 
 
-def _runner(harness: ScriptedHarnessPort, http_handler: HttpStepHandler | None = None) -> WorkflowRunner:
+def _runner(
+    harness: ScriptedHarnessPort,
+    http_handler: HttpStepHandler | None = None,
+    event_port: WorkflowEventPort | None = None,
+) -> WorkflowRunner:
     policy = HarnessStepPolicy(default_harness=_HARNESS, timeout_seconds=30, max_attempts=3)
     validator = JsonSchemaValidator()
     registered_handlers = [
@@ -87,7 +96,7 @@ def _runner(harness: ScriptedHarnessPort, http_handler: HttpStepHandler | None =
     if http_handler is not None:
         registered_handlers.append(http_handler)
     handlers = StepHandlerRegistry(registered_handlers)
-    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser())
+    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), event_port)
 
 
 def _request(tmp_path: Path, definition, budget: ExecutionBudget, token: CancelToken):
@@ -484,6 +493,107 @@ do:
     assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
     assert "0" in checkpoint["completedTaskPaths"]
 
+
+
+
+
+class _MemoryEventSubscription(WorkflowEventSubscription):
+    def __init__(self, deliveries: list[EventDelivery]) -> None:
+        self._deliveries = list(deliveries)
+        self.closed = False
+
+    def receive(self, timeout_seconds: float | None = None) -> EventDelivery | None:
+        return self._deliveries.pop(0) if self._deliveries else None
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _MemoryEventPort(WorkflowEventPort):
+    def __init__(self, events: list[dict] | None = None) -> None:
+        self.published: list[dict] = []
+        self.acknowledged = 0
+        self.rejected = 0
+        self._events = list(events or [])
+
+    def publish(self, event: dict) -> None:
+        self.published.append(event)
+
+    def subscribe(self) -> WorkflowEventSubscription:
+        deliveries = [
+            EventDelivery(
+                event=event,
+                _acknowledge=lambda: setattr(self, "acknowledged", self.acknowledged + 1),
+                _reject=lambda: setattr(self, "rejected", self.rejected + 1),
+            )
+            for event in self._events
+        ]
+        return _MemoryEventSubscription(deliveries)
+
+
+def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: emit-event
+  version: "1.0.0"
+do:
+  - publish:
+      emit:
+        event:
+          with:
+            source: https://brave.example/workflows
+            type: brave.workflow.completed
+            data:
+              result: ready
+      then: end
+"""
+    (tmp_path / "emit-event.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("emit-event")
+    event_port = _MemoryEventPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=event_port).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(event_port.published) == 1
+    assert event_port.published[0]["specversion"] == "1.0"
+    assert event_port.published[0]["id"]
+    assert event_port.published[0]["type"] == "brave.workflow.completed"
+
+
+def test_listen_consumes_matching_event_and_checkpoints_before_ack(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: listen-event
+  version: "1.0.0"
+do:
+  - waitForReady:
+      listen:
+        to:
+          one:
+            with:
+              type: brave.workflow.ready
+        read: data
+      then: end
+"""
+    (tmp_path / "listen-event.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("listen-event")
+    event_port = _MemoryEventPort(
+        [{"id": "event-1", "specversion": "1.0", "source": "https://brave.example", "type": "brave.workflow.ready", "data": {"ready": True}}]
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=event_port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.steps["waitForReady"] == [{"ready": True}]
+    assert event_port.acknowledged == 1
+    assert event_port.rejected == 0
+    assert checkpoint is not None
+    assert "0/event/1" in checkpoint["completedTaskPaths"]
 
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
