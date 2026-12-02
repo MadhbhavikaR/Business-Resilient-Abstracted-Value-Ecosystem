@@ -101,7 +101,11 @@ class ServerlessWorkflowCatalog:
                 raise ValueError(f"invalid YAML in workflow file '{path.name}': {error}") from error
 
             document = raw.get("document") if isinstance(raw, dict) else None
-            if isinstance(document, dict) and isinstance(document.get("name"), str) and ":" in document["name"]:
+            if (
+                isinstance(document, dict)
+                and isinstance(document.get("name"), str)
+                and ":" in document["name"]
+            ):
                 raise ValueError(
                     f"workflow id '{document['name']}' in '{path.name}' must not contain ':'. "
                     "fix: rename the id"
