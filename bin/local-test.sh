@@ -134,7 +134,7 @@ else
   if [ ! -x "$VENV_PYTHON" ]; then
     if ! uv --system-certs python find ">=$MIN_PYTHON_VERSION" >/dev/null 2>&1; then
       echo "No Python >=$MIN_PYTHON_VERSION found by uv." >&2
-      echo "fix: install Python $MIN_PYTHON_VERSION (for example: uv python install 3.11) and run again." >&2
+      echo "fix: install Python $MIN_PYTHON_VERSION (for example: uv python install 3.13) and run again." >&2
       exit 1
     fi
     echo "Creating $VENV_DIR with Python >=$MIN_PYTHON_VERSION"
