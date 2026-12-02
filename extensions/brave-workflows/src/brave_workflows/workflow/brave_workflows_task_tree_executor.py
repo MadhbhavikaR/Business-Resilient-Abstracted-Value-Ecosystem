@@ -568,6 +568,9 @@ class WorkflowTaskExecutor:
                         except Exception as error:
                             failures.append(error)
                 if winner is None:
+                    for error in failures:
+                        if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
+                            raise error
                     message = "; ".join(str(error) for error in failures)
                     raise WorkflowError(f"all branches of fork task '{name}' failed: {message}")
                 for future in pending:
@@ -586,6 +589,9 @@ class WorkflowTaskExecutor:
                         for token in branch_tokens:
                             token.cancel()
                 if failures:
+                    for error in failures:
+                        if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
+                            raise error
                     message = "; ".join(str(error) for error in failures)
                     raise WorkflowError(f"fork task '{name}' failed: {message}")
 
