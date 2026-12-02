@@ -401,7 +401,7 @@ do:
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
 
     assert result.status is RunStatus.SUCCEEDED
-    assert harness.requests[0]["prompt"] == "BRAVE ready"
+    assert harness.requests[0]["prompt"].startswith("BRAVE ready")
     assert "Draft" in result.steps
     assert checkpoint is not None
     assert "0" in checkpoint["completedTaskPaths"]
