@@ -78,6 +78,7 @@ class WorkflowRunner:
         workflow_scope: dict[str, Any] = {
             "inputs": request.inputs,
             "input": request.inputs,
+            "runId": request.run_id,
             "steps": context.steps_snapshot(),
             "context": dict(resume.workflow_context.get("context", {})) if resume else {},
             "taskResults": dict(resume.workflow_context.get("taskResults", {})) if resume else {},
