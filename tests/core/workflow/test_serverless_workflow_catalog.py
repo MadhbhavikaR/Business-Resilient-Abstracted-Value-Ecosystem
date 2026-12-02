@@ -61,7 +61,7 @@ def test_catalog_accepts_standard_http_call_tasks(tmp_path: Path) -> None:
         """document:
   dsl: "1.0.0"
   namespace: brave
-  name: http_task
+  name: http-task
   version: "1.0.0"
 do:
   - request:
@@ -75,8 +75,8 @@ do:
 
     catalog = ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 
-    assert catalog.ids() == ("http_task",)
-    definition = catalog.get("http_task")
+    assert catalog.ids() == ("http-task",)
+    definition = catalog.get("http-task")
     assert definition is not None
     assert definition.raw_document["do"][0]["request"]["call"] == "http"
 
