@@ -1,6 +1,8 @@
 """Runner behaviour: control flow, retries, budgets, cancellation, and events."""
 
+import json
 import logging
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from brave_workflows.kernel.brave_workflows_run_status import RunStatus
 from brave_workflows.kernel.brave_workflows_system_clock import SystemClock
 from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
+from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
 from brave_workflows.workflow.brave_workflows_command_step_handler import CommandStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_handler import HarnessStepHandler
@@ -480,6 +483,65 @@ do:
     assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
     assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
     assert "0" in checkpoint["completedTaskPaths"]
+
+
+
+def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
+    class BarrierHarnessPort(CapabilityPort):
+        def __init__(self) -> None:
+            self.barrier = threading.Barrier(2)
+            self.requests: list[dict] = []
+            self.lock = threading.Lock()
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            assert capability == "agents.invoke.fake:invoke"
+            with self.lock:
+                self.requests.append(arguments)
+            self.barrier.wait(timeout=5)
+            return {"status": "completed", "text": json.dumps({"title": arguments["prompt"]})}
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-concurrency
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - first:
+              call: brave://harness/invoke
+              with:
+                prompt: "first"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+          - second:
+              call: brave://harness/invoke
+              with:
+                prompt: "second"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+"""
+    (tmp_path / "fork-concurrency.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-concurrency")
+    harness = BarrierHarnessPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert {item["prompt"] for item in harness.requests} == {"first", "second"}
+    assert result.steps["first"]["data"]["title"] == "first"
+    assert result.steps["second"]["data"]["title"] == "second"
+    assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
 
 
 def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:
