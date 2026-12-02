@@ -55,9 +55,7 @@ class TemplateRenderer:
 
     def _evaluate(self, expression: str, scope: dict[str, Any]) -> Any:
         variables = {
-            name: value
-            for name, value in scope.items()
-            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
+            name: value for name, value in scope.items() if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
         }
         try:
             results = jq.compile(expression, args=variables).input_value(scope).all()
