@@ -67,6 +67,8 @@ class WorkflowTaskExecutor:
         """Execute a named task list; return continue, exit, or end."""
         if not isinstance(tasks, list):
             raise WorkflowError("task list must be an array of named task objects")
+        if not prefix and isinstance(scope.get("workflowInputSchema"), dict):
+            self._validate_schema(scope.get("input"), scope["workflowInputSchema"], "workflow input")
         names: list[str] = []
         for item in tasks:
             if not isinstance(item, dict) or len(item) != 1:
@@ -350,9 +352,14 @@ class WorkflowTaskExecutor:
         matched: set[int] = set(progress.get("matchedFilters", []))
         correlation: dict[str, Any] = progress.setdefault("correlation", {})
         until = strategy.get("until") if mode == "any" else None
-        subscription = port.subscribe()
+        already_complete = bool(progress.get("complete")) or (
+            (mode == "one" and bool(matched))
+            or (mode == "all" and len(matched) == len(filters))
+            or (mode == "any" and until is None and bool(matched))
+        )
+        subscription = port.subscribe() if not already_complete else None
         try:
-            while True:
+            while not already_complete:
                 if self._environment.cancel_token.is_cancelled:
                     raise WorkflowCancelledError("workflow run was cancelled while listening for an event")
                 receive_timeout = 0.1
@@ -370,12 +377,16 @@ class WorkflowTaskExecutor:
                     event_scope["event"] = event
                     event_scope["data"] = event.get("data")
                     if isinstance(until, str) and self._condition(until, event_scope):
+                        progress["complete"] = True
                         self._checkpoint_event_progress(path, progress, scope, len(consumed))
                         delivery.acknowledge()
+                        already_complete = True
                         break
                     if isinstance(until, dict) and self._event_matches_strategy(until, event, event_scope, correlation):
+                        progress["complete"] = True
                         self._checkpoint_event_progress(path, progress, scope, len(consumed))
                         delivery.acknowledge()
+                        already_complete = True
                         break
 
                     candidate_indices = range(len(filters)) if mode != "all" else (
@@ -411,14 +422,17 @@ class WorkflowTaskExecutor:
                     delivery.acknowledge()
 
                     if mode in {"one", "all"} and (mode == "one" or len(matched) == len(filters)):
+                        already_complete = True
                         break
                     if mode == "any" and until is None:
+                        already_complete = True
                         break
                 except Exception:
                     delivery.reject()
                     raise
         finally:
-            subscription.close()
+            if subscription is not None:
+                subscription.close()
         progress_map.pop(path, None)
         foreach = config.get("foreach")
         if foreach is None:
@@ -437,11 +451,15 @@ class WorkflowTaskExecutor:
             output_config = foreach.get("output") or {}
             if isinstance(output_config, dict) and "as" in output_config:
                 value = self._renderer.render(output_config["as"], iterator_scope)
+            if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
+                self._validate_schema(value, output_config["schema"], f"task '{name}' listen.foreach output")
             export_config = foreach.get("export") or {}
             if isinstance(export_config, dict) and "as" in export_config:
                 exported = self._renderer.render(export_config["as"], iterator_scope)
                 if not isinstance(exported, dict):
                     raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
+                if isinstance(export_config.get("schema"), dict):
+                    self._validate_schema(exported, export_config["schema"], f"task '{name}' listen.foreach export")
                 scope["context"].clear()
                 scope["context"].update(copy.deepcopy(exported))
             scope["steps"].update(
