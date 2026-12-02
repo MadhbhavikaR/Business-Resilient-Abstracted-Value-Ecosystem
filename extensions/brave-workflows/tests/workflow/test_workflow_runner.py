@@ -595,6 +595,7 @@ output:
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == "ready"
 
+
 def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
     class FakeRunPort(RunPort):
         def __init__(self) -> None:
