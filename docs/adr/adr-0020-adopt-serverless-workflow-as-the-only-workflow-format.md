@@ -27,8 +27,9 @@ The 0.8 SDK pinned PyYAML 6.0, conflicting with BRAVE's minimum supported PyYAML
 
 - Serverless Workflow Specification 1.0 is the only workflow file format in BRAVE.
 - BRAVE uses the SDK v2.0.0 wheel published by [sdk-pythonopen-workflow-specification-sdk-python](https://github.com/MadhbhavikaR/sdk-pythonopen-workflow-specification-sdk-python).
-- The `brave-core-sdk` catalog parses SDK v2 objects and enforces BRAVE's supported runtime contract.
-- BRAVE's current workflow runtime supports sequential named tasks that call `brave://` operations. It does not claim full execution support for every Specification 1.0 task kind or control-flow directive.
+- The `brave-core-sdk` catalog validates raw workflow YAML against the normative Serverless Workflow 1.0.0 schema before constructing SDK v2 objects.
+- The BRAVE runtime must implement the complete 1.0.0 task, control-flow, data-flow, error, event, and lifecycle contract. BRAVE operations are extension call targets, not a restriction on standard call types.
+- The initial runner is not yet fully conformant. The migration remains in draft until the [1.0.0 conformance matrix](../architecture/serverless-workflow-1.0.0-conformance.md) and official CTK scenarios pass.
 - Workflow ids come from `document.name`. BRAVE defaults and input schemas live in `document.metadata` under `brave.inputs` and `brave.inputSchema`.
 - Agent-specific and BRAVE-specific step semantics use the `brave.*` metadata namespace and `brave://` call operations.
 - Core owns the parsing and BRAVE contract surface. Extensions own execution.
@@ -45,7 +46,7 @@ The 0.8 SDK pinned PyYAML 6.0, conflicting with BRAVE's minimum supported PyYAML
 ### Negative
 
 - **NEG-001**: Existing 0.8 `id`, `states`, and `functions` documents must be migrated to the 1.0 `document` and `do` model.
-- **NEG-002**: The current BRAVE runner supports only sequential BRAVE operation tasks. Other task kinds and full specification validation remain future work.
+- **NEG-002**: Full conformance requires a substantial task-engine redesign and complete CTK coverage; schema validation alone does not establish runtime conformance.
 - **NEG-003**: The core SDK and workflow-consuming extension packages require coordinated version bumps.
 
 ## Alternatives Considered
@@ -67,7 +68,7 @@ The 0.8 SDK pinned PyYAML 6.0, conflicting with BRAVE's minimum supported PyYAML
 
 ## Implementation Notes
 
-- **IMP-001**: Contract: [core-workflow.md](../architecture/core-workflow.md).
+- **IMP-001**: Runtime contract: [core-workflow.md](../architecture/core-workflow.md); conformance gate: [serverless-workflow-1.0.0-conformance.md](../architecture/serverless-workflow-1.0.0-conformance.md).
 - **IMP-002**: Runtime code and tests: [extensions/brave-workflows](../../extensions/brave-workflows).
 - **IMP-003**: SDK source and release wheel: [Serverless Workflow Python SDK v2.0.0](https://github.com/MadhbhavikaR/sdk-pythonopen-workflow-specification-sdk-python/releases/tag/v2.0.0).
 
