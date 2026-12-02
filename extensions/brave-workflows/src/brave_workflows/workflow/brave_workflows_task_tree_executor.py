@@ -78,9 +78,7 @@ class WorkflowTaskExecutor:
             name, body = next(iter(item.items()))
             path = f"{prefix}/{index}" if prefix else str(index)
             if path in self._completed_paths:
-                scope.setdefault("task", {})["output"] = copy.deepcopy(
-                    scope["taskResults"].get(path)
-                )
+                scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
                 index += 1
                 continue
             self._environment.budget.spend_transition()
@@ -100,15 +98,25 @@ class WorkflowTaskExecutor:
                 continue
 
             task_kind = next(
-                key for key in (
-                    "call", "do", "emit", "for", "fork", "listen",
-                    "raise", "run", "set", "switch", "try", "wait",
-                ) if key in body
+                key
+                for key in (
+                    "call",
+                    "do",
+                    "emit",
+                    "for",
+                    "fork",
+                    "listen",
+                    "raise",
+                    "run",
+                    "set",
+                    "switch",
+                    "try",
+                    "wait",
+                )
+                if key in body
             )
             operation_label = (
-                self._parser.parse(str(body["call"])).kind.value
-                if task_kind == "call"
-                else task_kind
+                self._parser.parse(str(body["call"])).kind.value if task_kind == "call" else task_kind
             )
             self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
@@ -302,9 +310,7 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
             scope["context"].update(copy.deepcopy(exported))
 
-    def _complete(
-        self, path: str, name: str, output: Any, scope: dict[str, Any]
-    ) -> None:
+    def _complete(self, path: str, name: str, output: Any, scope: dict[str, Any]) -> None:
         scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
