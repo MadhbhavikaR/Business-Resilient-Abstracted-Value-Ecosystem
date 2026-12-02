@@ -660,6 +660,71 @@ do:
     assert "0/event/1" in checkpoint["completedTaskPaths"]
 
 
+
+def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: listen-all-resume
+  version: "1.0.0"
+do:
+  - waitForBoth:
+      timeout:
+        after:
+          seconds: 0.2
+      listen:
+        to:
+          all:
+            - with:
+                type: brave.event.first
+            - with:
+                type: brave.event.second
+        read: data
+      then: end
+"""
+    (tmp_path / "listen-all-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("listen-all-resume")
+    first_port = _MemoryEventPort(
+        [
+            {
+                "id": "first",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.event.first",
+                "data": {"order": 1},
+            }
+        ]
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first_result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=first_port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert first_result.status is RunStatus.TIMED_OUT
+    assert first_port.acknowledged == 1
+    assert checkpoint is not None
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+
+    second_port = _MemoryEventPort(
+        [
+            {
+                "id": "second",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.event.second",
+                "data": {"order": 2},
+            }
+        ]
+    )
+    resumed_request = replace(request, resume_point=resume_point)
+    second_result = _runner(
+        ScriptedHarnessPort(_HARNESS, []), event_port=second_port
+    ).run(resumed_request)
+
+    assert second_result.status is RunStatus.SUCCEEDED
+    assert second_result.steps["waitForBoth"] == [{"order": 1}, {"order": 2}]
+    assert second_port.acknowledged == 1
+
+
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
     class BarrierHarnessPort(CapabilityPort):
         def __init__(self) -> None:
