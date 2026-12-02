@@ -1,7 +1,13 @@
-"""Linear task graph for the BRAVE-supported Serverless Workflow 1.0 subset."""
+"""Linear adapter for top-level Serverless Workflow 1.0 call tasks.
+
+This adapter is transitional: composite task kinds are dispatched by the
+recursive task engine as it is implemented. It does not narrow catalog
+validation or require BRAVE-specific call targets.
+"""
 
 from __future__ import annotations
 
+from dataclasses import fields, is_dataclass
 from types import SimpleNamespace
 from typing import Any
 
@@ -10,8 +16,26 @@ from brave_core_sdk.serverless_workflow_definition import ServerlessWorkflowDefi
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 
 
+def _plain_data(value: Any) -> Any:
+    """Convert SDK dataclasses into mappings while preserving YAML aliases."""
+    if is_dataclass(value) and not isinstance(value, type):
+        result: dict[str, Any] = {}
+        for item in fields(value):
+            field_value = getattr(value, item.name)
+            if field_value is None:
+                continue
+            key = item.metadata.get("alias", item.name)
+            result[key] = _plain_data(field_value)
+        return result
+    if isinstance(value, dict):
+        return {key: _plain_data(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain_data(item) for item in value]
+    return value
+
+
 class WorkflowGraph:
-    """Adapts ordered Specification 1.0 tasks to the runner's checkpoint graph."""
+    """Adapt top-level call tasks to the existing checkpoint cursor."""
 
     def __init__(self, definition: ServerlessWorkflowDefinition) -> None:
         self._workflow_id = definition.workflow_id
@@ -30,21 +54,19 @@ class WorkflowGraph:
         for index, item in enumerate(items):
             task = getattr(item, "task", None)
             operation = str(getattr(task, "call", "") or "").strip()
-            if not operation.startswith("brave://"):
+            if not operation:
+                task_kind = type(task).__name__ if task is not None else "unknown"
                 raise WorkflowError(
-                    f"workflow '{self._workflow_id}' task '{names[index]}' uses "
-                    f"unsupported call '{operation}'"
+                    f"workflow '{self._workflow_id}' task '{names[index]}' uses task kind "
+                    f"'{task_kind}' which is not yet executable"
                 )
-            arguments = getattr(task, "with_", None) or {}
+            arguments = _plain_data(getattr(task, "with_", None) or {})
             if not isinstance(arguments, dict):
                 raise WorkflowError(
                     f"workflow '{self._workflow_id}' task '{names[index]}' with must be an object"
                 )
-            output = getattr(task, "output", None)
-            if isinstance(output, dict):
-                result_target = output.get("as", "")
-            else:
-                result_target = getattr(output, "as_", "") if output is not None else ""
+            output = _plain_data(getattr(task, "output", None) or {})
+            result_target = output.get("as", "") if isinstance(output, dict) else ""
             action = SimpleNamespace(
                 functionRef=SimpleNamespace(refName=operation, arguments=arguments),
                 actionDataFilter=SimpleNamespace(results=result_target),
@@ -53,7 +75,7 @@ class WorkflowGraph:
             if then not in {"", "continue", "end"}:
                 raise WorkflowError(
                     f"workflow '{self._workflow_id}' task '{names[index]}' has unsupported "
-                    f"then directive '{then}'"
+                    f"flow directive '{then}' in the current execution adapter"
                 )
             next_name = names[index + 1] if index + 1 < len(names) and then != "end" else None
             state = SimpleNamespace(
