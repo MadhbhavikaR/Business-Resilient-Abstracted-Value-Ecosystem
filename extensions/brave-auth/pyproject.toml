@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "brave-auth"
 version = "1.0.1"
 description = "Authenticate providers, including browser bearer-token capture over the Chrome DevTools Protocol."
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = ["playwright==1.65.2"]
 
 [tool.setuptools.packages.find]
