@@ -134,8 +134,8 @@ class WorkflowTaskExecutor:
             operation_label = (
                 self._parser.parse(str(body["call"])).kind.value if task_kind == "call" else task_kind
             )
-            task_kind = self._task_kind(body)
-            is_composite = task_kind in {"do", "for", "fork", "try"}
+            is_composite = task_kind in {"do", "for", "fork", "try", "switch"}
+            task_scope["task"]["composite"] = is_composite
             if not is_composite:
                 self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
@@ -741,7 +741,7 @@ class WorkflowTaskExecutor:
         scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
-        if not isinstance(scope.get("task", {}).get("children"), list):
+        if not scope.get("task", {}).get("composite", False):
             self._on_step_completed(name)
 
     def _consume_target_transitions(self, path: str, scope: dict[str, Any]) -> None:
