@@ -729,8 +729,9 @@ class WorkflowTaskExecutor:
             return True
         if not isinstance(expression, str):
             raise WorkflowError("runtime condition must be a string expression")
-        template = expression if expression.strip().startswith("${") else f"${{ {expression} }}"
-        value = self._renderer.render(template, scope)
+        if not expression.strip().startswith("${") or not expression.strip().endswith("}"):
+            raise WorkflowError("runtime condition must use strict ${...} expression syntax")
+        value = self._renderer.render(expression, scope)
         return bool(value)
 
     @staticmethod
