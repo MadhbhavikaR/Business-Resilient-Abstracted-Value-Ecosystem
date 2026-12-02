@@ -32,6 +32,11 @@ class ServerlessWorkflowRunner:
             task_name = str(getattr(item, "name", "") or "").strip()
             task = getattr(item, "task", None)
             operation = str(getattr(task, "call", "") or "").strip()
+            then = str(getattr(task, "then", "") or "").strip()
+            if then not in {"", "continue", "end"}:
+                raise ValueError(
+                    f"workflow '{definition.workflow_id}' task '{task_name}' has unsupported then directive '{then}'"
+                )
             if not task_name:
                 raise ValueError(f"workflow '{definition.workflow_id}' contains an unnamed task")
             if not operation.startswith("brave://"):
@@ -57,6 +62,6 @@ class ServerlessWorkflowRunner:
                 value=result,
                 state_name=task_name,
             )
-            if str(getattr(task, "then", "") or "").strip() == "end":
+            if then == "end":
                 break
         return context
