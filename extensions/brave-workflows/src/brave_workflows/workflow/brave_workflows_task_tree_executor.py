@@ -152,6 +152,8 @@ class WorkflowTaskExecutor:
 
         if kind == "do":
             directive = self.execute(task["do"], scope, f"{path}/do")
+            if directive == _EXIT:
+                directive = _CONTINUE
             return scope.get("task", {}).get("output"), self._directive(task) or directive
 
         if kind == "set":
@@ -282,7 +284,8 @@ class WorkflowTaskExecutor:
             return True
         if not isinstance(expression, str):
             raise WorkflowError("runtime condition must be a string expression")
-        value = self._renderer.render(f"${{ {expression} }}", scope)
+        template = expression if expression.strip().startswith("${") else f"${{ {expression} }}"
+        value = self._renderer.render(template, scope)
         return bool(value)
 
     @staticmethod
