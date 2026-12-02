@@ -441,3 +441,44 @@ do:
     assert result.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 1
     assert harness.requests[0]["prompt"] == "executed"
+
+
+def test_for_task_runs_nested_tasks_in_isolated_iteration_scopes(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop_scope
+  version: "1.0.0"
+do:
+  - eachItem:
+      for:
+        each: item
+        at: index
+        in: "${ .inputs.items }"
+      do:
+        - process:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .item }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+"""
+    (tmp_path / "loop_scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop_scope")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"items": ["first", "second"]})
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [item["prompt"] for item in harness.requests] == ["first", "second"]
+    assert checkpoint is not None
+    assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
+    assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
+    assert "0" in checkpoint["completedTaskPaths"]
