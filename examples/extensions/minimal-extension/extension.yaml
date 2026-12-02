@@ -1,5 +1,5 @@
 name: minimal-extension
-version: 1.0.0
+version: "1.0.1"
 entry_point: minimal_extension.extension:MinimalExtension
 sdk: ">=0.1,<0.3"
 description: "minimal-extension BRAVE extension."
