@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import copy
 import time
+import uuid
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
+from brave_workflows.workflow.brave_workflows_event_port import EventDelivery
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
@@ -192,6 +194,12 @@ class WorkflowTaskExecutor:
                     break
             return None, self._directive(task) or directive
 
+        if kind == "emit":
+            return self._execute_emit(name, task, scope), self._directive(task)
+
+        if kind == "listen":
+            return self._execute_listen(name, task, scope, path), self._directive(task)
+
         if kind == "fork":
             return self._execute_fork(name, task, scope, path), self._directive(task)
 
@@ -271,6 +279,177 @@ class WorkflowTaskExecutor:
         # These tasks need external runtime ports and lifecycle contracts; do
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
+
+    def _execute_emit(self, name: str, task: dict[str, Any], scope: dict[str, Any]) -> dict[str, Any]:
+        """Render and publish one CloudEvent envelope."""
+        port = self._environment.event_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses emit but no workflow event port is configured")
+        config = task.get("emit", {})
+        event_config = config.get("event", {}) if isinstance(config, dict) else {}
+        event = self._renderer.render(event_config.get("with", {}), scope)
+        if not isinstance(event, dict):
+            raise WorkflowError(f"task '{name}' emit.event.with must evaluate to an object")
+        if not isinstance(event.get("source"), str) or not event["source"]:
+            raise WorkflowError(f"task '{name}' emit event requires a non-empty source")
+        if not isinstance(event.get("type"), str) or not event["type"]:
+            raise WorkflowError(f"task '{name}' emit event requires a non-empty type")
+        envelope = copy.deepcopy(event)
+        envelope.setdefault("specversion", "1.0")
+        envelope.setdefault("id", str(uuid.uuid4()))
+        port.publish(envelope)
+        return envelope
+
+    def _execute_listen(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> list[Any]:
+        """Consume matching CloudEvents and checkpoint each durable delivery."""
+        port = self._environment.event_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses listen but no workflow event port is configured")
+        config = task.get("listen", {})
+        if not isinstance(config, dict):
+            raise WorkflowError(f"task '{name}' listen configuration must be an object")
+        strategy = config.get("to")
+        if not isinstance(strategy, dict):
+            raise WorkflowError(f"task '{name}' listen.to must be an event consumption strategy")
+        modes = [mode for mode in ("one", "any", "all") if mode in strategy]
+        if len(modes) != 1:
+            raise WorkflowError(f"task '{name}' listen.to must define exactly one strategy")
+        mode = modes[0]
+        filters = strategy[mode]
+        if mode == "one":
+            filters = [filters]
+        if not isinstance(filters, list) or not filters:
+            raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
+        progress_map = scope.setdefault("eventProgress", {})
+        progress = progress_map.setdefault(
+            path, {"events": [], "matchedFilters": [], "correlation": {}}
+        )
+        if not isinstance(progress, dict):
+            raise WorkflowError(f"task '{name}' restored listen progress is invalid")
+        consumed: list[Any] = list(progress.get("events", []))
+        matched: set[int] = set(progress.get("matchedFilters", []))
+        correlation: dict[str, Any] = progress.setdefault("correlation", {})
+        until = strategy.get("until") if mode == "any" else None
+        subscription = port.subscribe()
+        try:
+            while True:
+                if self._environment.cancel_token.is_cancelled:
+                    raise WorkflowCancelledError("workflow run was cancelled while listening for an event")
+                delivery = subscription.receive(timeout_seconds=0.1)
+                if delivery is None:
+                    continue
+                try:
+                    event = delivery.event
+                    event_scope = dict(scope)
+                    event_scope["event"] = event
+                    event_scope["data"] = event.get("data")
+                    if isinstance(until, str) and self._condition(until, event_scope):
+                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        delivery.acknowledge()
+                        break
+                    if isinstance(until, dict) and self._event_matches_strategy(until, event, event_scope, correlation):
+                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        delivery.acknowledge()
+                        break
+
+                    candidate_indices = range(len(filters)) if mode != "all" else (
+                        index for index in range(len(filters)) if index not in matched
+                    )
+                    matched_index = next(
+                        (
+                            index
+                            for index in candidate_indices
+                            if self._event_matches_filter(filters[index], event, event_scope, correlation)
+                        ),
+                        None,
+                    )
+                    if matched_index is None:
+                        # A subscription is an independent stream; acknowledging a non-match
+                        # releases it for other listeners without affecting their deliveries.
+                        delivery.acknowledge()
+                        continue
+
+                    matched.add(matched_index)
+                    read_mode = config.get("read", "data")
+                    if read_mode == "envelope":
+                        value = copy.deepcopy(event)
+                    elif read_mode == "raw":
+                        value = copy.deepcopy(event.get("raw", event))
+                    else:
+                        value = copy.deepcopy(event.get("data"))
+                    consumed.append(value)
+                    progress["events"] = copy.deepcopy(consumed)
+                    progress["matchedFilters"] = sorted(matched)
+                    progress["correlation"] = copy.deepcopy(correlation)
+                    self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                    delivery.acknowledge()
+
+                    if mode in {"one", "all"} and (mode == "one" or len(matched) == len(filters)):
+                        break
+                    if mode == "any" and until is None:
+                        break
+                except Exception:
+                    delivery.reject()
+                    raise
+        finally:
+            subscription.close()
+        progress_map.pop(path, None)
+        return consumed
+
+    def _checkpoint_event_progress(
+        self, path: str, progress: dict[str, Any], scope: dict[str, Any], sequence: int
+    ) -> None:
+        """Persist a consumed event before acknowledging its broker delivery."""
+        scope.setdefault("eventProgress", {})[path] = copy.deepcopy(progress)
+        self._on_checkpoint(f"{path}/event/{sequence}", self._snapshot_scope(scope))
+
+    def _event_matches_strategy(
+        self, strategy: dict[str, Any], event: dict[str, Any], event_scope: dict[str, Any], correlation: dict[str, Any]
+    ) -> bool:
+        modes = [mode for mode in ("one", "any", "all") if mode in strategy]
+        if len(modes) != 1:
+            return False
+        mode = modes[0]
+        filters = strategy[mode]
+        if mode == "one":
+            filters = [filters]
+        return any(self._event_matches_filter(item, event, event_scope, correlation) for item in filters)
+
+    def _event_matches_filter(
+        self,
+        event_filter: dict[str, Any],
+        event: dict[str, Any],
+        event_scope: dict[str, Any],
+        correlation: dict[str, Any],
+    ) -> bool:
+        expected_attributes = event_filter.get("with", {})
+        if not isinstance(expected_attributes, dict):
+            return False
+        for attribute, expected in expected_attributes.items():
+            actual = event.get(attribute)
+            if attribute == "data" and isinstance(expected, str):
+                if not self._condition(expected, event_scope):
+                    return False
+                continue
+            rendered = self._renderer.render(expected, event_scope)
+            if actual != rendered:
+                return False
+        for key, mapping in event_filter.get("correlate", {}).items():
+            if not isinstance(mapping, dict) or "from" not in mapping:
+                return False
+            actual = self._renderer.render(mapping["from"], event_scope)
+            if "expect" in mapping:
+                expected = self._renderer.render(mapping["expect"], event_scope)
+                if actual != expected:
+                    return False
+            elif key in correlation:
+                if actual != correlation[key]:
+                    return False
+            else:
+                correlation[key] = copy.deepcopy(actual)
+        return True
 
     def _execute_fork(
         self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
