@@ -159,12 +159,11 @@ class WorkflowTaskExecutor:
             if not isinstance(values, dict):
                 raise WorkflowError(f"task '{name}' set must evaluate to an object")
             scope["context"].update(copy.deepcopy(values))
-            scope["context"] = scope["context"]
             return copy.deepcopy(values), self._directive(task)
 
         if kind == "switch":
             for case_item in task["switch"]:
-                case_name, case = next(iter(case_item.items()))
+                _case_name, case = next(iter(case_item.items()))
                 condition = case.get("when")
                 if condition is None or self._condition(condition, scope):
                     directive = str(case.get("then", _CONTINUE))
@@ -186,10 +185,15 @@ class WorkflowTaskExecutor:
                 while_condition = task.get("while")
                 if while_condition is not None and not self._condition(while_condition, loop_scope):
                     break
-                loop_directive = self.execute(
-                    task["do"], loop_scope, f"{path}/i{loop_index}/do"
+                iteration_prefix = f"{path}/i{loop_index}/do"
+                loop_directive = self.execute(task["do"], loop_scope, iteration_prefix)
+                results.append(
+                    {
+                        result_path: copy.deepcopy(result)
+                        for result_path, result in scope["taskResults"].items()
+                        if result_path.startswith(iteration_prefix + "/")
+                    }
                 )
-                results.append(copy.deepcopy(loop_scope.get("task", {}).get("output")))
                 if loop_directive == _END:
                     return results, _END
                 if loop_directive == _EXIT:
@@ -268,7 +272,7 @@ class WorkflowTaskExecutor:
     def _complete(
         self, path: str, name: str, output: Any, scope: dict[str, Any]
     ) -> None:
-        scope["task"]["output"] = copy.deepcopy(output)
+        scope["taskResults"][path] = copy.deepcopy(output)
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
         self._on_step_completed(name)
@@ -301,6 +305,7 @@ class WorkflowTaskExecutor:
             "inputs": copy.deepcopy(scope["inputs"]),
             "steps": copy.deepcopy(scope["steps"]),
             "context": copy.deepcopy(scope["context"]),
+            "taskResults": copy.deepcopy(scope["taskResults"]),
         }
 
     @staticmethod
