@@ -65,7 +65,7 @@ fi
 
 if ! "$PYTHON_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
   echo "$PYTHON_BIN is Python $("$PYTHON_BIN" -c 'import sys; print("%d.%d" % sys.version_info[:2])'); brave-core requires Python >=3.13." >&2
-  echo "fix: rerun with a Python 3.13+ executable, for example: --python python3.12" >&2
+  echo "fix: rerun with a Python 3.13+ executable, for example: --python python3.13" >&2
   exit 1
 fi
 
