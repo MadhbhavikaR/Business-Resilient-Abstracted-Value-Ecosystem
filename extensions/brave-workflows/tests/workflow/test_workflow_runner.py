@@ -44,7 +44,7 @@ _ONE_STATE_WORKFLOW = """
 document:
   dsl: "1.0.0"
   namespace: brave
-  name: one_state
+  name: one-state
   version: "1.0.0"
 do:
   - Draft:
@@ -68,8 +68,8 @@ _BAD = outcome("completed", text='{"other": 1}')
 
 
 def _definition(tmp_path: Path):
-    (tmp_path / "one_state.yaml").write_text(_ONE_STATE_WORKFLOW, encoding="utf-8")
-    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
+    (tmp_path / "one-state.yaml").write_text(_ONE_STATE_WORKFLOW, encoding="utf-8")
+    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one-state")
 
 
 def _runner(harness: ScriptedHarnessPort, http_handler: HttpStepHandler | None = None) -> WorkflowRunner:
@@ -108,8 +108,8 @@ def test_mcp_servers_step_argument_is_forwarded_to_the_harness(tmp_path: Path) -
         "        maxAttempts: 2\n",
         "        maxAttempts: 2\n        mcpServers:\n          - name: sar\n            command: sar-mcp\n",
     )
-    (tmp_path / "one_state.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
+    (tmp_path / "one-state.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one-state")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
@@ -231,7 +231,7 @@ _GOOD_SUMMARY = outcome("completed", text='{"title": "BRAVE", "summary": "A work
 
 def test_sample_workflow_runs_draft_then_verify(tmp_path: Path) -> None:
     workflows_dir = Path(__file__).resolve().parents[2] / "workflows"
-    definition = ServerlessWorkflowCatalog.load_from_directory(workflows_dir).get("draft_summary")
+    definition = ServerlessWorkflowCatalog.load_from_directory(workflows_dir).get("draft-summary")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD_SUMMARY])
     request = WorkflowRunRequest(
         definition=definition,
@@ -334,7 +334,7 @@ def test_standard_http_call_runs_through_the_workflow_runner(tmp_path: Path) -> 
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: http_runner
+  name: http-runner
   version: "1.0.0"
 do:
   - request:
@@ -346,8 +346,8 @@ do:
         as: "${ .steps.request }"
       then: end
 """
-    (tmp_path / "http_runner.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("http_runner")
+    (tmp_path / "http-runner.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("http-runner")
     harness = ScriptedHarnessPort(_HARNESS, [])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
@@ -361,7 +361,7 @@ def test_nested_do_uses_shared_context_and_checkpoints_task_paths(tmp_path: Path
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: nested_scope
+  name: nested-scope
   version: "1.0.0"
 do:
   - prepare:
@@ -392,8 +392,8 @@ do:
         prompt: "must not execute"
       then: end
 """
-    (tmp_path / "nested_scope.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested_scope")
+    (tmp_path / "nested-scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-scope")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
@@ -414,7 +414,7 @@ def test_task_if_false_skips_call_and_continues(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: conditional_task
+  name: conditional-task
   version: "1.0.0"
 do:
   - skipped:
@@ -429,7 +429,7 @@ do:
       then: end
 """
     (tmp_path / "conditional.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("conditional_task")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("conditional-task")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     request = replace(request, inputs={"enabled": False})
@@ -445,7 +445,7 @@ def test_for_task_runs_nested_tasks_in_isolated_iteration_scopes(tmp_path: Path)
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: loop_scope
+  name: loop-scope
   version: "1.0.0"
 do:
   - eachItem:
@@ -465,8 +465,8 @@ do:
                   title:
                     type: string
 """
-    (tmp_path / "loop_scope.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop_scope")
+    (tmp_path / "loop-scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-scope")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     request = replace(request, inputs={"items": ["first", "second"]})
@@ -486,7 +486,7 @@ def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: named_transition
+  name: named-transition
   version: "1.0.0"
 do:
   - first:
@@ -502,8 +502,8 @@ do:
         prompt: "transition target"
       then: end
 """
-    (tmp_path / "named_transition.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("named_transition")
+    (tmp_path / "named-transition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("named-transition")
     resume_point = ResumePoint(
         steps={},
         position=RunPosition(state_name=None, action_index=0),
