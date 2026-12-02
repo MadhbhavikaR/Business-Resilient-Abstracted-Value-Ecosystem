@@ -15,6 +15,7 @@ from brave_workflows.kernel.brave_workflows_run_event_type import RunEventType
 from brave_workflows.kernel.brave_workflows_run_state_machine import RunStateMachine
 from brave_workflows.kernel.brave_workflows_run_status import RunStatus
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
+from brave_workflows.workflow.brave_workflows_event_port import WorkflowEventPort
 from brave_workflows.workflow.brave_workflows_run_cursor import RunCursor
 from brave_workflows.workflow.brave_workflows_run_position import RunPosition
 from brave_workflows.workflow.brave_workflows_step_call_builder import StepCallBuilder
@@ -37,11 +38,16 @@ class WorkflowRunner:
     """Run a validated workflow using registered operation adapters."""
 
     def __init__(
-        self, handlers: StepHandlerRegistry, renderer: TemplateRenderer, parser: OperationParser
+        self,
+        handlers: StepHandlerRegistry,
+        renderer: TemplateRenderer,
+        parser: OperationParser,
+        event_port: WorkflowEventPort | None = None,
     ) -> None:
         self._handlers = handlers
         self._renderer = renderer
         self._parser = parser
+        self._event_port = event_port
 
     def run(self, request: WorkflowRunRequest) -> WorkflowRunResult:
         """Execute or resume a workflow and return its terminal result."""
@@ -53,7 +59,12 @@ class WorkflowRunner:
                 context.record_step(step_name, output)
 
         emitter = self._build_emitter(request)
-        env = StepEnvironment(emitter=emitter, budget=request.budget, cancel_token=request.cancel_token)
+        env = StepEnvironment(
+            emitter=emitter,
+            budget=request.budget,
+            cancel_token=request.cancel_token,
+            event_port=self._event_port,
+        )
         workflow_id = request.definition.workflow_id
         machine.transition_to(RunStatus.RUNNING)
         payload: dict[str, Any] = {"workflowId": workflow_id}
