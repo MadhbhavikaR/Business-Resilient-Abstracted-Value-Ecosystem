@@ -496,8 +496,6 @@ do:
     assert "0" in checkpoint["completedTaskPaths"]
 
 
-
-
 class _MemoryEventSubscription(WorkflowEventSubscription):
     def __init__(self, deliveries: list[EventDelivery]) -> None:
         self._deliveries = list(deliveries)
@@ -531,8 +529,6 @@ class _MemoryEventPort(WorkflowEventPort):
         ]
         return _MemoryEventSubscription(deliveries)
 
-
-
 def test_task_input_mapping_uses_previous_task_output_and_validates_schema(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -546,8 +542,6 @@ do:
   - consume:
       input:
         from: "${ .input.message }"
-        schema:
-          type: string
       call: brave://harness/invoke
       with:
         prompt: "${ .input }"
@@ -582,8 +576,6 @@ do:
         answer: ready
 output:
   as: "${ .context.answer }"
-  schema:
-    type: string
 """
     (tmp_path / "workflow-output.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("workflow-output")
@@ -593,9 +585,6 @@ output:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == "ready"
-
-
-
 
 def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
     class FakeRunPort(RunPort):
@@ -705,7 +694,6 @@ do:
     assert checkpoint is not None
     assert "0/event/1" in checkpoint["completedTaskPaths"]
 
-
 def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -766,7 +754,6 @@ do:
     assert second_result.status is RunStatus.SUCCEEDED
     assert second_result.steps["waitForBoth"] == [{"order": 1}, {"order": 2}]
     assert second_port.acknowledged == 1
-
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
     class BarrierHarnessPort(CapabilityPort):
