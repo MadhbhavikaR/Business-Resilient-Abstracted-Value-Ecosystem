@@ -1,11 +1,11 @@
 [project]
 name = "brave-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Core runtime implementation for BRAVE"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "brave-core-sdk>=0.1.0,<0.2.0",
+    "brave-core-sdk>=0.2.0,<0.3.0",
     "cryptography>=50.0.1",
     "pyte>=0.8.2",
     "pyyaml>=6.0.3,<7",
