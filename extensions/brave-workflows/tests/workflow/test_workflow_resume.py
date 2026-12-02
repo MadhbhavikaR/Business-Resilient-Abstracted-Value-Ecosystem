@@ -22,7 +22,7 @@ _TWO_STATE_WORKFLOW = """
 document:
   dsl: "1.0.0"
   namespace: brave
-  name: two_state
+  name: two-state
   version: "1.0.0"
 do:
   - Draft:
@@ -57,8 +57,8 @@ _TIMED_OUT = outcome("timed_out")
 
 
 def _definition(tmp_path: Path):
-    (tmp_path / "two_state.yaml").write_text(_TWO_STATE_WORKFLOW, encoding="utf-8")
-    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("two_state")
+    (tmp_path / "two-state.yaml").write_text(_TWO_STATE_WORKFLOW, encoding="utf-8")
+    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("two-state")
 
 
 def _runner(harness: ScriptedHarnessPort):
@@ -161,7 +161,7 @@ def test_resume_skips_completed_nested_tasks_and_restores_context(tmp_path: Path
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
-  name: nested_resume
+  name: nested-resume
   version: "1.0.0"
 do:
   - prepare:
@@ -194,8 +194,8 @@ do:
             output:
               as: "${ .steps.Publish }"
 """
-    (tmp_path / "nested_resume.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested_resume")
+    (tmp_path / "nested-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-resume")
     first_harness = ScriptedHarnessPort("fake", [_GOOD, _TIMED_OUT])
     first_result = _runner(first_harness).run(_request(tmp_path, definition, MemoryRunEventSink()))
 
