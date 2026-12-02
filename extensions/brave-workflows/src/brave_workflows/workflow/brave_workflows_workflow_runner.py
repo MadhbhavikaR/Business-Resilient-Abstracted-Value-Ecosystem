@@ -1,9 +1,4 @@
-"""Executes one Serverless workflow as a deterministic state machine.
-
-The runner owns control flow only. It walks states in order, delegates each
-action to a step handler, records a checkpoint, and emits the run events.
-The runner never calls an AI model itself.
-"""
+"""Executes Serverless Workflow task trees and persists resumable run state."""
 
 from __future__ import annotations
 
@@ -25,6 +20,7 @@ from brave_workflows.workflow.brave_workflows_run_position import RunPosition
 from brave_workflows.workflow.brave_workflows_step_call_builder import StepCallBuilder
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
+from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
@@ -38,13 +34,7 @@ _LOG = logging.getLogger(__name__)
 
 
 class WorkflowRunner:
-    """Runs a workflow request to a terminal result.
-
-    Args:
-        handlers: Strategies, one per operation kind.
-        renderer: Resolves expressions in action arguments.
-        parser: Parses operation URIs.
-    """
+    """Run a validated workflow using registered operation adapters."""
 
     def __init__(
         self, handlers: StepHandlerRegistry, renderer: TemplateRenderer, parser: OperationParser
@@ -54,46 +44,129 @@ class WorkflowRunner:
         self._parser = parser
 
     def run(self, request: WorkflowRunRequest) -> WorkflowRunResult:
-        """Execute the run, or continue it from its resume point, to a terminal result.
-
-        Failures, timeouts, budget overruns, and cancellation become a result status.
-        They do not escape this method.
-        """
-        graph = WorkflowGraph(request.definition)
+        """Execute or resume a workflow and return its terminal result."""
         machine = RunStateMachine()
-        context = ContextStore(request.inputs)
         resume = request.resume_point
-        start = RunPosition(graph.start_state, 0) if resume is None else resume.position
+        context = ContextStore(request.inputs)
         if resume is not None:
             for step_name, output in resume.steps.items():
                 context.record_step(step_name, output)
-        cursor = RunCursor(start)
+
         emitter = self._build_emitter(request)
         env = StepEnvironment(emitter=emitter, budget=request.budget, cancel_token=request.cancel_token)
-        builder = StepCallBuilder(graph, self._renderer, self._parser)
         workflow_id = request.definition.workflow_id
         machine.transition_to(RunStatus.RUNNING)
         payload: dict[str, Any] = {"workflowId": workflow_id}
-        event_type = RunEventType.WORKFLOW_STARTED
+        event_type = RunEventType.WORKFLOW_RESUMED if resume is not None else RunEventType.WORKFLOW_STARTED
         if resume is not None:
-            event_type = RunEventType.WORKFLOW_RESUMED
-            payload.update(start.to_dict())
+            payload.update(resume.position.to_dict())
         emitter.emit(event_type.value, _RUNNER_SOURCE, payload=payload)
-        self._checkpoint(request, RunStatus.RUNNING, context, cursor.position)
+
+        completed_paths = set(resume.completed_task_paths if resume is not None else ())
+        workflow_scope: dict[str, Any] = {
+            "inputs": request.inputs,
+            "steps": context.steps_snapshot(),
+            "context": dict(resume.workflow_context.get("context", {})) if resume else {},
+        }
+        if resume is not None:
+            workflow_scope.update(
+                {key: value for key, value in resume.workflow_context.items() if key not in {"inputs", "steps"}}
+            )
+            workflow_scope["inputs"] = request.inputs
+            workflow_scope["steps"] = context.steps_snapshot()
+            workflow_scope.setdefault("context", {})
+
+        tree_document = request.definition.raw_document
+        task_tree_enabled = isinstance(tree_document, dict) and isinstance(tree_document.get("do"), list)
+        cursor = RunCursor(RunPosition(None, 0))
+        self._checkpoint(
+            request,
+            RunStatus.RUNNING,
+            context,
+            cursor.position,
+            completed_paths if task_tree_enabled else None,
+            workflow_scope if task_tree_enabled else None,
+        )
+
         git = request.git_transaction
         if git is not None and not git.enabled:
             emitter.emit(RunEventType.GIT_DISABLED.value, _RUNNER_SOURCE, payload={"message": git.warning})
+
+        def on_step_started(name: str, operation: str) -> None:
+            emitter.emit(
+                RunEventType.STEP_STARTED.value,
+                _RUNNER_SOURCE,
+                name,
+                {"taskName": name, "taskKind": operation},
+            )
+
+        def on_step_completed(name: str) -> None:
+            emitter.emit(RunEventType.STEP_COMPLETED.value, _RUNNER_SOURCE, name)
+
+        def on_task_checkpoint(path: str, snapshot: dict[str, Any]) -> None:
+            completed_paths.add(path)
+            workflow_scope.update(snapshot)
+            workflow_scope["inputs"] = request.inputs
+            for step_name, output in snapshot["steps"].items():
+                context.record_step(step_name, output)
+            self._checkpoint(
+                request,
+                RunStatus.RUNNING,
+                context,
+                cursor.position,
+                completed_paths,
+                workflow_scope,
+            )
+
         try:
             if git is not None and git.enabled:
                 git.begin()
-            self._walk(graph, builder, env, request, context, emitter, cursor)
+            if task_tree_enabled:
+                executor = WorkflowTaskExecutor(
+                    handlers=self._handlers,
+                    renderer=self._renderer,
+                    parser=self._parser,
+                    environment=env,
+                    on_checkpoint=on_task_checkpoint,
+                    on_step_started=on_step_started,
+                    on_step_completed=on_step_completed,
+                    completed_paths=completed_paths,
+                )
+                executor.execute(tree_document["do"], workflow_scope)
+                for step_name, output in workflow_scope["steps"].items():
+                    context.record_step(step_name, output)
+            else:
+                graph = WorkflowGraph(request.definition)
+                builder = StepCallBuilder(graph, self._renderer, self._parser)
+                legacy_cursor = RunCursor(
+                    RunPosition(graph.start_state, 0) if resume is None else resume.position
+                )
+                self._walk(graph, builder, env, request, context, emitter, legacy_cursor)
+                cursor = legacy_cursor
+                completed_paths = set()
         except WorkflowCancelledError as error:
-            return self._finish(request, machine, context, emitter, cursor, RunStatus.CANCELLED, str(error))
+            return self._finish(
+                request, machine, context, emitter, cursor, RunStatus.CANCELLED, str(error),
+                completed_paths if task_tree_enabled else None,
+                workflow_scope if task_tree_enabled else None,
+            )
         except WorkflowTimeoutError as error:
-            return self._finish(request, machine, context, emitter, cursor, RunStatus.TIMED_OUT, str(error))
-        except (WorkflowError, BudgetExceededError) as error:
-            return self._finish(request, machine, context, emitter, cursor, RunStatus.FAILED, str(error))
-        return self._finish(request, machine, context, emitter, cursor, RunStatus.SUCCEEDED, "")
+            return self._finish(
+                request, machine, context, emitter, cursor, RunStatus.TIMED_OUT, str(error),
+                completed_paths if task_tree_enabled else None,
+                workflow_scope if task_tree_enabled else None,
+            )
+        except (WorkflowError, BudgetExceededError, GitError) as error:
+            return self._finish(
+                request, machine, context, emitter, cursor, RunStatus.FAILED, str(error),
+                completed_paths if task_tree_enabled else None,
+                workflow_scope if task_tree_enabled else None,
+            )
+        return self._finish(
+            request, machine, context, emitter, cursor, RunStatus.SUCCEEDED, "",
+            completed_paths if task_tree_enabled else None,
+            workflow_scope if task_tree_enabled else None,
+        )
 
     def _walk(
         self,
@@ -105,6 +178,7 @@ class WorkflowRunner:
         emitter: RunEventEmitter,
         cursor: RunCursor,
     ) -> None:
+        """Compatibility runner for definitions created before raw task retention."""
         state_name = cursor.position.state_name
         first_index = cursor.position.action_index
         while state_name is not None:
@@ -125,8 +199,7 @@ class WorkflowRunner:
                     call.step_name,
                     {"stateName": call.state_name, "operation": call.operation.kind.value},
                 )
-                handler = self._handlers.get(call.operation.kind)
-                output = handler.handle(call, env)
+                output = self._handlers.get(call.operation.kind).handle(call, env)
                 context.record_step(call.step_name, output)
                 emitter.emit(RunEventType.STEP_COMPLETED.value, _RUNNER_SOURCE, call.step_name)
                 cursor.move_to(RunPosition(state_name, index + 1))
@@ -150,13 +223,15 @@ class WorkflowRunner:
         cursor: RunCursor,
         status: RunStatus,
         message: str,
+        completed_paths: set[str] | None = None,
+        workflow_scope: dict[str, Any] | None = None,
     ) -> WorkflowRunResult:
         machine.transition_to(status)
         git_changes, warnings = self._finish_git(request, emitter)
-        event_type = _TERMINAL_EVENTS[status]
-        payload: dict[str, Any] = {"message": message} if message else {}
-        emitter.emit(event_type, _RUNNER_SOURCE, payload=payload)
-        self._checkpoint(request, status, context, cursor.position)
+        emitter.emit(_TERMINAL_EVENTS[status], _RUNNER_SOURCE, payload={"message": message} if message else {})
+        self._checkpoint(
+            request, status, context, cursor.position, completed_paths, workflow_scope
+        )
         return WorkflowRunResult(
             run_id=request.run_id,
             workflow_id=request.definition.workflow_id,
@@ -203,19 +278,25 @@ class WorkflowRunner:
         status: RunStatus,
         context: ContextStore,
         position: RunPosition,
+        completed_paths: set[str] | None = None,
+        workflow_scope: dict[str, Any] | None = None,
     ) -> None:
-        request.checkpoint_store.save(
-            request.run_id,
-            {
-                "runId": request.run_id,
-                "workflowId": request.definition.workflow_id,
-                "status": status.value,
-                "inputs": request.inputs,
-                "steps": context.steps_snapshot(),
-                "position": position.to_dict(),
-                "heartbeatAt": request.clock.now_iso(),
-            },
-        )
+        checkpoint: dict[str, Any] = {
+            "runId": request.run_id,
+            "workflowId": request.definition.workflow_id,
+            "status": status.value,
+            "inputs": request.inputs,
+            "steps": context.steps_snapshot(),
+            "position": position.to_dict(),
+            "heartbeatAt": request.clock.now_iso(),
+        }
+        if completed_paths is not None:
+            checkpoint["completedTaskPaths"] = sorted(completed_paths)
+        if workflow_scope is not None:
+            checkpoint["workflowContext"] = {
+                "context": workflow_scope.get("context", {}),
+            }
+        request.checkpoint_store.save(request.run_id, checkpoint)
 
 
 _TERMINAL_EVENTS: dict[RunStatus, str] = {
