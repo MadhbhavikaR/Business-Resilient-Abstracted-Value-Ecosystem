@@ -87,9 +87,7 @@ class WorkflowRunner:
         if task_tree_enabled:
             workflow_input = tree_document.get("input") or {}
             if isinstance(workflow_input, dict) and "from" in workflow_input:
-                workflow_scope["input"] = self._renderer.render(
-                    workflow_input["from"], workflow_scope
-                )
+                workflow_scope["input"] = self._renderer.render(workflow_input["from"], workflow_scope)
         if (
             task_tree_enabled
             and resume is not None
@@ -165,24 +163,48 @@ class WorkflowRunner:
                 completed_paths = set()
         except WorkflowCancelledError as error:
             return self._finish(
-                request, machine, context, emitter, cursor, RunStatus.CANCELLED, str(error),
+                request,
+                machine,
+                context,
+                emitter,
+                cursor,
+                RunStatus.CANCELLED,
+                str(error),
                 completed_paths if task_tree_enabled else None,
                 workflow_scope if task_tree_enabled else None,
             )
         except WorkflowTimeoutError as error:
             return self._finish(
-                request, machine, context, emitter, cursor, RunStatus.TIMED_OUT, str(error),
+                request,
+                machine,
+                context,
+                emitter,
+                cursor,
+                RunStatus.TIMED_OUT,
+                str(error),
                 completed_paths if task_tree_enabled else None,
                 workflow_scope if task_tree_enabled else None,
             )
         except (WorkflowError, BudgetExceededError, GitError) as error:
             return self._finish(
-                request, machine, context, emitter, cursor, RunStatus.FAILED, str(error),
+                request,
+                machine,
+                context,
+                emitter,
+                cursor,
+                RunStatus.FAILED,
+                str(error),
                 completed_paths if task_tree_enabled else None,
                 workflow_scope if task_tree_enabled else None,
             )
         return self._finish(
-            request, machine, context, emitter, cursor, RunStatus.SUCCEEDED, "",
+            request,
+            machine,
+            context,
+            emitter,
+            cursor,
+            RunStatus.SUCCEEDED,
+            "",
             completed_paths if task_tree_enabled else None,
             workflow_scope if task_tree_enabled else None,
         )
@@ -249,9 +271,7 @@ class WorkflowRunner:
         git_changes, warnings = self._finish_git(request, emitter)
         terminal_payload = {"message": message} if message else {}
         emitter.emit(_TERMINAL_EVENTS[status], _RUNNER_SOURCE, payload=terminal_payload)
-        self._checkpoint(
-            request, status, context, cursor.position, completed_paths, workflow_scope
-        )
+        self._checkpoint(request, status, context, cursor.position, completed_paths, workflow_scope)
         return WorkflowRunResult(
             run_id=request.run_id,
             workflow_id=request.definition.workflow_id,
