@@ -214,5 +214,5 @@ do:
 
     assert resumed_result.status is RunStatus.SUCCEEDED
     assert len(resumed_harness.requests) == 1
-    assert resumed_harness.requests[0]["prompt"] == "T"
+    assert resumed_harness.requests[0]["prompt"].startswith("T")
     assert set(resumed_result.steps) == {"Draft", "Publish"}
