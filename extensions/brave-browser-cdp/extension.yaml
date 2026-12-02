@@ -1,5 +1,5 @@
 name: brave-browser-cdp
-version: "1.0.0"
+version: "1.0.1"
 entry_point: brave_browser_cdp.brave_browser_cdp_ext:BraveBrowserCdpExtension
 sdk: ">=0.1,<0.3"
 description: "Capture a web page in Edge, Chrome, or Brave over CDP and rebuild its UI flow and API calls as screen specs."
