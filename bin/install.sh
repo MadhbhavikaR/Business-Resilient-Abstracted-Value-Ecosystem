@@ -327,6 +327,13 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
+# Match the PyYAML override in the repository root pyproject.toml. The installer
+# installs standalone wheels, so uv cannot read that project-level setting.
+# serverlessworkflow-sdk currently pins PyYAML 6.0, which conflicts with BRAVE's
+# minimum supported version. Keep the override active for every install source.
+override_file="$tmp_dir/uv-overrides.txt"
+printf '%s\n' 'pyyaml>=6.0.4,<7' > "$override_file"
+
 # One line per provided wheel: prefix, wheel path ("-" when pypi installed it), and source label.
 found_file="$tmp_dir/found.tsv"
 : > "$found_file"
@@ -359,7 +366,7 @@ install_from_pypi() {
     return 0
   fi
   echo "Installing from pypi: ${names[*]}"
-  uv --system-certs pip install --python "$VENV_PYTHON" "${names[@]}" || return 1
+  uv --system-certs pip install --python "$VENV_PYTHON" --override "$override_file" "${names[@]}" || return 1
   while IFS= read -r prefix; do
     [[ -z "$prefix" ]] && continue
     record_wheel "$prefix" "-" "pypi"
@@ -649,7 +656,7 @@ if [[ ${#wheel_paths[@]} -gt 0 ]]; then
   done
 
   echo "Installing BRAVE wheels into $VENV_DIR"
-  uv --system-certs pip install --python "$VENV_PYTHON" "${reinstall_args[@]}" "${wheel_paths[@]}"
+  uv --system-certs pip install --python "$VENV_PYTHON" --override "$override_file" "${reinstall_args[@]}" "${wheel_paths[@]}"
 fi
 
 # Starts BRAVE from the installed environment. Extension wheels register their manifests with the installed distributions.
