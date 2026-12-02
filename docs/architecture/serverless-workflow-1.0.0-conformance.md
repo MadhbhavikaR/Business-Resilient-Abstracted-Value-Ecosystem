@@ -45,7 +45,7 @@ Every task kind below must be executable at top level and when nested wherever t
 
 ### Cross-cutting runtime semantics
 
-- [ ] Implement the specification's runtime-expression language and evaluation modes; no regex-only expression substitution.
+- [ ] Implement the specification's runtime-expression language and evaluation modes; the first jq-based evaluator is in place, but full expression context and mode semantics remain incomplete.
 - [ ] Implement workflow/task input, output and export transformations and their schemas.
 - [ ] Implement workflow context, task input, task output, and iteration/branch scopes.
 - [ ] Implement task-level `if`, `timeout`, and `then` directives.
