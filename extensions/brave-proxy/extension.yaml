@@ -1,7 +1,7 @@
 name: brave-proxy
 description: Outbound auth preflight and proxy environment policy for BRAVE consumers.
 version: "0.1.0"
-sdk: ">=0.1,<0.2"
+sdk: ">=0.1,<0.3"
 entry_point: brave_proxy.brave_proxy_ext:BraveProxyExtension
 dependencies:
   - name: http-client
