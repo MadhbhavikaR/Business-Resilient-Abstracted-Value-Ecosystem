@@ -5,7 +5,7 @@ sdk: ">=0.1,<0.3"
 entry_point: brave_proxy.brave_proxy_ext:BraveProxyExtension
 dependencies:
   - name: http-client
-    version: "0.1.0"
+    version: "0.1.1"
     source: pypi:brave-extension-http-client
   - name: auth
     version: "0.1.0"
