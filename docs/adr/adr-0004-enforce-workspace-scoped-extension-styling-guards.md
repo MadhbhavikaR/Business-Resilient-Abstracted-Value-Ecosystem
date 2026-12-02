@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE TUI hosts multiple extensions in one shell. Unrestricted extension CSS risks accidental or malicious modification of shell-owned controls (header/footer/command lane/workspace container). The runtime already exposes a style contract and validates selectors before loading extension `.tcss` files.

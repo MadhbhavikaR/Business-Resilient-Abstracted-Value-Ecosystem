@@ -12,15 +12,14 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE extension authors need a stable import surface independent of core runtime internals. Direct imports from internal `brave.core.*` modules increase coupling and make internal refactors harder. Current project structure establishes:
 
-- canonical public contracts in `brave_core_sdk`,
-- re-export shims from `brave.core.*` modules (the `brave.core.workflow` shim was removed),
-- architecture docs instructing external extension repositories to import from SDK package.
+- public contracts are defined and exported by `brave_core_sdk`,
+- core runtime code imports the public types from the SDK instead of re-exporting them from `brave.core.*`,
+- extension guidance directs external packages to the SDK imports.
 
 This boundary decision should be explicitly accepted.
 
@@ -28,9 +27,9 @@ This boundary decision should be explicitly accepted.
 
 Treat `brave_core_sdk` as the canonical contract package for extension/public integration:
 
-- public contract evolution occurs first in SDK package modules,
-- core runtime does not re-export SDK symbols. Do not add re-export shims or compatibility aliases,
-- new external extension guidance must prefer SDK imports over internal core paths.
+- public extension contracts are defined in `brave_core_sdk`,
+- external extensions import those contracts from `brave_core_sdk`, not from `brave.core.*`,
+- internal runtime modules can change without changing the public import path.
 
 ## Consequences
 
@@ -38,13 +37,13 @@ Treat `brave_core_sdk` as the canonical contract package for extension/public in
 
 - **POS-001**: Public API stability improves while allowing internal core refactoring.
 - **POS-002**: Extension repositories target one documented contract package.
-- **POS-003**: Compatibility shims support gradual migration from legacy import paths.
+- **POS-003**: One public package gives extension authors a clear import path.
 
 ### Negative
 
-- **NEG-001**: Dual surfaces (SDK canonical + core compatibility exports) require discipline to avoid drift.
+- **NEG-001**: Extension authors must update imports when an internal module path changes; internal paths are not supported as a public API.
 - **NEG-002**: Contract changes require synchronized updates across SDK docs and code.
-- **NEG-003**: Long-lived compatibility shims can delay full migration if not periodically reviewed.
+- **NEG-003**: The SDK must be versioned and documented as the public contract for external extensions.
 
 ## Alternatives Considered
 
@@ -53,10 +52,10 @@ Treat `brave_core_sdk` as the canonical contract package for extension/public in
 - **ALT-001**: **Description**: Instruct extension authors to import directly from `brave.core`.
 - **ALT-002**: **Rejection Reason**: Rejected because it couples extension code to runtime internals and hinders refactoring.
 
-### Remove compatibility re-exports immediately
+### Re-export SDK contracts from core runtime modules
 
-- **ALT-003**: **Description**: Force all consumers to switch to SDK imports in one breaking change.
-- **ALT-004**: **Rejection Reason**: Rejected because compatibility shims reduce migration risk for existing integrations.
+- **ALT-003**: **Description**: Make public SDK classes available through matching `brave.core.*` modules.
+- **ALT-004**: **Rejection Reason**: Rejected because it creates two import paths and ties public contracts to internal module layout.
 
 ### Duplicate contract definitions in core and SDK
 
@@ -66,7 +65,7 @@ Treat `brave_core_sdk` as the canonical contract package for extension/public in
 ## Implementation Notes
 
 - **IMP-001**: Preserve canonical exports in [brave_core_sdk/__init__.py](../../src/brave_core_sdk/__init__.py).
-- **IMP-002**: Import the canonical types from [brave_core_sdk](../../src/brave_core_sdk/). Do not keep compatibility wrappers in `brave.core`.
+- **IMP-002**: Import the canonical types from [brave_core_sdk](../../src/brave_core_sdk/). Do not add compatibility re-exports in `brave.core`.
 - **IMP-003**: Maintain documentation guidance in [core-extensions.md](../../docs/architecture/core-extensions.md) and [brave-core-sdk-reference.md](../../docs/architecture/brave-core-sdk-reference.md).
 
 ## References

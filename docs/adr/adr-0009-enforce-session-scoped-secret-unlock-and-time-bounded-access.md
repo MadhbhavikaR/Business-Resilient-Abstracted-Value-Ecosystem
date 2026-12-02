@@ -12,14 +12,13 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Interactive BRAVE workflows require temporary access to secret material without long-lived plaintext key exposure in process memory or command history. The session secret-store wrapper currently supports:
 
 - explicit unlock/lock semantics,
-- optional timeout-driven auto-lock,
+- timeout-driven auto-lock for user-supplied master-key sessions,
 - setup-time master-key confirmation and hash verification.
 
 This model should be treated as an approved security and UX architecture decision.
@@ -28,10 +27,11 @@ This model should be treated as an approved security and UX architecture decisio
 
 Adopt session-scoped secret access controls:
 
-- secret operations require an unlocked in-memory session store,
-- sessions can be explicitly locked and auto-locked via configured timeout,
-- first-time setup without managed keys requires master-key confirmation,
-- persisted hash verification is used to validate future unlock attempts.
+- secret operations require an available store instance,
+- user-supplied master-key sessions can be locked explicitly or after the configured timeout,
+- a first-time user-supplied master key requires confirmation,
+- BRAVE stores a derived verification record and checks it on later unlocks,
+- managed-key mode opens the store during startup and remains unlocked for the process lifetime. Session timeout does not apply to managed-key mode.
 
 When locked, secret operations must fail with explicit lock-state errors.
 
@@ -39,7 +39,7 @@ When locked, secret operations must fail with explicit lock-state errors.
 
 ### Positive
 
-- **POS-001**: Secret access is bounded to active authenticated session windows.
+- **POS-001**: User-supplied master-key access can be limited to an active session window. Managed-key mode has a different lifetime and remains unlocked until the process ends or the store is locked explicitly.
 - **POS-002**: Timeout-based lock reduces risk of unattended sessions retaining secret access.
 - **POS-003**: Hash-verified unlock protects against accidental use of incorrect master keys.
 
@@ -51,20 +51,20 @@ When locked, secret operations must fail with explicit lock-state errors.
 
 ## Alternatives Considered
 
-### Always-unlocked process store
+### Use a managed key for the full process lifetime
 
-- **ALT-001**: **Description**: Keep secrets store available for full process lifetime once started.
-- **ALT-002**: **Rejection Reason**: Rejected because it increases exposure risk on unattended terminals.
+- **ALT-001**: **Description**: Open the encrypted store at startup with a managed key and keep it available until the process ends.
+- **ALT-002**: **Rejection Reason**: Not selected when the user supplies a master key. BRAVE still supports this mode when managed keys are enabled.
 
 ### Prompt on every secret access
 
 - **ALT-003**: **Description**: Require master-key prompt for each `get`/`set`/`delete`.
 - **ALT-004**: **Rejection Reason**: Rejected because it creates excessive friction for interactive workflows.
 
-### No timeout support
+### Apply a timeout to every key mode
 
-- **ALT-005**: **Description**: Support lock/unlock manually only.
-- **ALT-006**: **Rejection Reason**: Rejected because automatic lock windows are needed for safer default operation.
+- **ALT-005**: **Description**: Start a session timer for both managed and user-supplied keys.
+- **ALT-006**: **Rejection Reason**: The current implementation does not start a timeout for managed-key stores.
 
 ## Implementation Notes
 

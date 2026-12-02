@@ -21,7 +21,7 @@ The marketplace and installer verify the signature before they use catalog entri
 
 The current HMAC key comes from a public file. Anyone who can read that file can calculate a matching signature.
 
-The signature detects changes to a catalog. It does not prove who published the catalog. Do not treat it as publisher authentication.
+The signature detects changes made after the catalog was signed. It does not prove who published the catalog. The key is derived from the public `brave/banner` file, so anyone with the package can derive the same key and create a matching signature. Treat the check as an integrity check only. Do not use it as proof of publisher identity. Do not treat it as publisher authentication.
 
 The current HMAC design is recorded in [ADR-0023](../../../docs/adr/adr-0023-sign-marketplace-catalog-with-banner-keyed-hmac-proof-of-concept.md). The planned move to GPG signatures is recorded in [ADR-0024](../../../docs/adr/adr-0024-sign-marketplace-catalog-with-gpg.md).
 

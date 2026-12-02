@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 The command center needs shell access without an agent. Users type `!<command>` to insert command output into their input. They type `!!<command>` to run a command and watch its output in the workspace. The brave-terminal extension (`extensions/brave-terminal`) implements this. This ADR records these rules. Without a written contract, later changes can break the input contract silently.

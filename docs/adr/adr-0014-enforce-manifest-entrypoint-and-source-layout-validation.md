@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Extension loading is a high-risk boundary: malformed entrypoints, invalid return types, or ambiguous source paths can cause runtime failures that are difficult to diagnose later. BRAVE loader behavior currently validates:

@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE needs predictable command-surface behavior across extensions. Without a validated CLI metadata contract, command discovery and invocation guidance can drift between extensions. Current implementation already enforces:

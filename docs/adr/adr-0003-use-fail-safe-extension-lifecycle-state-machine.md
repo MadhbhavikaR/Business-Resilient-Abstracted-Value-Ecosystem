@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE extensions execute initialization, activation, and shutdown hooks. Without explicit lifecycle guards, extensions can enter invalid states or become difficult to recover after hook failures. The current lifecycle implementation defines finite states and transition checks, with a key safety behavior: when a hook raises, state does not advance.

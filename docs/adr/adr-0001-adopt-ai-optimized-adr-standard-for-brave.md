@@ -12,11 +12,10 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
-BRAVE currently maintains detailed architecture documentation under `docs/architecture`, but architectural decisions are not yet captured in a single, sequential ADR registry with machine-parseable metadata and explicit trade-off records. This creates three operational gaps:
+Before this decision, BRAVE kept much of its architecture rationale in component documentation and project discussions. A dedicated ADR registry makes each decision easier to find, review, and link to from code and guides. The registry uses structured metadata and consistent sections so maintainers and tools can read the records.
 
 - decision rationale can be hard to trace over time when architecture evolves,
 - automated tooling and AI assistants cannot reliably discover decision lineage from free-form documents alone,
@@ -33,7 +32,7 @@ Adopt a standardized ADR practice for BRAVE under `docs/adr` using:
 - explicit sections for context, decision, consequences, alternatives, implementation notes, and references,
 - coded bullets in multi-item sections to support deterministic parsing and review automation.
 
-This decision is accepted to establish a durable decision trail that is readable and processable by AI/documentation tooling.
+This decision establishes a durable decision history. Keep each record focused on one decision and update its status and supersession fields when the decision changes.
 
 ## Consequences
 

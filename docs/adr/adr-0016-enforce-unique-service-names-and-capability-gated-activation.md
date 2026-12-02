@@ -12,15 +12,14 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Extensions exchange functionality through named services and declared required capabilities. If names collide or capability prerequisites are ignored, runtime behavior becomes ambiguous and order-sensitive. Existing engine and service registry behavior already enforces:
 
-- unique non-empty service names,
-- capability checks before extension activation,
-- explicit unknown-service/duplicate-service failures.
+- unique non-empty names across regular services and owner-scoped service factories,
+- required capability checks before the dependent extension activates,
+- one cached owner-scoped service instance for each consuming extension.
 
 This contract should be recorded as accepted architecture behavior.
 
@@ -28,10 +27,10 @@ This contract should be recorded as accepted architecture behavior.
 
 Adopt strict service/capability coordination:
 
-- service names are globally unique within one engine session,
-- `required_capabilities` must be satisfiable before extension activation,
-- duplicate service registration must fail fast,
-- unknown service lookups must fail explicitly.
+- a service name must be non-empty and unique in the engine's service registry,
+- the engine checks each extension's `required_capabilities` before it activates that extension,
+- a duplicate name raises `ValueError`, and a missing service lookup raises `KeyError`,
+- an owner-scoped service factory creates and caches one instance for each consuming extension. Extensions access it through their own service view; the root registry cannot resolve it.
 
 ## Consequences
 

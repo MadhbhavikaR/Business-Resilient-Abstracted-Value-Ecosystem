@@ -23,7 +23,7 @@ The engine runs these steps for each extension, in dependency order:
 
 Before step 4, every name in `required_capabilities` must already exist in the service registry.
 
-A dependency that names an unknown extension stops the start before any extension loads.
+The engine checks every manifest dependency before it loads an extension. An unknown extension stops the start. A dependency cycle also stops the start.
 
 ## Run sequence
 
@@ -66,7 +66,9 @@ The engine passes an `EngineContext` to each hook that receives a context:
 
 ## Services
 
-A service is an object that one extension shares with other extensions. A service name is a capability name, for example `http.request`.
+A service is an object that one extension makes available to other extensions. A service name is a capability name, for example `http.request`. The engine registers services after it activates their provider extension.
+
+The registry also supports owner-scoped services. It creates one instance for each extension that requests the service. An extension reads services through its own `context.services` view. The root registry cannot read an owner-scoped service.
 
 | Method | Purpose |
 | --- | --- |
@@ -77,4 +79,4 @@ A service is an object that one extension shares with other extensions. A servic
 
 A service name must be a non-empty string. The engine raises `ValueError` for a duplicate name.
 
-The engine registers one core service in `__init__`: `cli.catalog`. It lists the headless commands of the started extensions. See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md#command-catalog).
+The engine registers two core services in `__init__`: `blocking.gate` and `cli.catalog`. The first manages blocking events. The second lists the headless commands of the started extensions. See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md#command-catalog).

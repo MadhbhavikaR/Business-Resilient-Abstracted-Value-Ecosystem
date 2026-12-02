@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Agentic workflows call an AI harness for each inference step. The harness can be Copilot, pi, or a future runtime. The workflow must not depend on any harness.

@@ -78,6 +78,14 @@ The config object has these members:
 
 The `run` method gets an `EngineContext`. Its `config` field holds the full platform config. Use `section("extensions.<name>")` to read your own keys.
 
+## How BRAVE builds the layers
+
+The engine adds layers in the order shown above. It reads one extension defaults file for each extension. It checks `config.yaml`, `config.yml`, then `config.json` beside the extension manifest and uses the first file that exists. It places those values under `extensions.<name>`.
+
+The engine then applies each `--config FILE` layer in the order supplied. It applies the BRAVE home `config.yaml` when that file exists. It reads environment variables that start with `BRAVE_`. Finally, it applies command-line overrides supplied by the host. A later value replaces an earlier value for the same dotted key.
+
+The resolver keeps the name of the layer that last set each key. Use `source_of(key)` to inspect that name.
+
 ## Validation
 
 The package `brave.core.config` defines `validate_config`. The runtime does not call it. Check your values in `on_initialize` and raise an error that names the key and the fix.

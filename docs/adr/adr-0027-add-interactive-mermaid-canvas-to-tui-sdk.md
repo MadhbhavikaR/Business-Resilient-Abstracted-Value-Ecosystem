@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 ADR-0026 exposes `sdk.canvas.render_mermaid`. That call returns plain text. The text cannot respond to keys. The full interactive viewer runs only as the `canvas:tui` command. An extension cannot start a second Textual `App` inside the running workspace. Extension authors need an interactive diagram inside their own screen.
@@ -31,7 +30,7 @@ ADR-0026 exposes `sdk.canvas.render_mermaid`. That call returns plain text. The 
 - POS-001: Extensions show an interactive diagram without importing `brave_tui`.
 - POS-002: The full viewer opens on demand from any extension screen.
 - NEG-001: The SDK surface grows by two methods. The namespace list in [src/brave_tui_sdk/AGENTS.md](../../src/brave_tui_sdk/AGENTS.md) and [tui-sdk-reference.md](../architecture/tui-sdk-reference.md) change in the same change.
-- NEG-002: `attach_diagram` runs only after the target screen is drawn. Call it after `open_workspace_screen` and a refresh. The call raises a `ValueError` if the element is missing.
+- NEG-002: `attach_diagram` runs only after the target screen is drawn. Call it from the screen's `ready` event. The host sends that event after it draws the screen. The call raises a `ValueError` if the element is missing.
 - NEG-003: The renderer uses the `layered` layout for graph diagrams only. Sequence diagrams step by event: each message, note, or block is a selectable region with the id `event-<index>`. Zoom does not change them.
 
 ## Alternatives Considered

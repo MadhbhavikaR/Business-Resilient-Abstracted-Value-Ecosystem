@@ -12,8 +12,7 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 Engine startup coordinates extension loading, lifecycle transitions, capability checks, and service registration. Partial startup failures can leave stale services or half-initialized extensions if not handled consistently. Current engine behavior includes:
@@ -29,7 +28,8 @@ This reliability behavior is accepted as an architectural decision.
 Standardize engine startup as:
 
 - load/initialize/activate in dependency order only,
-- reject unresolved dependencies, missing capabilities, and invalid contracts before full activation,
+- check that every manifest dependency exists before loading any extension,
+- check each extension's required capabilities and CLI contract before activating that extension,
 - on startup failure, roll back newly registered services and stop started extensions in reverse order,
 - keep stop path reverse-ordered for active extensions.
 
@@ -37,7 +37,7 @@ Standardize engine startup as:
 
 ### Positive
 
-- **POS-001**: Startup produces consistent post-conditions (fully started or rolled back).
+- **POS-001**: A failed start removes services created during that attempt and stops extensions that reached the initialized or active state.
 - **POS-002**: Dependency ordering and cycle detection prevent nondeterministic activation behavior.
 - **POS-003**: Reverse-order teardown limits cascading failure effects during startup/stop transitions.
 

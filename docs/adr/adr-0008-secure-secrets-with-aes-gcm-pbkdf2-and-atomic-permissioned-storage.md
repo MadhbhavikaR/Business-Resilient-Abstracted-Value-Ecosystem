@@ -12,14 +12,13 @@ superseded_by: ""
 
 ## Status
 
-Proposed | **Accepted** | Rejected | Superseded | Deprecated
-
+**Accepted**
 ## Context
 
 BRAVE stores credential material (tokens and client secrets) on disk for CLI/TUI workflows. Plaintext or weakly protected storage would create high operational risk. The current implementation applies:
 
 - AES-256-GCM authenticated encryption,
-- PBKDF2-HMAC-SHA256 key derivation with high iteration count and per-save random salt,
+- PBKDF2-HMAC-SHA256 key derivation with 480,000 iterations, a fresh 16-byte salt, and a fresh 12-byte nonce for each save,
 - strict file-system permissions and atomic write/replace persistence.
 
 This security posture is accepted as a baseline architecture decision.
@@ -29,11 +28,12 @@ This security posture is accepted as a baseline architecture decision.
 Use encrypted on-disk secret storage with the following required controls:
 
 - secrets persisted as encrypted JSON payload with authenticated encryption (AES-GCM),
-- key derivation via PBKDF2 with fresh random salt and nonce for each save,
+- key derivation via PBKDF2-HMAC-SHA256 with 480,000 iterations, a fresh 16-byte random salt, and a fresh 12-byte nonce for each save,
+- directory mode `0700` and secret/key file mode `0600`, where the operating system supports these permission modes,
 - directory/file permissions enforced (`700` dir, `600` files),
 - atomic save semantics via temporary file + fsync + replace.
 
-Managed sidecar key support is allowed when configured and no explicit master key is provided.
+Managed-key mode stores a random 32-byte key in a sidecar `.key` file. BRAVE uses that key when no user-supplied master key is provided and managed-key mode is enabled. The master-key verification record for user-supplied keys uses PBKDF2-HMAC-SHA512 with 600,000 iterations.
 
 ## Consequences
 
