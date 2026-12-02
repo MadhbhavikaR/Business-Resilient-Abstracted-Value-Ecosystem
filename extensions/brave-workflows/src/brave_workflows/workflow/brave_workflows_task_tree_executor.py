@@ -83,6 +83,12 @@ class WorkflowTaskExecutor:
             if not isinstance(body, dict):
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
+            input_config = body.get("input") or {}
+            if isinstance(input_config, dict) and "from" in input_config:
+                task_scope["input"] = self._renderer.render(input_config["from"], task_scope)
+            else:
+                task_scope["input"] = scope.get("input", scope["inputs"])
+            task_scope["task"]["input"] = copy.deepcopy(task_scope["input"])
             if not self._condition(body.get("if"), task_scope):
                 self._completed_paths.add(path)
                 self._on_checkpoint(path, self._snapshot_scope(task_scope))
@@ -221,6 +227,8 @@ class WorkflowTaskExecutor:
                 if except_when is not None and self._condition(except_when, scope):
                     raise
                 directive = self.execute(catch_tasks, scope, f"{path}/catch")
+            if directive == _EXIT:
+                directive = _CONTINUE
             return None, self._directive(task) or directive
 
         if kind == "raise":
@@ -275,6 +283,7 @@ class WorkflowTaskExecutor:
         self, path: str, name: str, output: Any, scope: dict[str, Any]
     ) -> None:
         scope["taskResults"][path] = copy.deepcopy(output)
+        scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
         self._on_step_completed(name)
