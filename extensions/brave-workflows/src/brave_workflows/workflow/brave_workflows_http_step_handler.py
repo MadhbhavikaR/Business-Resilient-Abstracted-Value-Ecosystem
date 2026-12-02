@@ -74,8 +74,7 @@ class HttpStepHandler(StepHandler):
         accepted = 200 <= response.status_code < (400 if allow_redirects else 300)
         if not accepted:
             raise WorkflowError(
-                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received "
-                f"status {response.status_code}"
+                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received status {response.status_code}"
             )
 
         content = self._response_content(response)
@@ -91,9 +90,7 @@ class HttpStepHandler(StepHandler):
                 "headers": dict(response.headers),
                 "content": content,
             }
-        raise WorkflowError(
-            f"HTTP task '{call.step_name}' has unsupported output mode '{output_mode}'"
-        )
+        raise WorkflowError(f"HTTP task '{call.step_name}' has unsupported output mode '{output_mode}'")
 
     @staticmethod
     def _endpoint_uri(endpoint: Any) -> str:
@@ -102,9 +99,7 @@ class HttpStepHandler(StepHandler):
         if isinstance(endpoint, dict):
             uri = endpoint.get("uri")
             if endpoint.get("authentication") is not None:
-                raise WorkflowError(
-                    "HTTP endpoint authentication is not configured in the current runtime"
-                )
+                raise WorkflowError("HTTP endpoint authentication is not configured in the current runtime")
             if isinstance(uri, str) and uri.strip():
                 return uri
         raise WorkflowError("HTTP task endpoint must be a URI string or an endpoint object with uri")
