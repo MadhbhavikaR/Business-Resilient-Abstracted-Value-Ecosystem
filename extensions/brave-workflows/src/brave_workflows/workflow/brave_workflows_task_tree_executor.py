@@ -74,13 +74,13 @@ class WorkflowTaskExecutor:
         while index < len(tasks):
             if self._environment.cancel_token.is_cancelled:
                 raise WorkflowCancelledError("workflow run was cancelled")
-            self._environment.budget.spend_transition()
             item = tasks[index]
             name, body = next(iter(item.items()))
             path = f"{prefix}/{index}" if prefix else str(index)
             if path in self._completed_paths:
                 index += 1
                 continue
+            self._environment.budget.spend_transition()
             if not isinstance(body, dict):
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
