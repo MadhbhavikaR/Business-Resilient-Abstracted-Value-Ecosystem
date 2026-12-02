@@ -410,3 +410,39 @@ For [BRAVE CI run 46856454165](https://github.com/MadhbhavikaR/Business-Resilien
 - [ ] Official Serverless Workflow 1.0.0 CTK — NOT RUN / no evidence.
 
 This is the first run in this pass to verify the full Ruff gate as green. Do not conflate successful lint/security checks with full CI success; test and build jobs remain blockers.
+
+
+## Final handoff snapshot — 2026-12-02
+
+**Current PR state:** [PR #13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13) remains OPEN / DRAFT.  
+**Current branch head:** `5b16e16464a6ae875992acc5ee331e98b5502e8e`.
+
+### Last code head with fully completed quality gates
+Code commit: `86d66df8d16a61904c19f9b40fe3e28a1808a56e`.
+
+Verified checks for that code commit:
+- CodeQL: success
+- Lint and format (Python 3.13): success
+- Tests (Python 3.13): cancelled
+- Build core and extension distributions: cancelled
+- Tests (Python 3.14): cancelled
+- Dependency and Python security scans: success
+- Analyze (python): success
+- Analyze (actions): success
+
+The two full test jobs and the core/extension build were cancelled after a later tracker-only documentation commit advanced the pull-request head. Their outcomes are therefore **unknown**, not passed and not failed. A new BRAVE CI run has been triggered for the documentation-updated head `5b16e16464a6ae875992acc5ee331e98b5502e8e`; its final results have not been collected yet.
+
+### Implementation status (not yet full conformance)
+- [x] Root-level tracker maintained; this file preserves the original repository review and adds the migration-specific progress log.
+- [x] `for` task kind detection excludes its structural nested `do` key.
+- [x] Composite task identity is stored explicitly for composite task execution.
+- [x] Public step projection no longer blindly inserts `set` and composite task entries into `.steps`; named outputs remain in the task scope and declared output aliases are still projected.
+- [x] Inline schema fixtures use the vendored `schema.document` representation.
+- [ ] Validate all changes by full Python 3.13/3.14 suites, including the resume/task output and listener event cases.
+- [ ] Validate core and extension wheel builds to completion.
+- [ ] Resolve and test listener timeout/schema fixture using the normative 1.0.0 task model; the test timeout field was temporarily removed and must not be treated as runtime support.
+- [ ] Check workflow and demo identifiers against the official identifier constraints; examples still require a full validation pass.
+- [ ] Complete expression semantics, error/retry/timeout behavior, protocol adapters, async process recovery, event semantics, fork durability/concurrency, and all applicable task/data mapping scenarios.
+- [ ] Run the official Serverless Workflow 1.0.0 CTK and publish a scenario-level conformance report.
+
+**Merge gate:** Not ready. Keep PR in DRAFT until all applicable tests/builds pass and official CTK evidence is recorded.
