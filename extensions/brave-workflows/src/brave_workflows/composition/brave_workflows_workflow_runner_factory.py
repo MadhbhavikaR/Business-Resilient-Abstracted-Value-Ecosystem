@@ -14,6 +14,7 @@ from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReply
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_event_port import WorkflowEventPort
+from brave_workflows.workflow.brave_workflows_run_port import RunPort
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_unavailable_command_port import UnavailableCommandPort
@@ -35,11 +36,13 @@ class WorkflowRunnerFactory:
         capability_port: CapabilityPort,
         command_port: CommandPort | None = None,
         event_port: WorkflowEventPort | None = None,
+        run_port: RunPort | None = None,
     ) -> None:
         self._settings = settings
         self._capability_port = capability_port
         self._command_port: CommandPort = command_port or UnavailableCommandPort()
         self._event_port = event_port
+        self._run_port = run_port
 
     def create(self) -> WorkflowRunner:
         """Return a runner that uses the configured ports."""
@@ -58,4 +61,4 @@ class WorkflowRunnerFactory:
                 HarnessStepHandler(self._capability_port, policy, JsonReplyParser(), validator),
             ]
         )
-        return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), self._event_port)
+        return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), self._event_port, self._run_port)
