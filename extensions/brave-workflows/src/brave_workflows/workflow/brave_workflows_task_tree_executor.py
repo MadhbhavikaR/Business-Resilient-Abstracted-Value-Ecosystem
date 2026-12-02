@@ -430,7 +430,8 @@ class WorkflowTaskExecutor:
                 if not isinstance(exported, dict):
                     raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
                 scope["context"].clear()
-                scope["context"].clear()\n            scope["context"].update(copy.deepcopy(exported))
+                scope["context"].clear()\n            scope["context"].clear()
+            scope["context"].update(copy.deepcopy(exported))
             scope["steps"].update(
                 {
                     key: copy.deepcopy(value)
