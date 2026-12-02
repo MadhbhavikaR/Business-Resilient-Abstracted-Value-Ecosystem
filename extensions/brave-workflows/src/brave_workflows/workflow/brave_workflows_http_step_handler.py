@@ -117,7 +117,7 @@ class HttpStepHandler(StepHandler):
         if content_type == "application/json" or content_type.endswith("+json"):
             try:
                 return response.json()
-            except requests.JSONDecodeError:
+            except ValueError:
                 return base64.b64encode(response.content).decode("ascii")
         if content_type.startswith("text/"):
             return response.text
