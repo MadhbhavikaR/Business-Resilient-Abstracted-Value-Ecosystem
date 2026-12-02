@@ -2,7 +2,7 @@
 
 This page describes the BRAVE workflow runtime and its Serverless Workflow Specification 1.0.0 conformance target.
 
-**Conformance status:** work in progress. The catalog now validates workflow documents against the official 1.0.0 JSON Schema. The existing execution runner is still a sequential BRAVE-task implementation and is not yet a conformant 1.0.0 runtime. The migration PR remains draft until the [conformance gate](./serverless-workflow-1.0.0-conformance.md) is complete.
+**Conformance status:** work in progress. The catalog validates workflow documents against the official 1.0.0 JSON Schema. A recursive task-tree executor is now wired into the runner for a subset of task kinds and persists completed task paths, task outputs, and workflow context. This is a foundation, not a claim of complete 1.0.0 conformance. The migration PR remains draft until the [conformance gate](./serverless-workflow-1.0.0-conformance.md) is complete.
 
 ## Normative contract
 
@@ -11,20 +11,21 @@ This page describes the BRAVE workflow runtime and its Serverless Workflow Speci
 - Vendored schema: `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml`.
 - Conformance scenarios: official [v1.0.0 CTK](https://github.com/open-workflow-specification/specification/tree/v1.0.0/ctk).
 
-The catalog validates the raw YAML with the normative Draft 2020-12 schema before constructing SDK objects. It does not impose a BRAVE-only task vocabulary or require every `call` target to use `brave://`. Semantic rules and runtime behavior are separate conformance obligations.
+The catalog validates raw YAML with the normative Draft 2020-12 schema before constructing SDK objects. It does not impose a BRAVE-only task vocabulary or require every `call` target to use `brave://`. Semantic rules and runtime behavior are separate conformance obligations.
 
 ## Runtime architecture
 
-The target runtime is task-tree based, not a flat state/action walker:
+The runtime is task-tree based:
 
-- A dispatcher selects an executor for each of the twelve standard task kinds.
-- Composite tasks execute nested task lists with their defined scoping and control-flow behavior.
-- Runtime expressions, input/output/export transformations, and workflow context are handled consistently across task kinds.
-- Standard call targets are implemented through adapters and explicit ports. BRAVE capability, command, harness, and validation operations are registered extension targets.
-- Event, process, clock, and persistence integrations are isolated behind ports.
-- Checkpoints preserve nested execution, suspension, and parallel branch state.
+- `WorkflowTaskExecutor` traverses named task lists recursively. The runner delegates operation calls through the existing `StepHandlerRegistry`.
+- The current executor implements `call`, nested `do`, `for`, `set`, `switch`, `try`, `raise`, and duration-based `wait` paths, plus task-level `if`, task input mapping, output/export mapping, and the `continue`, `exit`, `end`, and task-name transition forms.
+- Loop variables are scoped to an iteration; nested tasks share workflow inputs, workflow context, and step outputs.
+- Checkpoints include completed task paths, step outputs, workflow context, and nested task results. Resume skips completed paths and reconstructs the shared scope before continuing.
+- Standard call targets are resolved through adapters. HTTP is currently implemented; OpenAPI, gRPC, AsyncAPI, A2A, and other configured targets still require adapters. BRAVE capability, command, harness, and validation operations remain extension targets.
+- `emit`, `fork`, `listen`, and `run` require dedicated event, concurrency, subscription, and process runtime ports and are not yet implemented. The executor fails explicitly rather than treating them as successful no-ops.
+- Full specification expression contexts/modes, task/workflow schema validation, timeout/retry policies, typed error filters, and durable wait/listen/fork recovery remain outstanding.
 
-See the [full conformance matrix](./serverless-workflow-1.0.0-conformance.md) for the task-by-task acceptance criteria.
+See the [full conformance matrix](./serverless-workflow-1.0.0-conformance.md) for task-by-task acceptance criteria. The matrix remains authoritative; a task is not complete merely because its dispatch path exists.
 
 ## Commands
 
@@ -65,7 +66,7 @@ Their operation-specific arguments are passed through the extension's `with` map
 
 ## Run records
 
-Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. It holds checkpoint and event records. Checkpoints must evolve to preserve all state required for durable nested execution, event waits, time waits, and fork/join recovery.
+Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. Checkpoints include the run status, workflow inputs, completed step outputs, current task paths, shared context, and task results. Completed task paths provide at-least-once replay protection after a checkpoint has been committed. External side effects still require idempotency keys or adapter-level deduplication; the checkpoint alone cannot guarantee exactly-once execution if a process fails between a side effect and its checkpoint.
 
 ## SDK helpers
 
@@ -76,4 +77,4 @@ Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`.
 | `WorkflowInputResolver` | Resolves run inputs from arguments, standard input, defaults, and prompts. |
 | `WorkflowInputError` | The error for invalid workflow inputs. |
 
-The catalog's schema validation is not a substitute for the runtime conformance tests. Do not describe the runtime as fully conformant until every gate passes.
+The catalog's schema validation is not a substitute for runtime conformance tests. Do not describe the runtime as fully conformant until every gate passes.
