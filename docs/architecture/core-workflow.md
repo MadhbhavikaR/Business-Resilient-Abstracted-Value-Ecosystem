@@ -72,7 +72,7 @@ Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`.
 | Name | Purpose |
 | --- | --- |
 | `ServerlessWorkflowCatalog` | Validates raw YAML against the normative 1.0.0 schema and constructs SDK-backed definitions. |
-| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, and `source_path`. |
+| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, `source_path`, and the validated `raw_document` used by the task execution engine. |
 | `WorkflowInputResolver` | Resolves run inputs from arguments, standard input, defaults, and prompts. |
 | `WorkflowInputError` | The error for invalid workflow inputs. |
 
