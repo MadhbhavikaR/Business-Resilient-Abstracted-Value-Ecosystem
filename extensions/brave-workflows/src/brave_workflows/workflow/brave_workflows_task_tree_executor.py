@@ -18,6 +18,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
+from brave_workflows.workflow.brave_workflows_run_port import ProcessResult
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
@@ -218,6 +219,9 @@ class WorkflowTaskExecutor:
                     break
             return None, self._directive(task) or directive
 
+        if kind == "run":
+            return self._execute_run(name, task, scope), self._directive(task)
+
         if kind == "emit":
             return self._execute_emit(name, task, scope, path), self._directive(task)
 
@@ -299,6 +303,32 @@ class WorkflowTaskExecutor:
         # These tasks need external runtime ports and lifecycle contracts; do
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
+
+    def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any]) -> Any:
+        """Delegate process execution to a host-controlled run adapter."""
+        port = self._environment.run_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses run but no host run port is configured")
+        configuration = self._renderer.render(task.get("run", {}), scope)
+        if not isinstance(configuration, dict):
+            raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
+        if configuration.get("await", True) is not True:
+            raise WorkflowError(f"task '{name}' run.await=false requires an asynchronous process adapter")
+        result = port.execute(configuration)
+        if not isinstance(result, ProcessResult):
+            raise WorkflowError(f"run port for task '{name}' must return ProcessResult")
+        return_type = configuration.get("return", "stdout")
+        if return_type == "stdout":
+            return result.stdout
+        if return_type == "stderr":
+            return result.stderr
+        if return_type == "code":
+            return result.code
+        if return_type == "all":
+            return {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
+        if return_type == "none":
+            return None
+        raise WorkflowError(f"task '{name}' has unsupported run.return value {return_type!r}")
 
     def _execute_emit(
         self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
