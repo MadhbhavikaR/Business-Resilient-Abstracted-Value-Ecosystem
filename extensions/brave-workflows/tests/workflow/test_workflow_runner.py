@@ -570,6 +570,8 @@ do:
     assert harness.requests[0]["prompt"].startswith("hello")
 
 
+
+
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
