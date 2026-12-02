@@ -135,6 +135,7 @@ class ServerlessWorkflowCatalog:
                 workflow_id=workflow_id,
                 workflow=workflow,
                 source_path=path,
+                raw_document=raw,
             )
         return cls(definitions=definitions)
 
