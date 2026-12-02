@@ -107,24 +107,7 @@ class WorkflowTaskExecutor:
                 index += 1
                 continue
 
-            task_kind = next(
-                key
-                for key in (
-                    "call",
-                    "do",
-                    "emit",
-                    "for",
-                    "fork",
-                    "listen",
-                    "raise",
-                    "run",
-                    "set",
-                    "switch",
-                    "try",
-                    "wait",
-                )
-                if key in body
-            )
+            task_kind = self._task_kind(body)
             operation_label = (
                 self._parser.parse(str(body["call"])).kind.value if task_kind == "call" else task_kind
             )
@@ -165,27 +148,7 @@ class WorkflowTaskExecutor:
     def _execute_task(
         self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
     ) -> tuple[Any, str | None]:
-        kinds = [
-            key
-            for key in (
-                "call",
-                "do",
-                "emit",
-                "for",
-                "fork",
-                "listen",
-                "raise",
-                "run",
-                "set",
-                "switch",
-                "try",
-                "wait",
-            )
-            if key in task
-        ]
-        if len(kinds) != 1:
-            raise WorkflowError(f"task '{name}' must define exactly one task kind; found {kinds!r}")
-        kind = kinds[0]
+        kind = self._task_kind(task)
         directive: str | None = None
 
         if kind == "call":
@@ -348,6 +311,28 @@ class WorkflowTaskExecutor:
         template = expression if expression.strip().startswith("${") else f"${{ {expression} }}"
         value = self._renderer.render(template, scope)
         return bool(value)
+
+    @staticmethod
+    def _task_kind(task: dict[str, Any]) -> str:
+        """Return the one task kind, excluding the nested do list of a for task."""
+        task_kinds = (
+            "call",
+            "do",
+            "emit",
+            "for",
+            "fork",
+            "listen",
+            "raise",
+            "run",
+            "set",
+            "switch",
+            "try",
+            "wait",
+        )
+        kinds = [key for key in task_kinds if key in task and not (key == "do" and "for" in task)]
+        if len(kinds) != 1:
+            raise WorkflowError(f"task must define exactly one task kind; found {kinds!r}")
+        return kinds[0]
 
     @staticmethod
     def _directive(task: dict[str, Any]) -> str | None:
