@@ -234,3 +234,66 @@ The repository contains a large codebase (hundreds of Python source files across
 - [ ] Update this file as items are completed. Link the implementing PR or commit beside each completed item.
 
 **Review disposition:** Do not treat the current public HMAC catalog verification as publisher authentication. Do not treat in-process extensions, harnesses, MCP servers, or CDP browser control as sandboxed capabilities. Complete the P0 trust-boundary work before positioning marketplace-installed code as trusted.
+
+
+---
+
+# Serverless Workflow 1.0.0 migration — active PR #13 tracker
+
+**Last updated:** 2026-12-02 (Asia/Kolkata)  
+**Branch:** `feat/serverless-workflow-v1-migration`  
+**Pull request:** [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13) — OPEN / DRAFT  
+**Baseline head inspected:** `fc5f5be89fa4c5cfb0f853e454fcf007af8a8522`  
+**CI run inspected:** [46849085380](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/46849085380) — FAILED
+
+This section tracks the Serverless Workflow migration work specifically. The earlier repository-wide security/architecture review above remains intact; its checklist items are not implicitly completed by this migration.
+
+## Latest verified CI baseline
+
+| Gate | Result | Evidence / diagnosis |
+|---|---|---|
+| Dependency and Python security scans | PASS | Job 143348967735 completed successfully |
+| Ruff lint | PASS | Job 143348967821: `ruff check` passed |
+| Ruff format | FAIL | Same job: `test_workflow_runner.py` needs formatting |
+| Core and extension distributions | FAIL | Job 143348967397: build script stops at prerequisite format check; wheel build has not yet been reached |
+| Python 3.13 test suite | FAIL | Job 143348967921: 6 failed, 1,997 passed, 1 skipped |
+| Python 3.14 test suite | FAIL | Job 143348968013: same 6 failures |
+| Official 1.0.0 CTK | NOT RUN | No CTK execution/pass evidence exists |
+
+### Confirmed failures to fix
+
+- [ ] Format `extensions/brave-workflows/tests/workflow/test_workflow_runner.py`. This is the direct reason the core-build job exits before building wheels.
+- [ ] Fix task-tree result projection: composite tasks (`do`, `for`, `try`, `fork`) currently leak names into public `.steps`; nested resume must expose only leaf task names.
+- [ ] Separate BRAVE harness-specific `outputSchema` behavior from standard call payloads. Standard/adapter calls must not have prompt text modified with harness JSON-schema instructions.
+- [ ] Correct invalid test fixtures against the vendored normative schema; do not relax the schema to accommodate invalid examples.
+  - Task-level `input.schema` is invalid because the schema is under the workflow/task input configuration's `schema` key only where the normative object defines it; adjust fixture to match the exact 1.0.0 contract.
+  - Workflow `output.schema` must follow the exact schema reference and not assume schema structure unsupported by the vendored schema.
+  - Listen task timeout and task fields must be schema-valid in the relevant 1.0.0 task schema.
+- [ ] Add regression tests for each correction above and run both supported Python versions.
+
+## Build diagnostics
+
+The build job's `./bin/build.sh --target core` invokes prerequisite Ruff and pytest checks before wheel building. The logged failure is Ruff format (one unformatted test file), so **this CI run provides no evidence that wheel construction itself is broken**. Once prerequisites are fixed, rerun the build job and inspect the actual wheel-build result.
+
+## Conformance work remaining (merge blockers)
+
+- [ ] Full runtime-expression contexts, language syntax, evaluation modes, error behavior and specification examples; current jq renderer is only an initial implementation.
+- [ ] Complete semantics and cross-product tests for all 12 task kinds, including combinations with input/output/export, if/timeout/then, failure and cancellation.
+- [ ] Complete `try` catch filters, finally semantics, retry policy matching/backoff and typed error propagation.
+- [ ] Complete task/workflow timeout semantics, including cancellation and timeout errors.
+- [ ] Implement timestamp waits and durable suspension/resumption; duration-only in-process waiting is not sufficient.
+- [ ] Implement all `fork` race/compete/join semantics, branch error policy and durable per-branch checkpoint recovery.
+- [ ] Implement asynchronous `run.await: false` process lifecycle and durable recovery through a host adapter.
+- [ ] Implement standard protocol adapters for OpenAPI, gRPC, AsyncAPI, A2A and MCP; current standard call port is an interface, not the concrete implementations.
+- [ ] Complete event delivery semantics, broker adapter reliability, filters, correlation, read modes, retry/dead-letter behavior and checkpoint/idempotency guarantees.
+- [ ] Complete reusable functions, error definitions/filters, authentication, secrets, catalogs, and every other applicable 1.0.0 feature.
+- [ ] Import and run every applicable official 1.0.0 CTK scenario, record skips with normative rationale, and publish a generated conformance report.
+- [ ] Complete Python 3.13 and 3.14 test, Ruff, security, core build and extension build gates.
+
+## Working rules for this tracker
+
+- Update this section in the same commit as each meaningful implementation or verification change.
+- Only mark a requirement complete when code, regression tests and evidence support it.
+- Record exact workflow run IDs, job IDs, test counts and commit SHAs; distinguish local results from CI results.
+- Do not mark the PR ready or merge it while any applicable conformance requirement or CI gate remains open.
+- Preserve the existing repository-wide review above; this section is additive and migration-specific.
