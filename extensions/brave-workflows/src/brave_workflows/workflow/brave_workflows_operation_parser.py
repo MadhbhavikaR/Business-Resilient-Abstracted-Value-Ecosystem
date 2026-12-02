@@ -1,4 +1,4 @@
-"""Parses ``brave://`` operation URIs into operation references."""
+"""Parses Serverless Workflow call targets and BRAVE operation URIs."""
 
 from __future__ import annotations
 
@@ -13,24 +13,28 @@ _FIXED_OPERATIONS = {
     "validate/json-schema": OperationKind.VALIDATE,
 }
 _CAPABILITY_PREFIX = "capability/"
+_STANDARD_CALLS = {
+    "http": OperationKind.HTTP,
+    "openapi": OperationKind.OPENAPI,
+    "grpc": OperationKind.GRPC,
+    "asyncapi": OperationKind.ASYNCAPI,
+    "a2a": OperationKind.A2A,
+    "mcp": OperationKind.MCP,
+}
 
 
 class OperationParser:
-    """Turns an operation string into an OperationReference.
-
-    Supported forms are ``brave://capability/<name>``, ``brave://command``,
-    ``brave://harness/invoke``, and ``brave://validate/json-schema``.
-    """
+    """Parse standard specification call names or registered BRAVE URIs."""
 
     def parse(self, operation: str) -> OperationReference:
-        """Return the reference for an operation string.
-
-        Raises:
-            WorkflowError: If the operation is not supported.
-        """
-        if not operation.startswith(_SCHEME):
-            raise WorkflowError(f"unsupported operation scheme: {operation!r}")
-        path = operation[len(_SCHEME) :].strip("/")
+        """Return the reference for a standard call target or BRAVE URI."""
+        target = operation.strip()
+        standard_kind = _STANDARD_CALLS.get(target)
+        if standard_kind is not None:
+            return OperationReference(standard_kind)
+        if not target.startswith(_SCHEME):
+            raise WorkflowError(f"unsupported call target: {operation!r}")
+        path = target[len(_SCHEME) :].strip("/")
         if path.startswith(_CAPABILITY_PREFIX):
             name = path[len(_CAPABILITY_PREFIX) :]
             if not name:
@@ -38,5 +42,5 @@ class OperationParser:
             return OperationReference(OperationKind.CAPABILITY, name)
         kind = _FIXED_OPERATIONS.get(path)
         if kind is None:
-            raise WorkflowError(f"unsupported operation: {operation!r}")
+            raise WorkflowError(f"unsupported BRAVE operation: {operation!r}")
         return OperationReference(kind)
