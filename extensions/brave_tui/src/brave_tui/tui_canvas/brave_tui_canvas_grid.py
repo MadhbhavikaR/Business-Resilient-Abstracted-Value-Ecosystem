@@ -78,14 +78,18 @@ class CanvasGrid:
             text: Text to show.
             role: Drawing role of the text.
         """
+        if not 0 <= y < self.height:
+            return
         offset = 0
         for cluster in CanvasText._clusters(text):
             width = CanvasText.width(cluster)
             if width == 0:
                 if offset:
-                    previous = self._locked[y][x + offset - 1]
-                    if previous is not None:
-                        self._locked[y][x + offset - 1] = (previous[0] + cluster, role)
+                    previous_x = x + offset - 1
+                    if 0 <= previous_x < self.width:
+                        previous = self._locked[y][previous_x]
+                        if previous is not None:
+                            self._locked[y][previous_x] = (previous[0] + cluster, role)
                 continue
             self.lock(x + offset, y, cluster, role)
             for continuation in range(1, width):
