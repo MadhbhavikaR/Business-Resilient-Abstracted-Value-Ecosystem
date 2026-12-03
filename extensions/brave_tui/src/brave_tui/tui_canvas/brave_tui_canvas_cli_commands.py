@@ -229,6 +229,7 @@ class CanvasCliCommands:
                 layout=args["layout"],
                 encoding=args["encoding"],
                 direction=args["direction"],
+                arrow_style=args["arrow_style"],
             )
             source = CanvasInputReader.read(args["file"], options.encoding)
             diagram = self._service.parse(source, options)
