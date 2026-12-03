@@ -1,7 +1,5 @@
 """Layered layout: from parsed diagram and node sizes to positioned boxes and routes."""
-
 from __future__ import annotations
-
 from brave_tui.tui_canvas.brave_tui_canvas_axis import CanvasAxis
 from brave_tui.tui_canvas.brave_tui_canvas_box import CanvasBox
 from brave_tui.tui_canvas.brave_tui_canvas_cross_placement import CanvasCrossPlacement
@@ -17,27 +15,13 @@ from brave_tui.tui_canvas.brave_tui_canvas_piece_builder import CanvasPieceBuild
 from brave_tui.tui_canvas.brave_tui_canvas_route_piece import CanvasRoutePiece
 from brave_tui.tui_canvas.brave_tui_canvas_subgraph_boxes import CanvasSubgraphBoxes
 from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
-
 Point = tuple[int, int]
 _LABEL_OFFSET = 2
-
-
+_BASE_GAP = 4
 class CanvasLayoutEngine:
-    """Run the layered layout and return a ``CanvasLayout`` in output coordinates.
-
-    The engine works in a top-down frame and maps the result to the requested
-    direction at the end. Sizes come from the caller. They already include
-    the detail level.
-    """
-
-    def layout(self, diagram: CanvasDiagram, sizes: dict[str, tuple[int, int]]) -> CanvasLayout:
-        """Return the positions of the nodes, subgraphs, edges, and labels.
-
-        Args:
-            diagram: Parsed diagram.
-            sizes: Output width and height of every node, keyed by node id.
-
-        """
+    """Run the layered layout and return a CanvasLayout in output coordinates."""
+    def layout(self, diagram: CanvasDiagram, sizes: dict[str, tuple[int, int]], *, horizontal_gap: int = _BASE_GAP) -> CanvasLayout:
+        """Return the positions of the nodes, subgraphs, edges, and labels."""
         if not diagram.nodes:
             return CanvasLayout()
         graph = CanvasLayering().build(diagram)
@@ -49,21 +33,14 @@ class CanvasLayoutEngine:
         pad_f = {s: diagram.subgraph_height(s) + 1 for s in diagram.subgraphs}
         pad_c = {s: 2 * value for s, value in pad_f.items()}
         depth = max(pad_f.values(), default=0)
-
-        lefts = CanvasCrossPlacement(diagram, graph, tb, pad_c).place()
+        lefts = CanvasCrossPlacement(diagram, graph, tb, pad_c, horizontal_gap=horizontal_gap).place()
         pieces = CanvasPieceBuilder.build(graph, lefts, tb)
-        lane_counts = [
-            CanvasLaneAllocator.allocate([p for items in pieces.values() for p in items if p.gap == gap])
-            for gap in range(len(graph.layers) - 1)
-        ]
+        lane_counts = [CanvasLaneAllocator.allocate([p for items in pieces.values() for p in items if p.gap == gap]) for gap in range(len(graph.layers) - 1)]
         thickness = [max(tb[n][1] for n in layer) for layer in graph.layers]
-        tops, lane_base = CanvasFlowPlacement.place(
-            thickness, lane_counts, depth, self._label_rows(diagram, graph, pieces)
-        )
+        tops, lane_base = CanvasFlowPlacement.place(thickness, lane_counts, depth, self._label_rows(diagram, graph, pieces))
         routes = CanvasEdgeRouter.route(graph, pieces, tops, lane_base, tb)
         nodes = {n: CanvasBox(lefts[n], tops[graph.ranks[n]], *tb[n]) for n in diagram.nodes}
         subgraphs = CanvasSubgraphBoxes(diagram, pad_c, pad_f).build(nodes)
-
         shift_x, shift_y = self._origin(nodes, subgraphs, routes)
         nodes = {n: self._move(box, shift_x, shift_y) for n, box in nodes.items()}
         subgraphs = {s: self._move(box, shift_x, shift_y) for s, box in subgraphs.items()}
@@ -73,31 +50,20 @@ class CanvasLayoutEngine:
         subgraphs = {s: axis.box(box) for s, box in subgraphs.items()}
         routes = {e: [axis.point(x, y) for x, y in pts] for e, pts in routes.items()}
         width, height = self._extent(nodes, subgraphs, routes)
-
         layout = CanvasLayout(width=width, height=height, nodes=nodes, subgraphs=subgraphs, routes=routes)
         layout.labels = self._labels(diagram, layout)
         for x, _, text in layout.labels.values():
             layout.width = max(layout.width, x + CanvasText.width(text))
         layout.warnings = self._overlaps(diagram, layout)
         return layout
-
     @staticmethod
-    def _label_rows(
-        diagram: CanvasDiagram,
-        graph: CanvasLayeredGraph,
-        pieces: dict[int, list[CanvasRoutePiece]],
-    ) -> list[int]:
+    def _label_rows(diagram: CanvasDiagram, graph: CanvasLayeredGraph, pieces: dict[int, list[CanvasRoutePiece]]) -> list[int]:
         """Return one extra row for each gap that carries a labelled edge."""
         labelled = {edge.index for edge in diagram.edges if edge.label}
         gaps = {piece.gap for index, items in pieces.items() if index in labelled for piece in items}
         return [1 if gap in gaps else 0 for gap in range(len(graph.layers) - 1)]
-
     @staticmethod
-    def _origin(
-        nodes: dict[str, CanvasBox],
-        subgraphs: dict[str, CanvasBox],
-        routes: dict[int, list[Point]],
-    ) -> tuple[int, int]:
+    def _origin(nodes: dict[str, CanvasBox], subgraphs: dict[str, CanvasBox], routes: dict[int, list[Point]]) -> tuple[int, int]:
         """Return the offset that moves the top-left corner of all geometry to zero."""
         xs = [b.x for b in nodes.values()] + [b.x for b in subgraphs.values()]
         ys = [b.y for b in nodes.values()] + [b.y for b in subgraphs.values()]
@@ -105,13 +71,8 @@ class CanvasLayoutEngine:
             xs.extend(x for x, _ in points)
             ys.extend(y for _, y in points)
         return -min(xs), -min(ys)
-
     @staticmethod
-    def _extent(
-        nodes: dict[str, CanvasBox],
-        subgraphs: dict[str, CanvasBox],
-        routes: dict[int, list[Point]],
-    ) -> tuple[int, int]:
+    def _extent(nodes: dict[str, CanvasBox], subgraphs: dict[str, CanvasBox], routes: dict[int, list[Point]]) -> tuple[int, int]:
         """Return the width and height that contain all geometry."""
         rights = [b.right for b in nodes.values()] + [b.right for b in subgraphs.values()]
         bottoms = [b.bottom for b in nodes.values()] + [b.bottom for b in subgraphs.values()]
@@ -119,12 +80,10 @@ class CanvasLayoutEngine:
             rights.extend(x for x, _ in points)
             bottoms.extend(y for _, y in points)
         return max(rights) + 1, max(bottoms) + 1
-
     @staticmethod
     def _move(box: CanvasBox, dx: int, dy: int) -> CanvasBox:
         """Return the box moved by an offset."""
         return CanvasBox(box.x + dx, box.y + dy, box.width, box.height)
-
     @staticmethod
     def _labels(diagram: CanvasDiagram, layout: CanvasLayout) -> dict[int, tuple[int, int, str]]:
         """Place each edge label on its longest horizontal run, or beside its longest vertical run."""
@@ -136,7 +95,6 @@ class CanvasLayoutEngine:
             anchor = CanvasLayoutEngine._anchor(layout.routes[edge.index], CanvasText.width(text))
             labels[edge.index] = (anchor[0], anchor[1], text)
         return labels
-
     @staticmethod
     def _anchor(points: list[Point], length: int) -> Point:
         """Return the top-left cell for a label on the route."""
@@ -160,7 +118,6 @@ class CanvasLayoutEngine:
             col, mid_y = best_v[1]
             return col + _LABEL_OFFSET, mid_y
         return max(0, points[0][0]), points[0][1]
-
     @staticmethod
     def _overlaps(diagram: CanvasDiagram, layout: CanvasLayout) -> list[str]:
         """Return a warning for each subgraph box that covers a node outside it."""

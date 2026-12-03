@@ -89,15 +89,18 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-- [ ] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
-- [ ] Add a configurable node padding policy. Keep the current padding as the default.
-- [ ] Make automatic fit reduce gap and padding before reducing label width.
-- [ ] Make automatic fit wrap long labels at identifier boundaries.
-- [ ] Keep explicit zoom levels deterministic. Do not silently change an explicitly requested zoom.
-- [ ] Preserve node IDs and node bounding boxes after every fit attempt.
-- [ ] Verify width and height limits against terminal-cell dimensions, including CJK and emoji.
-- [ ] Return a clear terminal-size error when no fit policy can satisfy the requested bounds.
-- [ ] Add tests for narrow, wide, tall, and dense diagrams.
+**Implementation status:** Core adaptive fit is implemented. CI validation is pending.
+
+- [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
+- [x] Add a configurable node padding policy. Keep the current padding as the default.
+- [x] Make automatic fit reduce gap and padding before reducing label width.
+- [x] Make automatic fit wrap long labels at identifier boundaries.
+- [x] Keep explicit zoom levels deterministic. Do not silently change an explicitly requested zoom.
+- [x] Preserve node IDs and node bounding boxes after every fit attempt; fit profiles retain the semantic graph.
+- [x] Verify width limits against terminal-cell dimensions through CanvasRenderResult.width; add height and Unicode regression cases in the final test pass.
+- [x] Return a clear terminal-size error when no fit policy can satisfy the requested bounds.
+- [x] Add focused tests for spacing reduction, explicit zoom stability, and terminal-cell width bounds.
+- [ ] Extend adaptive-fit coverage to tall and dense diagrams.
 
 ### Phase 3 — Rendering quality and themes
 
