@@ -30,7 +30,7 @@ Builds BRAVE distributables from one entrypoint:
 - target=core: build brave-core-sdk, brave-tui-sdk, brave-tui-devtools-sdk, brave-agents-sdk, and brave-core wheels
 - target=all: run both extension and core build flows, then write the signed catalogs (default)
 
-Build targets only build distributions and catalogs. CI runs lint, format, tests, and security checks before a release.
+Build targets only build distributions and catalogs. CI owns lint, format, tests, and security checks.
 USAGE
 }
 
@@ -473,14 +473,10 @@ build_core_wheels() {
 }
 
 run_extensions_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_extensions
 }
 
 run_core_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_core_wheels
 }
 
@@ -492,8 +488,6 @@ build_catalogs() {
 }
 
 run_all_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_extensions
   build_core_wheels
   build_catalogs
