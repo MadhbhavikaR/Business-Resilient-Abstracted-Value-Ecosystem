@@ -296,6 +296,7 @@ def test_cli_defaults_match_config_yaml() -> None:
     defaults = {p.name: p.default for p in render.parameters}
     assert defaults["theme"] == _settings()["canvas_default_theme"]
     assert defaults["zoom"] == _settings()["canvas_default_zoom"]
+    assert defaults["arrow_style"] == "filled"
 
 
 def test_extension_exposes_canvas_and_tui_control_commands() -> None:
