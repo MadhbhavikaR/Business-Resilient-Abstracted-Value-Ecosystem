@@ -78,6 +78,8 @@ jobs:
               - '.github/workflows/**'
               - '.github/skills/**'
               - '.github/dependabot.yml'
+              - 'AGENTS.md'
+              - '**/AGENTS.md'
             docs:
               - '**/*.md'
               - 'docs/**'
