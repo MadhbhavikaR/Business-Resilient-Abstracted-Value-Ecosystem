@@ -1,4 +1,5 @@
 """Tests for Mermaid mindmap parsing, rendering, and selection."""
+
 from __future__ import annotations
 
 import pytest
