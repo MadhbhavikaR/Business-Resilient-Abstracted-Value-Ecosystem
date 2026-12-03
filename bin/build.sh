@@ -30,12 +30,7 @@ Builds BRAVE distributables from one entrypoint:
 - target=core: build brave-core-sdk, brave-tui-sdk, brave-tui-devtools-sdk, brave-agents-sdk, and brave-core wheels
 - target=all: run both extension and core build flows, then write the signed catalogs (default)
 
-Before building, this script runs required checks:
-- uv --system-certs run ruff check src tests extensions examples
-- uv --system-certs run ruff format --check src tests extensions examples
-- uv --system-certs run pytest -q
-
-Build also regenerates API docs using Sphinx autodoc before build targets.
+Build targets only build distributions and catalogs. CI owns lint, format, tests, and security checks.
 USAGE
 }
 
@@ -83,33 +78,6 @@ if [[ ! -f "$PYPROJECT_PATH" ]]; then
   echo "pyproject.toml not found at: $PYPROJECT_PATH" >&2
   exit 1
 fi
-
-regenerate_extension_authoring_docs() {
-  echo "Generating API documentation with Sphinx autodoc"
-  run_uv_run sphinx-build \
-    -b html \
-    "$ROOT_DIR/docs/sphinx" \
-    "$ROOT_DIR/docs/sphinx/_build/html"
-}
-
-validate_sdk_docstrings() {
-  echo "Checking SDK docstrings with Ruff pydocstyle rules"
-  run_uv_run ruff check src/brave_core_sdk src/brave_tui_sdk src/brave_tui_devtools_sdk --select D
-}
-
-run_prerequisites() {
-  echo "Running prerequisite lint checks"
-  run_uv_run ruff check src tests extensions examples
-
-  echo "Running prerequisite format checks"
-  run_uv_run ruff format --check src tests extensions examples
-
-  echo "Running prerequisite test suite"
-  run_uv_run pytest -q
-
-  echo "Running brave-mcp test suite with its declared dependencies"
-  run_uv_run --project "$ROOT_DIR/extensions/brave-mcp" --group test pytest -q "$ROOT_DIR/extensions/brave-mcp/tests"
-}
 
 build_extensions() {
   PYPROJECT_PATH="$PYPROJECT_PATH" \
@@ -492,14 +460,10 @@ build_core_wheels() {
 }
 
 run_extensions_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_extensions
 }
 
 run_core_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_core_wheels
 }
 
@@ -511,8 +475,6 @@ build_catalogs() {
 }
 
 run_all_target() {
-  regenerate_extension_authoring_docs
-  validate_sdk_docstrings
   build_extensions
   build_core_wheels
   build_catalogs
@@ -532,5 +494,4 @@ dispatch_target() {
   esac
 }
 
-run_prerequisites
 dispatch_target
