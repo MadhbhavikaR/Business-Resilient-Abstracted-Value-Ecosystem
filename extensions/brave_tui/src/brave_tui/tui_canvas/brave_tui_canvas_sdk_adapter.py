@@ -171,7 +171,8 @@ class CanvasSdkAdapter:
             if isinstance(diagram, CanvasTextDiagram):
                 raise CanvasError(
                     CanvasErrorCategory.UNSUPPORTED,
-                    f"The {diagram.diagram_type} diagram is render-only and cannot open in the interactive viewer.",
+                    f"The {diagram.diagram_type} diagram is render-only and cannot "
+                    "open in the interactive viewer.",
                     fix="Use render_mermaid() to display this diagram as terminal text.",
                 )
             # render() raises when no detail level fits the width and height limits.
