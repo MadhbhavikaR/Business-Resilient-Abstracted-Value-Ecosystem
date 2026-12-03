@@ -30,8 +30,7 @@ def test_dense_fanout_uses_adaptive_spacing_to_fit_a_narrow_width() -> None:
 def test_large_graph_keeps_all_nodes_and_edges() -> None:
     statements = ["flowchart LR"]
     statements.extend(
-        f"N{index}[Service {index}] --> N{index + 1}[Service {index + 1}]"
-        for index in range(119)
+        f"N{index}[Service {index}] --> N{index + 1}[Service {index + 1}]" for index in range(119)
     )
     diagram = CanvasService().validate("\n".join(statements))
 
