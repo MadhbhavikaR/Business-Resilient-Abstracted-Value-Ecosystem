@@ -51,7 +51,6 @@ class CanvasTextDiagramParser:
         rows: list[tuple[str, str]] = []
         warnings: list[str] = []
         title = ""
-        current_section = ""
         item_count = 0
         kanban_column_indent: int | None = None
         for number, raw in enumerate(lines[header_index + 1 :], start=header_index + 2):
@@ -68,8 +67,7 @@ class CanvasTextDiagramParser:
                 continue
             section = _SECTION.match(text)
             if section:
-                current_section = CanvasText.sanitize(section.group(1))
-                rows.append(("subgraph", current_section))
+                rows.append(("subgraph", CanvasText.sanitize(section.group(1))))
                 if diagram_type == "kanban":
                     kanban_column_indent = len(raw) - len(raw.lstrip())
                 continue
@@ -98,8 +96,7 @@ class CanvasTextDiagramParser:
                     rows.append(("label", f"    • {card}"))
                     item_count += 1
                 elif indent > 0 and not text.startswith("["):
-                    current_section = CanvasText.sanitize(text)
-                    rows.append(("subgraph", current_section))
+                    rows.append(("subgraph", CanvasText.sanitize(text)))
                     kanban_column_indent = indent
                 else:
                     raise self._unsupported(number, text, diagram_type)
