@@ -12,8 +12,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 case "$TARGET" in
-  core) ./bin/build.sh --target core ;;
-  extensions) ./bin/build.sh --target extensions ;;
-  all) ./bin/build.sh --target core; ./bin/build.sh --target extensions; ./bin/build-catalog.sh ;;
+  core) bash ./bin/build.sh --target core ;;
+  extensions) bash ./bin/build.sh --target extensions ;;
+  all) bash ./bin/build.sh --target core; bash ./bin/build.sh --target extensions; bash ./bin/build-catalog.sh ;;
   *) echo "invalid target: $TARGET" >&2; usage >&2; exit 2 ;;
 esac
