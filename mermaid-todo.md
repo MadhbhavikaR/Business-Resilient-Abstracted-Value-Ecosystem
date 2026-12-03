@@ -165,8 +165,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [ ] Run extension tests and SDK tests.
-- [ ] Run Ruff lint and format checks.
-- [ ] Run the full pytest suite.
+- [x] Fix the CI path filter so Python and test changes are detected, and require tests for workflow changes.
+- [ ] Run the full pytest suite after the corrected CI classifier triggers it.
 - [ ] Run extension validation.
 - [ ] Run \`./bin/build.sh --target core\` when SDK or packaging code changes.
 - [ ] Run \`./bin/build.sh --target extensions\` when extension code or metadata changes.
