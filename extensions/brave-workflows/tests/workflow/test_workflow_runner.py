@@ -872,6 +872,7 @@ do:
     assert "1" not in checkpoint["completedTaskPaths"]
     assert checkpoint["workflowContext"]["taskTransitions"] == {}
 
+
 def test_named_task_timeout_is_inherited_by_nested_tasks(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
