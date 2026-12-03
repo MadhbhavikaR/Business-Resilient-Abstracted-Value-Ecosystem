@@ -24,7 +24,9 @@ class CanvasInlineDiagram:
         """Select the first node, draw the diagram, and redraw on every selection or zoom."""
         self._widget.set_selection_handler(self._on_selected)
         self._widget.set_zoom_handler(self._on_zoom)
-        self._widget.set_back_handler(self._on_back)
+        set_back_handler = getattr(self._widget, "set_back_handler", None)
+        if callable(set_back_handler):
+            set_back_handler(self._on_back)
         self._session.next_node()
         self._redraw()
 
