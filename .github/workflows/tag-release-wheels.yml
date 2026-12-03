@@ -67,13 +67,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TAGGED_SHA&event=push&per_page=100")"
-          run_id="$(jq -r '[.workflow_runs[] | select(.name == "BRAVE CI" and .head_sha == env.TAGGED_SHA and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty' <<< "$runs")"
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TAGGED_SHA&per_page=100")"
+          run_id="$(jq -r '[.workflow_runs[] | select(.name == "BRAVE CI" and .head_sha == env.TAGGED_SHA and (.event == "push" or .event == "workflow_dispatch") and .conclusion == "success")] | sort_by(.run_number) | last | .id // empty' <<< "$runs")"
           if [[ -z "$run_id" ]]; then
-            echo "::error::No successful BRAVE CI push run exists for tagged commit $TAGGED_SHA. Merge and validate the commit on main before releasing."
+            echo "::error::No successful BRAVE CI run exists for tagged commit $TAGGED_SHA. Merge and validate the commit on main before releasing."
             exit 1
           fi
-          echo "Verified BRAVE CI run $run_id for $TAGGED_SHA."
+          check="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100")"
+          if ! jq -e '[.jobs[] | select(.name == "Required CI result" and .conclusion == "success")] | length == 1' <<< "$check" >/dev/null; then
+            echo "::error::The required CI result gate did not pass for $TAGGED_SHA."
+            exit 1
+          fi
+          echo "Verified BRAVE CI run $run_id and its Required CI result gate for $TAGGED_SHA."
 
   release-wheels:
     name: Build and publish versioned wheels
