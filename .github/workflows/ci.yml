@@ -165,7 +165,7 @@ jobs:
   build:
     name: Build distributions
     needs: [changes, lint, tests]
-    if: (needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
+    if: (needs.changes.outputs.python == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -217,7 +217,7 @@ jobs:
             [[ "$COMPATIBILITY" == success ]] || { echo "::error::Python compatibility checks did not pass"; exit 1; }
             [[ "$SECURITY" == success ]] || { echo "::error::Security checks did not pass"; exit 1; }
           fi
-          if [[ "$PACKAGING" == true || "$FULL" == true ]]; then
+          if [[ "$PYTHON" == true || "$PACKAGING" == true || "$FULL" == true ]]; then
             [[ "$BUILD" == success ]] || { echo "::error::Distribution build did not pass"; exit 1; }
           fi
           echo "All applicable checks passed."
