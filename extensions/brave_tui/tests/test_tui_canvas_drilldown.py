@@ -50,7 +50,6 @@ def test_enter_and_escape_use_the_provider_activation_and_back_paths() -> None:
     assert asyncio.run(scenario()) == ("deployments", "server")
 
 
-
 def test_drilldown_uses_stable_ids_and_restores_parent_selection_and_viewport() -> None:
     service = CanvasService()
     options = CanvasRenderOptions()
