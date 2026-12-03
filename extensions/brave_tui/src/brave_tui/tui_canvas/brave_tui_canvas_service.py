@@ -20,6 +20,8 @@ from brave_tui.tui_canvas.brave_tui_canvas_scene import CanvasScene
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_renderer import CanvasTextDiagramRenderer
 
 NODE_WARNING_LIMIT = 500
 _AUTO_ORDER = (CanvasDetailLevel.NORMAL, CanvasDetailLevel.COMPACT, CanvasDetailLevel.OVERVIEW)
@@ -42,6 +44,12 @@ class CanvasService:
         diagram = self.validate(source)
         if options.direction == "source":
             return diagram
+        if isinstance(diagram, CanvasTextDiagram):
+            raise CanvasError(
+                CanvasErrorCategory.UNSUPPORTED,
+                f"The direction option does not apply to a {diagram.diagram_type} diagram.",
+                fix="Remove --direction for render-only diagram types.",
+            )
         if isinstance(diagram, CanvasSequenceDiagram):
             raise CanvasError(
                 CanvasErrorCategory.UNSUPPORTED,
@@ -50,7 +58,7 @@ class CanvasService:
             )
         return replace(diagram, direction=CanvasDirection.parse(options.direction))
 
-    def validate(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram:
+    def validate(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram | CanvasTextDiagram:
         """Parse the source and return the diagram."""
         return CanvasParser().parse(source)
 
@@ -110,6 +118,8 @@ class CanvasService:
     def render(self, source: str, options: CanvasRenderOptions) -> CanvasRenderResult:
         """Render the source at the largest detail level and tightest fit that satisfies the limits."""
         diagram = self.parse(source, options)
+        if isinstance(diagram, CanvasTextDiagram):
+            return self._render_text_diagram(diagram, options)
         if isinstance(diagram, CanvasSequenceDiagram):
             return self._render_sequence(diagram, options)
         for detail in self._levels(options.zoom):
@@ -167,6 +177,32 @@ class CanvasService:
                 detail=result.detail,
                 warnings=(*result.warnings, warning),
             )
+
+    def _render_text_diagram(
+        self,
+        diagram: CanvasTextDiagram,
+        options: CanvasRenderOptions,
+    ) -> CanvasRenderResult:
+        """Render a timeline, gantt, or kanban source as styled text rows."""
+        theme = CanvasTheme.named(options.theme)
+        rows = CanvasTextDiagramRenderer().render(
+            diagram,
+            theme,
+            width=options.width,
+            wrap=options.wrap,
+        )
+        warnings = list(diagram.warnings)
+        if options.zoom != "auto":
+            warnings.append(f"Zoom levels do not apply to render-only {diagram.diagram_type} diagrams.")
+        result = CanvasRenderResult(rows, CanvasDetailLevel.NORMAL, tuple(warnings))
+        if not self.fits(result, options):
+            raise CanvasError(
+                CanvasErrorCategory.TERMINAL,
+                f"The {diagram.diagram_type} diagram is {result.width} by {result.height} cells. "
+                f"The limit is {options.width or 'unlimited'} by {options.height or 'unlimited'}.",
+                fix="Increase --width or --height, or enable --wrap.",
+            )
+        return result
 
     def _render_sequence(
         self,
