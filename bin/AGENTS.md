@@ -26,6 +26,7 @@ Launch, build, install, and run focused CI tasks for BRAVE.
 
 ## Child DOX Index
 - [ci](./ci/AGENTS.md): focused CI and release-validation tasks.
+- [ci](./ci/AGENTS.md): focused CI and release-validation tasks.
 - [harness](./harness/AGENTS.md): consent-gated harness install scripts.
 
 ## Verification
