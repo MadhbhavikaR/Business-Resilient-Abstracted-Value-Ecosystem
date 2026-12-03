@@ -89,7 +89,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The first CI pass reported line-length lint errors. Those errors have been corrected; the next CI run must confirm formatting and tests.
+**Implementation status:** Core adaptive fit is implemented. Formatting fixes have been applied; lint and tests remain unverified until the corrected CI classifier runs them.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -159,7 +159,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 7 — Regression, performance, and cleanup
 
-- [x] Fix the CI path filter so Python and test changes are detected, and require tests for workflow changes.
+- [ ] Verify the corrected CI path filter detects Python, test, and workflow changes; require tests for workflow changes.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
@@ -167,7 +167,6 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [ ] Run extension tests and SDK tests.
-- [x] Fix the CI path filter so Python and test changes are detected, and require tests for workflow changes.
 - [ ] Run the full pytest suite after the corrected CI classifier triggers it.
 - [ ] Run extension validation.
 - [ ] Run `./bin/build.sh --target core` when SDK or packaging code changes.
