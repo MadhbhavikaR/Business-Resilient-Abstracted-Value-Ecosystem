@@ -120,6 +120,8 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
+      - name: Validate brave_tui extension
+        run: uv run --system-certs brave-core-sdk extension validate extensions/brave_tui
       - name: Run tests
         run: |
           if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
