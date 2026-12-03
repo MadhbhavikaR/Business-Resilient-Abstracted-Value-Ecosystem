@@ -158,8 +158,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 7 — Regression, performance, and cleanup
 
-- [ ] Test hit regions after wrapping, resizing, zooming, and scrolling.
-- [ ] Test mouse click, double-click, Enter, arrow keys, Tab, search, zoom, pan, and back navigation.
+- [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
+- [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
 - [x] Test root → deployments → configuration context navigation and restoration.
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.

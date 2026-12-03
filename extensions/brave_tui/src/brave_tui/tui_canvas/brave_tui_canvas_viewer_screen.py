@@ -72,7 +72,9 @@ class CanvasViewerScreen(Screen[None]):
         """Select the first node, draw the canvas, and start the blink timer."""
         self._session.next_node()
         self._redraw()
-        self.query_one(DiagramCanvasWidget).focus()
+        canvas = self.query_one(DiagramCanvasWidget)
+        canvas.set_back_handler(self.action_back)
+        canvas.focus()
         if self._animate:
             self.set_interval(_BLINK_SECONDS, self._toggle_blink)
 

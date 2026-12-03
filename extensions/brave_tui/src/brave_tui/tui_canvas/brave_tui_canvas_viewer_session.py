@@ -19,6 +19,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_scene import CanvasScene
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
+from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 
 _START_DETAIL = CanvasDetailLevel.NORMAL
 _EVENT_PREFIX = "event-"
@@ -171,7 +172,9 @@ class CanvasViewerSession:
     def scene(self) -> CanvasScene:
         """Return the layout at the current detail level. It is built once per level."""
         if self._detail not in self._scenes:
-            self._scenes[self._detail] = self._service.scene(self._diagram, self._options, self._detail)
+            self._scenes[self._detail] = self._service.scene_for_fit(
+                self._diagram, self._options, self._detail
+            )
         return self._scenes[self._detail]
 
     @property
@@ -253,7 +256,7 @@ class CanvasViewerSession:
     def _level_fits(self, detail: CanvasDetailLevel) -> bool:
         if isinstance(self._diagram, CanvasSequenceDiagram):
             return True
-        result = self._service.scene(self._diagram, self._options, detail).draw()
+        result = self._service.scene_for_fit(self._diagram, self._options, detail).draw()
         return CanvasService.fits(result, self._options)
 
     def reset_zoom(self) -> None:
@@ -322,6 +325,9 @@ class CanvasViewerSession:
     def _sequence(self) -> tuple[tuple[Text, ...], tuple[tuple[int, int], ...]]:
         """Return the sequence rows and event spans. The layout is built once."""
         if self._sequence_layout is None:
-            renderer = CanvasSequenceRenderer(CanvasGlyphs(ascii_only=self._options.ascii_only))
+            theme = CanvasTheme.named(self._options.theme)
+            renderer = CanvasSequenceRenderer(
+                CanvasGlyphs(ascii_only=self._options.ascii_only or theme.ascii_only)
+            )
             self._sequence_layout = renderer.render_with_spans(self._diagram)
         return self._sequence_layout

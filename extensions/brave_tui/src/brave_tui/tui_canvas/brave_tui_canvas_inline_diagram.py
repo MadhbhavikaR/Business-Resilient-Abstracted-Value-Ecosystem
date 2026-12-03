@@ -24,6 +24,7 @@ class CanvasInlineDiagram:
         """Select the first node, draw the diagram, and redraw on every selection or zoom."""
         self._widget.set_selection_handler(self._on_selected)
         self._widget.set_zoom_handler(self._on_zoom)
+        self._widget.set_back_handler(self._on_back)
         self._session.next_node()
         self._redraw()
 
@@ -32,6 +33,11 @@ class CanvasInlineDiagram:
         if activated and self._session.activate(self._widget.offset):
             self._widget.scroll_to(0, 0)
         self._redraw()
+
+    def _on_back(self) -> None:
+        if self._session.back():
+            self._redraw()
+            self._widget.scroll_to(*self._session.restored_viewport)
 
     def _on_zoom(self, delta: int) -> None:
         if delta == 0:

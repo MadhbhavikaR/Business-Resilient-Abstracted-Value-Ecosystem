@@ -87,6 +87,26 @@ class CanvasService:
         )
         return CanvasScene(diagram, detail, layout, renderer, tuple(warnings))
 
+    def scene_for_fit(
+        self,
+        diagram: CanvasDiagram,
+        options: CanvasRenderOptions,
+        detail: CanvasDetailLevel,
+    ) -> CanvasScene:
+        """Return a scene using the first adaptive profile that fits the configured bounds."""
+        for gap, padding, wrap_width in self._fit_profiles(options):
+            scene = self.scene(
+                diagram,
+                options,
+                detail,
+                horizontal_gap=gap,
+                node_padding=padding,
+                wrap_width=wrap_width,
+            )
+            if self.fits(scene.draw(), options):
+                return scene
+        return self.scene(diagram, options, detail)
+
     def render(self, source: str, options: CanvasRenderOptions) -> CanvasRenderResult:
         """Render the source at the largest detail level and tightest fit that satisfies the limits."""
         diagram = self.parse(source, options)
