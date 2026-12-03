@@ -163,7 +163,9 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
 - [x] Confirm Ruff lint/format, Python 3.11 tests, and security scans pass after the fit-test spacing correction and widget interaction tests (CI run `47049930151`, commit `60273eb3`).
-- [x] Extend the distribution-build job and required-result gate to run for Python source changes as well as packaging/full changes; build verification is pending on the workflow-update commit.
+- [x] Extend the distribution-build job and required-result gate to run for Python source changes as well as packaging/full changes.
+- [x] Diagnose the first enabled build run: core and extension wheel generation completed, then catalog generation failed because `bin/ci/build.sh` directly executed a non-executable `bin/build-catalog.sh`.
+- [x] Make `bin/ci/build.sh` invoke all subordinate build scripts through `bash`, removing dependence on executable file modes; rerun full distribution validation in CI.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [x] Cover mouse click and double-click, arrow-key movement, Tab, search, zoom, and viewport pan/clamping; Enter and Escape are covered.
@@ -172,8 +174,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
 - [ ] Run extension validation.
-- [ ] Run `./bin/build.sh --target core` when SDK or packaging code changes.
-- [ ] Run `./bin/build.sh --target extensions` when extension code or metadata changes.
+- [ ] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation.
 - [ ] Remove obsolete code only after a repository-wide usage audit.
 
 ## 6. Acceptance criteria
