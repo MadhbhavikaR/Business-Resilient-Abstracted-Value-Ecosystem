@@ -75,10 +75,10 @@ The axes multiply. For example, 5 zoom values × 2 glyph sets × 3 color modes �
 
 ## Limits
 
-- Supported types: `flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, and `sequenceDiagram`.
+- Supported types: ``flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, and `mindmap`.
 - A sequence diagram ignores `--zoom` and `--layout`. It rejects `--direction` other than `source`.
 - Only the `layered` layout exists.
-- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners.
+- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners. Mindmap nodes use stable semantic IDs and the same graph renderer as flowcharts.
 - Wide East Asian characters can misalign the diagram.
 - The command has no output file or search option.
 - The interactive viewer is in [canvas:tui](canvas-tui.md).
