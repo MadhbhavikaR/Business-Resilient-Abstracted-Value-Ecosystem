@@ -16,6 +16,7 @@ B --> C[Configuration Manager]
 C --> D[Deployment Controller]
 """
 
+
 def test_auto_fit_reduces_layout_spacing_before_label_wrap() -> None:
     service = CanvasService()
     options = CanvasRenderOptions()
