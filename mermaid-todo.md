@@ -81,15 +81,15 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Place wide glyphs by terminal-cell width in `CanvasGrid`.
 - [x] Measure edge-label anchors and output extents with terminal-cell width.
 - [x] Add focused tests for identifier wrapping, CJK text, combining marks, joined emoji, sanitization, and wide-glyph placement.
-- [ ] Run the new tests and extension test suite in the repository environment.
-- [ ] Run Ruff lint and format checks for the changed files.
-- [ ] Fix all failures before starting the next phase.
+- [x] Run the new tests and extension test suite in CI; the full Python 3.11 test job passed on commit `6d53b986`.
+- [ ] Re-run Ruff lint and format checks after normalizing the ten files reported by CI.
+- [ ] Confirm the full CI workflow is green before treating the phase as complete.
 
 ## 5. Remaining implementation roadmap
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The first full CI run reports 2,003 passing tests and six failures; this batch addresses provider compatibility, mindmap root parsing, sensitive-key detection, legacy inline widget compatibility, and spacing-first fit expectations. Security scans pass; lint and the corrected test run remain pending.
+**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with a fresh lint run pending.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -105,7 +105,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. CI validation is pending.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. The Python test job passes; final lint confirmation is pending.
 
 - [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
 - [x] Keep semantic drawing roles independent from Rich colour names.
@@ -117,7 +117,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. CI validation is pending.
+**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. The Python test job passes; final lint confirmation is pending.
 
 - [ ] Build a fixture matrix for every currently supported Mermaid type.
 - [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
@@ -130,7 +130,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 5 — Partial and streaming source
 
-**Implementation status:** An opt-in partial-render method handles incomplete trailing flowchart statements. It does not alter final validation or the SDK contract. CI validation is pending.
+**Implementation status:** An opt-in partial-render method handles incomplete trailing flowchart statements. It does not alter final validation or the SDK contract. The Python test job passes; final lint confirmation is pending.
 
 - [x] Confirm the SDK receives complete source today; add an internal partial-render entry point for chunked callers without changing the public SDK contract.
 - [x] Add opt-in partial rendering for chunked flowchart input through CanvasService.render_partial.
@@ -141,7 +141,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding are being validated against CI.
+**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding pass the Python 3.11 test job; final lint confirmation is pending.
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
@@ -162,7 +162,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
-- [ ] Re-run lint and tests after this diagnostics-driven batch; confirm the full suite and remaining CI jobs pass.
+- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the ten-file formatting cleanup.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
