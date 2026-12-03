@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `8a054e30ffb0737a9016717f6874a842a0318c3c` — fork branch checkpoint/resume |
-| Latest inspected CI run | [47100160850](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47100160850), head `8a054e3` |
-| Ruff lint + format | PASS — run 47100160850 |
-| Dependency audit + Bandit | PASS — run 47100160850 |
-| Python 3.13 tests | IN PROGRESS — run 47100160850 at last inspection |
-| Python 3.14 tests | PENDING — run 47100160850 |
-| Core + extension distributions | PENDING — run 47100160850 |
+| PR branch head at review | `db49713764eef9d9159b9af74e2d937ce6ba8856` — asynchronous run lifecycle recovery |
+| Latest inspected CI run | [47102335243](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47102335243), head `db49713` |
+| Ruff lint + format | PENDING — run 47102335243 |
+| Dependency audit + Bandit | PENDING — run 47102335243 |
+| Python 3.13 tests | PENDING — run 47102335243 |
+| Python 3.14 tests | PENDING — run 47102335243 |
+| Core + extension distributions | PENDING — run 47102335243 |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47100160850 targets head `8a054e30ffb0737a9016717f6874a842a0318c3c`. Ruff and security jobs passed. Python 3.13 tests were still running at last inspection. This implementation commit starts a new CI run. Do not treat the prior test job as evidence for this commit.
+**CI evidence note:** Run 47102335243 targets head `db49713764eef9d9159b9af74e2d937ce6ba8856` and was pending at last inspection. Do not treat results from earlier heads as evidence for this commit.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
