@@ -33,7 +33,9 @@ _BASE_NODE_PADDING = 1
 class CanvasService:
     """Run the canvas pipeline. The CLI and the viewer both call this class."""
 
-    def parse(self, source: str, options: CanvasRenderOptions) -> CanvasDiagram | CanvasSequenceDiagram:
+    def parse(
+        self, source: str, options: CanvasRenderOptions
+    ) -> CanvasDiagram | CanvasSequenceDiagram | CanvasTextDiagram:
         """Check the layout option, parse the source, and apply the direction option."""
         if options.layout not in LAYOUTS:
             raise CanvasError(
