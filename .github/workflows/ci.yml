@@ -103,7 +103,7 @@ jobs:
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Ruff lint and format
-        run: ./bin/ci/lint.sh
+        run: bash ./bin/ci/lint.sh
 
   tests:
     name: Tests (Python 3.11)
@@ -123,9 +123,9 @@ jobs:
       - name: Run tests
         run: |
           if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
-            ./bin/ci/test.sh --mcp
+            bash ./bin/ci/test.sh --mcp
           else
-            ./bin/ci/test.sh
+            bash ./bin/ci/test.sh
           fi
 
   compatibility:
@@ -143,7 +143,7 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: ./bin/ci/compatibility.sh
+      - run: bash ./bin/ci/compatibility.sh
 
   security:
     name: Dependency and Python security scans
@@ -160,7 +160,7 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: ./bin/ci/security.sh
+      - run: bash ./bin/ci/security.sh
 
   build:
     name: Build distributions
@@ -178,7 +178,7 @@ jobs:
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Build distributions
-        run: ./bin/ci/build.sh --target all
+        run: bash ./bin/ci/build.sh --target all
 
   ci-result:
     name: Required CI result
