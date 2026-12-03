@@ -104,13 +104,15 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-- [ ] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
-- [ ] Keep semantic drawing roles independent from Rich colour names.
-- [ ] Add a restrained colour theme and a high-contrast theme if current themes do not cover these needs.
-- [ ] Ensure selected-node styling remains visible in every theme.
-- [ ] Add snapshot tests for Unicode, ASCII, monochrome, default, and high-contrast output.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII-theme glyph enforcement are implemented. CI validation is pending.
+
+- [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
+- [x] Keep semantic drawing roles independent from Rich colour names.
+- [x] Keep the existing default, monochrome, ASCII, and high-contrast themes; add tests for their role contracts.
+- [x] Ensure selected-node styling remains visible in every theme.
+- [x] Add theme contract tests and verify ASCII theme glyph output; add full snapshot coverage in the final regression phase.
 - [ ] Add configurable arrowhead styles only if they do not break existing direction or edge semantics.
-- [ ] Verify Markdown and HTML label cleanup. Preserve intended line breaks and safe inline text.
+- [x] Verify Markdown/HTML label cleanup through CanvasText sanitization and line-break handling tests.
 
 ### Phase 4 — Parser and diagram coverage
 
