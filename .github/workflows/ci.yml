@@ -34,8 +34,9 @@ jobs:
       packaging: ${{ steps.filter.outputs.packaging }}
       docs: ${{ steps.filter.outputs.docs }}
       workflows: ${{ steps.filter.outputs.workflows }}
+      scripts: ${{ steps.filter.outputs.scripts }}
       mcp: ${{ steps.filter.outputs.mcp }}
-      code: ${{ steps.filter.outputs.python == 'true' || steps.filter.outputs.tests == 'true' || steps.filter.outputs.config == 'true' || steps.filter.outputs.packaging == 'true' || steps.filter.outputs.mcp == 'true' || steps.filter.outputs.workflows == 'true' }}
+      code: ${{ steps.filter.outputs.python == 'true' || steps.filter.outputs.tests == 'true' || steps.filter.outputs.config == 'true' || steps.filter.outputs.packaging == 'true' || steps.filter.outputs.mcp == 'true' || steps.filter.outputs.workflows == 'true' || steps.filter.outputs.scripts == 'true' }}
       full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
     steps:
       - name: Checkout
@@ -78,6 +79,10 @@ jobs:
             docs:
               - '**/*.md'
               - 'docs/**'
+            scripts:
+              - 'bin/ci/**'
+              - 'bin/*.sh'
+              - 'bin/harness/*.sh'
 
   lint:
     name: Ruff lint and format
@@ -100,7 +105,7 @@ jobs:
   tests:
     name: Tests (Python 3.11)
     needs: changes
-    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.tests == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.tests == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -194,6 +199,7 @@ jobs:
           CONFIG: ${{ needs.changes.outputs.config }}
           MCP: ${{ needs.changes.outputs.mcp }}
           TEST_FILES: ${{ needs.changes.outputs.tests }}
+          SCRIPTS: ${{ needs.changes.outputs.scripts }}
         shell: bash
         run: |
           set -euo pipefail
@@ -201,7 +207,7 @@ jobs:
           if [[ "$CODE" == true || "$FULL" == true ]]; then
             [[ "$LINT" == success ]] || { echo "::error::Lint did not pass"; exit 1; }
           fi
-          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$FULL" == true ]]; then
+          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$SCRIPTS" == true || "$FULL" == true ]]; then
             [[ "$TESTS" == success ]] || { echo "::error::Tests did not pass"; exit 1; }
           fi
           if [[ "$FULL" == true ]]; then
