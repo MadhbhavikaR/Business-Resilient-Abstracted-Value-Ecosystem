@@ -79,7 +79,6 @@ The axes multiply. For example, 5 zoom values × 2 glyph sets × 3 color modes �
 - A sequence diagram ignores `--zoom` and `--layout`. It rejects `--direction` other than `source`.
 - Only the `layered` layout exists.
 - Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners. Mindmap, architecture, and block components use stable semantic IDs and the same graph renderer as flowcharts. Block columns and spacer directives are advisory and are not reproduced exactly.
-- Wide East Asian characters can misalign the diagram.
 - The command has no output file or search option.
 - The interactive viewer is in [canvas:tui](canvas-tui.md).
 
