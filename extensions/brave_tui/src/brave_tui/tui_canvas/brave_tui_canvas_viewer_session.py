@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail import DiagramCanvasDetail
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_region import DiagramCanvasRegion
 from rich.text import Text
 
@@ -17,6 +19,18 @@ from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
 
 _START_DETAIL = CanvasDetailLevel.NORMAL
 _EVENT_PREFIX = "event-"
+NavigationFrame = tuple[
+    CanvasDiagram | CanvasSequenceDiagram,
+    CanvasDetailLevel,
+    CanvasDetailLevel,
+    str | None,
+    str,
+    str,
+    tuple[tuple[str, str], ...],
+    dict[CanvasDetailLevel, CanvasScene],
+    tuple[tuple[Text, ...], tuple[tuple[int, int], ...]] | None,
+    tuple[int, int],
+]
 
 
 def _event_key(index: int) -> str:
@@ -42,6 +56,7 @@ class CanvasViewerSession:
         diagram: CanvasDiagram | CanvasSequenceDiagram,
         options: CanvasRenderOptions,
         detail: CanvasDetailLevel | None = None,
+        detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Store the diagram and start at one detail level.
 
@@ -59,6 +74,72 @@ class CanvasViewerSession:
         self._scenes: dict[CanvasDetailLevel, CanvasScene] = {}
         self._selected: str | None = None
         self._sequence_layout: tuple[tuple[Text, ...], tuple[tuple[int, int], ...]] | None = None
+        self._detail_provider = detail_provider
+        self._context_id = "root"
+        self._title = "Diagram"
+        self._detail_fields: tuple[tuple[str, str], ...] = ()
+        self._navigation: list[NavigationFrame] = []
+        self._restored_viewport = (0, 0)
+
+    @property
+    def context_id(self) -> str:
+        """Return the id of the current provider context."""
+        return self._context_id
+
+    @property
+    def can_go_back(self) -> bool:
+        """Return True when the navigation stack has a parent context."""
+        return bool(self._navigation)
+
+    @property
+    def breadcrumbs(self) -> tuple[str, ...]:
+        """Return the titles from the root diagram to the current context."""
+        return tuple(frame[5] for frame in self._navigation) + (self._title,)
+
+    @property
+    def restored_viewport(self) -> tuple[int, int]:
+        """Return the parent viewport saved before the last drill-down."""
+        return self._restored_viewport
+
+    def activate(self, viewport: tuple[int, int] = (0, 0)) -> bool:
+        """Resolve the selected item and open its child diagram or inspector details."""
+        if self._detail_provider is None or self._selected is None:
+            return False
+        if isinstance(self._diagram, CanvasSequenceDiagram):
+            label = self._diagram.events[_event_index(self._selected)].text
+        else:
+            label = self._diagram.nodes[self._selected].label
+        detail = self._detail_provider.resolve(self._context_id, self._selected, label)
+        if detail is None:
+            return False
+        self._navigation.append((
+            self._diagram, self._start, self._detail, self._selected, self._context_id,
+            self._title, self._detail_fields, self._scenes, self._sequence_layout, viewport,
+        ))
+        if detail.source is not None:
+            self._diagram = self._service.parse(detail.source, self._options)
+            self._start = self._service.render(detail.source, self._options).detail
+            self._detail = self._start
+            self._selected = None
+            self._scenes = {}
+            self._sequence_layout = None
+        self._context_id = detail.context_id
+        self._title = detail.title
+        self._detail_fields = detail.fields
+        if detail.source is not None:
+            self.next_node()
+        return True
+
+    def back(self) -> bool:
+        """Restore the previous diagram, selection, detail level, and viewport."""
+        if not self._navigation:
+            return False
+        (
+            self._diagram, self._start, self._detail, self._selected, self._context_id,
+            self._title, self._detail_fields, self._scenes, self._sequence_layout,
+            self._restored_viewport,
+        ) = self._navigation.pop()
+        return True
 
     @property
     def detail(self) -> CanvasDetailLevel:
@@ -194,20 +275,23 @@ class CanvasViewerSession:
 
     def inspect(self) -> str:
         """Return the details of the selected node or event, or a hint when none is selected."""
+        fields = " | ".join(f"{key}: {value}" for key, value in self._detail_fields)
         if self._selected is None:
-            return "No node selected. Press Tab or an arrow key to select a node."
+            return fields or "No node selected. Press Tab or an arrow key to select a node."
         if isinstance(self._diagram, CanvasSequenceDiagram):
-            return self._describe_event(self._diagram, _event_index(self._selected))
+            description = self._describe_event(self._diagram, _event_index(self._selected))
+            return f"{fields} | {description}" if fields else description
         node = self._diagram.nodes[self._selected]
         incoming = [edge.source for edge in self._diagram.edges if edge.target == node.node_id]
         outgoing = [edge.target for edge in self._diagram.edges if edge.source == node.node_id]
         subgraph = node.subgraph or "none"
         classes = ", ".join(node.classes) or "none"
-        return (
+        description = (
             f"id: {node.node_id} | label: {node.label} | shape: {node.shape.value} | "
             f"classes: {classes} | subgraph: {subgraph} | "
             f"in: {', '.join(incoming) or 'none'} | out: {', '.join(outgoing) or 'none'}"
         )
+        return f"{fields} | {description}" if fields else description
 
     @staticmethod
     def _describe_event(diagram: CanvasSequenceDiagram, index: int) -> str:

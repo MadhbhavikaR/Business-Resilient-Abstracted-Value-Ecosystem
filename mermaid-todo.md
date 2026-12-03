@@ -140,8 +140,10 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-- [ ] Define a typed, extension-safe detail-provider contract.
-- [ ] Define stable context IDs and semantic item IDs for lookup.
+**Implementation status:** SDK provider protocol and session navigation state are implemented. Widget activation and CI validation are pending.
+
+- [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
+- [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
 - [ ] Add a navigation stack with source, selected item, viewport offsets, and parent context.
 - [ ] Make mouse activation, double-click, and Enter use the same activation path.
 - [ ] Open a child diagram when the provider returns one.
