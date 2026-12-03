@@ -1,4 +1,4 @@
-"""Parse, lay out, and render a Mermaid diagram for the canvas commands."""
+"""Parse, lay out, and render supported Mermaid diagram families for canvas commands."""
 
 from __future__ import annotations
 
