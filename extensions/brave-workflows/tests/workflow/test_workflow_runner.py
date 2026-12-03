@@ -869,15 +869,18 @@ do:
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-resume")
 
     class InterruptSecondCallHarness(ScriptedHarnessPort):
+        def __init__(self) -> None:
+            super().__init__(_HARNESS, [_GOOD])
+            self.interrupt_next = False
+
         def invoke(self, capability: str, arguments: dict) -> dict:
+            if self.interrupt_next:
+                raise WorkflowCancelledError("simulated interruption")
             result = super().invoke(capability, arguments)
-            if len(self.requests) == 1:
-                self.before_next_invoke(
-                    lambda: (_ for _ in ()).throw(WorkflowCancelledError("simulated interruption"))
-                )
+            self.interrupt_next = True
             return result
 
-    first_harness = InterruptSecondCallHarness(_HARNESS, [_GOOD])
+    first_harness = InterruptSecondCallHarness()
     first_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     first_result = _runner(first_harness).run(first_request)
 
