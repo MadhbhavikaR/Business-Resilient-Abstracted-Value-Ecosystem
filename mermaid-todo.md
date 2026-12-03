@@ -175,7 +175,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
-- [ ] Run extension validation.
+- [x] Add `brave-core-sdk extension validate extensions/brave_tui` to the Python CI test job so extension validation is a required check for this PR.
 - [ ] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation.
 - [ ] Remove obsolete code only after a repository-wide usage audit.
 
