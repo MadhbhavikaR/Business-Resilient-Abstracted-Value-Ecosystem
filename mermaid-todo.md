@@ -28,7 +28,7 @@ The implementation lives in `extensions/brave_tui/src/brave_tui/tui_canvas/`. Th
 
 | Module | Responsibility |
 |---|---|
-| `brave_tui_canvas_parser.py` and parser modules | Parse flowchart, state, ER, class, sequence, mindmap, architecture-beta, and block-beta source into BRAVE semantic models. |
+| `brave_tui_canvas_parser.py` and parser modules | Parse flowchart, state, ER, class, sequence, mindmap, architecture-beta, block-beta, timeline, gantt, and kanban into BRAVE semantic models. |
 | `brave_tui_canvas_diagram.py` and related models | Store nodes, edges, subgraphs, styles, and source metadata. |
 | `brave_tui_canvas_metrics.py` | Compute label text and node dimensions for each detail level. |
 | `brave_tui_canvas_layout_engine.py` and layout modules | Place nodes, subgraphs, edge routes, and edge labels. |
@@ -124,8 +124,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
 - [x] Add interactive architecture-beta support for groups, services, junctions, and directional links using the shared graph model.
 - [x] Add interactive block-beta support for node declarations and graph links; document that column and spacer geometry is advisory under the layered layout.
-- [ ] Add timeline, gantt, and kanban support after render-only model and renderer design.
-- [ ] Add render-only support before interactive selection when the type has no stable item model (timeline, gantt, and kanban remain outstanding).
+- [x] Add render-only timeline, gantt, and kanban subsets with a dedicated semantic text model and theme-aware renderer. Keep them non-interactive until stable item geometry is defined.
+- [x] Add render-only support before interactive selection for timeline, gantt, and kanban; explicitly reject opening them in the graph viewer.
 - [x] Document unsupported syntax families in parser diagnostics and provide actionable error guidance.
 - [x] Add mindmap parser, renderer, and selection tests; extend golden-output coverage for all types in the final regression phase.
 - [x] Keep Mermaid compatibility claims scoped to the tested syntax subsets; document architecture/block subset limitations and retain explicit diagnostics for unsupported families.
