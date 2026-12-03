@@ -1,7 +1,7 @@
 # BRAVE Mermaid Renderer: Improvement Plan
 
 **Status:** Implementation in progress  
-**Branch:** \`docs/mermaid-termaid-migration\`  
+**Branch:** `docs/mermaid-termaid-migration`  
 **Reference project:** [fasouto/termaid](https://github.com/fasouto/termaid)
 
 ## 1. Objective
@@ -24,25 +24,25 @@ Drill-down remains a separate BRAVE-owned feature. Mermaid labels do not become 
 
 ## 2. Existing BRAVE implementation
 
-The implementation lives in \`extensions/brave_tui/src/brave_tui/tui_canvas/\`. The public widget lives in \`src/brave_tui_sdk/screen_components/diagram_canvas/\`.
+The implementation lives in `extensions/brave_tui/src/brave_tui/tui_canvas/`. The public widget lives in `src/brave_tui_sdk/screen_components/diagram_canvas/`.
 
 | Module | Responsibility |
 |---|---|
-| \`brave_tui_canvas_parser.py\` and parser modules | Parse flowchart, state, ER, class, and sequence source into BRAVE semantic models. |
-| \`brave_tui_canvas_diagram.py\` and related models | Store nodes, edges, subgraphs, styles, and source metadata. |
-| \`brave_tui_canvas_metrics.py\` | Compute label text and node dimensions for each detail level. |
-| \`brave_tui_canvas_layout_engine.py\` and layout modules | Place nodes, subgraphs, edge routes, and edge labels. |
-| \`brave_tui_canvas_grid.py\` | Store terminal cells before conversion to Rich text. |
-| \`brave_tui_canvas_renderer.py\` and drawer modules | Draw the layout into styled Rich \`Text\` rows. |
-| \`brave_tui_canvas_service.py\` | Validate, parse, lay out, render, and select detail levels that fit output limits. |
-| \`brave_tui_canvas_viewer_session.py\` | Own selection, search, zoom, and hit regions. |
-| \`diagram_canvas_widget.py\` | Provide reusable Textual display, hit testing, keyboard selection, pan, and zoom input. |
+| `brave_tui_canvas_parser.py` and parser modules | Parse flowchart, state, ER, class, and sequence source into BRAVE semantic models. |
+| `brave_tui_canvas_diagram.py` and related models | Store nodes, edges, subgraphs, styles, and source metadata. |
+| `brave_tui_canvas_metrics.py` | Compute label text and node dimensions for each detail level. |
+| `brave_tui_canvas_layout_engine.py` and layout modules | Place nodes, subgraphs, edge routes, and edge labels. |
+| `brave_tui_canvas_grid.py` | Store terminal cells before conversion to Rich text. |
+| `brave_tui_canvas_renderer.py` and drawer modules | Draw the layout into styled Rich `Text` rows. |
+| `brave_tui_canvas_service.py` | Validate, parse, lay out, render, and select detail levels that fit output limits. |
+| `brave_tui_canvas_viewer_session.py` | Own selection, search, zoom, and hit regions. |
+| `diagram_canvas_widget.py` | Provide reusable Textual display, hit testing, keyboard selection, pan, and zoom input. |
 
 The SDK boundary remains:
-- \`src/brave_tui_sdk/sdk_canvas.py\`
-- \`brave_tui_canvas_sdk_adapter.py\`
+- `src/brave_tui_sdk/sdk_canvas.py`
+- `brave_tui_canvas_sdk_adapter.py`
 
-Extensions must not import \`brave_tui\` internals. Do not add public SDK methods unless an existing namespace cannot support the requirement.
+Extensions must not import `brave_tui` internals. Do not add public SDK methods unless an existing namespace cannot support the requirement.
 
 ## 3. termaid inspiration review
 
@@ -75,10 +75,10 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 1 — Text and terminal-cell correctness
 
-- [x] Add identifier-aware wrapping at punctuation, camelCase, and acronym boundaries in \`CanvasText\`.
+- [x] Add identifier-aware wrapping at punctuation, camelCase, and acronym boundaries in `CanvasText`.
 - [x] Keep combining marks, variation selectors, regional-indicator pairs, emoji modifiers, and joined emoji together while wrapping.
 - [x] Preserve the zero-width joiner while sanitizing labels. Continue removing terminal control characters.
-- [x] Place wide glyphs by terminal-cell width in \`CanvasGrid\`.
+- [x] Place wide glyphs by terminal-cell width in `CanvasGrid`.
 - [x] Measure edge-label anchors and output extents with terminal-cell width.
 - [x] Add focused tests for identifier wrapping, CJK text, combining marks, joined emoji, sanitization, and wide-glyph placement.
 - [ ] Run the new tests and extension test suite in the repository environment.
@@ -105,7 +105,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII-theme glyph enforcement are implemented. CI validation is pending.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. CI validation is pending.
 
 - [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
 - [x] Keep semantic drawing roles independent from Rich colour names.
@@ -117,11 +117,11 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap is now renderable and interactive through deterministic node IDs. CI validation is pending.
+**Implementation status:** Mindmap is renderable and interactive. Node ID generation now avoids collisions between duplicate and naturally suffixed labels. CI validation is pending.
 
 - [ ] Build a fixture matrix for every currently supported Mermaid type.
 - [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
-- [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer.
+- [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
 - [ ] Add architecture/block, timeline, gantt, and kanban support after fixture and semantic-model design.
 - [ ] Add render-only support before interactive selection when the type has no stable item model.
 - [ ] Document unsupported syntax and provide actionable errors.
@@ -170,8 +170,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Fix the CI path filter so Python and test changes are detected, and require tests for workflow changes.
 - [ ] Run the full pytest suite after the corrected CI classifier triggers it.
 - [ ] Run extension validation.
-- [ ] Run \`./bin/build.sh --target core\` when SDK or packaging code changes.
-- [ ] Run \`./bin/build.sh --target extensions\` when extension code or metadata changes.
+- [ ] Run `./bin/build.sh --target core` when SDK or packaging code changes.
+- [ ] Run `./bin/build.sh --target extensions` when extension code or metadata changes.
 - [ ] Remove obsolete code only after a repository-wide usage audit.
 
 ## 6. Acceptance criteria
@@ -197,18 +197,18 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 4. Preserve the public SDK boundary.
 5. Keep changes surgical and add tests with each feature.
 6. Update this checklist as each item is implemented and verified.
-7. Read the root and nearest \`AGENTS.md\` files before editing.
+7. Read the root and nearest `AGENTS.md` files before editing.
 8. Keep implementation commits on the requested branch; do not merge or close the PR without explicit approval.
 
 ## 8. References
 
 - termaid repository, used only as a design reference: https://github.com/fasouto/termaid
-- BRAVE canvas SDK: \`src/brave_tui_sdk/sdk_canvas.py\`
-- BRAVE canvas adapter: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_sdk_adapter.py\`
-- BRAVE canvas service: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_service.py\`
-- BRAVE canvas text: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_text.py\`
-- BRAVE canvas grid: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_grid.py\`
-- BRAVE canvas layout: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_layout_engine.py\`
-- BRAVE viewer session: \`extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_viewer_session.py\`
-- BRAVE interactive widget: \`src/brave_tui_sdk/screen_components/diagram_canvas/diagram_canvas_widget.py\`
-- BRAVE TUI SDK reference: \`docs/architecture/tui-sdk-reference.md\`
+- BRAVE canvas SDK: `src/brave_tui_sdk/sdk_canvas.py`
+- BRAVE canvas adapter: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_sdk_adapter.py`
+- BRAVE canvas service: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_service.py`
+- BRAVE canvas text: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_text.py`
+- BRAVE canvas grid: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_grid.py`
+- BRAVE canvas layout: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_layout_engine.py`
+- BRAVE viewer session: `extensions/brave_tui/src/brave_tui/tui_canvas/brave_tui_canvas_viewer_session.py`
+- BRAVE interactive widget: `src/brave_tui_sdk/screen_components/diagram_canvas/diagram_canvas_widget.py`
+- BRAVE TUI SDK reference: `docs/architecture/tui-sdk-reference.md`
