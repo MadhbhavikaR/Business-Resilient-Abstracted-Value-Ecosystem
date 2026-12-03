@@ -10,7 +10,7 @@ from rich.cells import cell_len
 _BREAK_TAG = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 _HTML_TAG = re.compile(r"<[^>]*>")
 _SENSITIVE_ASSIGNMENT = re.compile(
-    r"(?i)\\b(password|passphrase|secret|token|api[_-]?key|credential)\\b(\\s*[:=]\\s*)([^\\s,;]+)"
+    r"(?i)\b(password|passphrase|secret|token|api[_-]?key|credential)\b(\s*[:=]\s*)([^\s,;]+)"
 )
 _IDENTIFIER_SEPARATORS = frozenset("._/:-")
 
@@ -31,6 +31,7 @@ class CanvasText:
         """
         text = _BREAK_TAG.sub("\n", text)
         text = _HTML_TAG.sub("", text)
+        text = _SENSITIVE_ASSIGNMENT.sub(r"\1\2[redacted]", text)
         text = text.replace("\t", " ")
         kept: list[str] = []
         for char in text:

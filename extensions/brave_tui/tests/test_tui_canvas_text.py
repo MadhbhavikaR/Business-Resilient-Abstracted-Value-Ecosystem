@@ -37,6 +37,12 @@ def test_sanitize_preserves_emoji_joiners_and_removes_terminal_controls() -> Non
     assert CanvasText.sanitize("👩‍💻\x1b[31m") == "👩‍💻[31m"
 
 
+def test_sanitize_redacts_secret_like_assignments() -> None:
+    assert CanvasText.sanitize("api_key=private123 password: hidden") == (
+        "api_key=[redacted] password: [redacted]"
+    )
+
+
 def test_grid_places_wide_glyphs_by_terminal_cell() -> None:
     grid = CanvasGrid(5, 1)
     grid.lock_text(0, 0, "界A", "label")
