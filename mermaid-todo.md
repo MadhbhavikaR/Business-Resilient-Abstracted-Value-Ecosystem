@@ -89,7 +89,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with the two final Ruff formatting differences corrected; fresh CI verification is pending.
+**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with the final Ruff formatting issue corrected; fresh CI verification is pending.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -162,10 +162,10 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
-- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the final two formatting corrections committed at `3e3f743e`.
+- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the fit-test spacing correction and widget interaction tests.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
-- [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
+- [x] Cover mouse click and double-click, arrow-key movement, Tab, search, zoom, and viewport pan/clamping; Enter and Escape are covered.
 - [x] Test root → deployments → configuration context navigation and restoration.
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
