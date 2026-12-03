@@ -338,7 +338,9 @@ class WorkflowTaskExecutor:
         port = self._environment.run_port
         if port is None:
             if scope.get("runProgress"):
-                raise WorkflowError("checkpoint contains asynchronous run tasks but no host run port is configured")
+                raise WorkflowError(
+                    "checkpoint contains asynchronous run tasks but no host run port is configured"
+                )
             return
         progress_map = scope.setdefault("runProgress", {})
         active_keys: set[str] = set()
@@ -356,9 +358,15 @@ class WorkflowTaskExecutor:
         progress_map = scope.setdefault("runProgress", {})
         port = self._environment.run_port
         if progress_map and port is None:
-            raise WorkflowError("checkpoint contains asynchronous run tasks but no host run port is configured")
+            raise WorkflowError(
+                "checkpoint contains asynchronous run tasks but no host run port is configured"
+            )
         for path, progress in list(progress_map.items()):
-            if not isinstance(progress, dict) or progress.get("status") not in {"starting", "running", "completed"}:
+            if not isinstance(progress, dict) or progress.get("status") not in {
+                "starting",
+                "running",
+                "completed",
+            }:
                 raise WorkflowError(f"restored run progress for task '{path}' is invalid")
             if progress.get("status") != "running":
                 continue
@@ -396,7 +404,9 @@ class WorkflowTaskExecutor:
             if progress.get("status") == "starting":
                 handle = port.start(configuration, idempotency_key)
                 if not isinstance(handle, ProcessHandle) or not handle.process_id:
-                    raise WorkflowError(f"run port for task '{name}' must return a ProcessHandle with a process_id")
+                    raise WorkflowError(
+                        f"run port for task '{name}' must return a ProcessHandle with a process_id"
+                    )
                 deadline = scope.get("_deadline")
                 if deadline is not None:
                     remaining = max(0.0, deadline - time.monotonic())
