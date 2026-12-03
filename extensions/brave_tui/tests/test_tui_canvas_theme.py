@@ -2,8 +2,8 @@
 from __future__ import annotations
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
-from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
+from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 
 FLOW = "flowchart TD\nA[Start] --> B[Finish]\n"
 
@@ -15,7 +15,15 @@ def test_every_theme_defines_a_visible_selected_style() -> None:
 
 def test_theme_roles_remain_independent_from_rich_style_names() -> None:
     theme = CanvasTheme.named("default")
-    assert set(theme.styles) == {"node", "selected", "edge", "arrow", "label", "subgraph", "title"}
+    assert set(theme.styles) == {
+        "node",
+        "selected",
+        "edge",
+        "arrow",
+        "label",
+        "subgraph",
+        "title",
+    }
     assert theme.style("node") == "cyan"
     assert theme.style("edge") == "white"
 
