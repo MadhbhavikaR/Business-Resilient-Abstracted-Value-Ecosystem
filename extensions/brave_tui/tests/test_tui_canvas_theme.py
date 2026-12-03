@@ -2,6 +2,7 @@
 from __future__ import annotations
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
+from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 
 FLOW = "flowchart TD\nA[Start] --> B[Finish]\n"
@@ -28,3 +29,12 @@ def test_high_contrast_theme_is_available() -> None:
     theme = CanvasTheme.named("high-contrast")
     assert theme.style("selected") == "reverse bold"
     assert theme.style("label")
+
+
+def test_ascii_theme_uses_ascii_glyphs_in_the_interactive_sequence_view() -> None:
+    source = "sequenceDiagram\nAlice->>Bob: Hello\n"
+    service = CanvasService()
+    options = CanvasRenderOptions(theme="ascii")
+    session = CanvasViewerSession(service, service.parse(source, options), options)
+
+    assert all(line.plain.isascii() for line in session.lines())
