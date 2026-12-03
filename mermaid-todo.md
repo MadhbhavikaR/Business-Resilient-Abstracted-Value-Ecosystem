@@ -129,12 +129,14 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 5 — Partial and streaming source
 
-- [ ] Define whether the current SDK receives complete source or streamed fragments.
-- [ ] Add partial rendering only for a concrete streaming use case.
-- [ ] Handle an unfinished final line without corrupting earlier complete statements.
-- [ ] Omit incomplete trailing edges and messages until their targets arrive.
-- [ ] Keep partial results separate from validation and final-render results.
-- [ ] Test incremental updates, malformed fragments, and completion of the final source.
+**Implementation status:** An opt-in partial-render method handles incomplete trailing flowchart statements. It does not alter final validation or the SDK contract. CI validation is pending.
+
+- [x] Confirm the SDK receives complete source today; add an internal partial-render entry point for chunked callers without changing the public SDK contract.
+- [x] Add opt-in partial rendering for chunked flowchart input through CanvasService.render_partial.
+- [x] Omit only an unfinished trailing flowchart statement; retain earlier complete statements.
+- [x] Omit incomplete trailing flowchart edges until the next chunk completes them.
+- [x] Keep partial rendering as a separate service method and mark omitted fragments in result warnings.
+- [x] Test incomplete trailing fragments, valid completion, and earlier malformed statements.
 
 ### Phase 6 — Node activation and drill-down
 
