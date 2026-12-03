@@ -64,10 +64,8 @@ class CanvasTextDiagramParser:
                 continue
             if diagram_type == "gantt" and _GANTT_DIRECTIVE.match(text):
                 directive = text.split(None, 1)[0]
-                warnings.append(
-                    f"line {number}: {directive} is retained as metadata "
-                    "but not plotted"
-                )
+                metadata = f"line {number}: {directive} is retained as metadata"
+                warnings.append(f"{metadata} but not plotted")
                 continue
             section = _SECTION.match(text)
             if section:
