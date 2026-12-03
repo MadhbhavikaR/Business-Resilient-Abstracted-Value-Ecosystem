@@ -828,7 +828,6 @@ do:
     assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
 
 
-
 def test_fork_branches_resume_from_their_own_checkpoints(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -907,7 +906,6 @@ do:
     final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert final_checkpoint is not None
     assert final_checkpoint["workflowContext"]["forkProgress"] == {}
-
 
 
 def test_competing_fork_restores_persisted_winner(tmp_path: Path, monkeypatch) -> None:
