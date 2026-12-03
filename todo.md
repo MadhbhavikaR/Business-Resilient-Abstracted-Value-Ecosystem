@@ -11,17 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `e142ff190c7927cdb12c9ffd106fb212c2cb9bed` — Ruff formatting correction |
-| Latest inspected CI run | [47053014345](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47053014345), head `f8b63c68` (before formatting correction) |
-| Ruff lint | PASS (run 47053014345) |
-| Ruff format | FAIL on one missing blank line in `test_workflow_runner.py`; corrected in `e142ff1`; fresh CI required |
-| Dependency audit + Bandit | PASS (run 47053014345; excludes the GitHub-release `serverlessworkflow-sdk` package from PyPI audit) |
-| Python 3.13 tests | IN PROGRESS at last inspection — run 47053014345 |
-| Python 3.14 tests | NOT SCHEDULED in run 47053014345 |
-| Core + extension distributions | NOT SCHEDULED in run 47053014345 |
+| PR branch head at review | `1f80ceb77caf00eda28ae2768f32069a16827dc1` — ISO 8601 duration support and regression tests |
+| Latest inspected CI run | [47054738000](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47054738000), current head |
+| Ruff lint + format | PENDING — run 47054738000 |
+| Dependency audit + Bandit | PENDING — run 47054738000 |
+| Python 3.13 tests | PENDING — run 47054738000 |
+| Python 3.14 tests | PENDING — run 47054738000 |
+| Core + extension distributions | PENDING — run 47054738000 |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47053014345 targets head `f8b63c68b329709604106e12b0485329602b2fbf`. Path classification and dependency/security scans passed. Ruff lint passed; Ruff format failed only because the added timeout test lacked one blank line. Commit `e142ff190c7927cdb12c9ffd106fb212c2cb9bed` adds that line. The Python 3.13 test job was still running at last inspection. Fresh CI on the formatting-correction head is required. Python 3.14 and distribution-build jobs were not scheduled in run 47053014345.
+**CI evidence note:** Run 47054738000 targets current head `1f80ceb77caf00eda28ae2768f32069a16827dc1` and was pending at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record the outcomes from run 47054738000 after it completes.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
