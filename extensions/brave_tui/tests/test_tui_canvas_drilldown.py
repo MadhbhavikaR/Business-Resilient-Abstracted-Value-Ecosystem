@@ -22,7 +22,7 @@ class _Provider:
             return DiagramCanvasDetail(
                 "configuration",
                 "Deployment configuration",
-                fields=(("replicas", "3"), ("region", "primary")),
+                fields=(("replicas", "3"), ("region", "primary"), ("token", "must-not-display")),
             )
         return None
 
@@ -67,6 +67,8 @@ def test_drilldown_uses_stable_ids_and_restores_parent_selection_and_viewport() 
     session.select("configuration")
     assert session.activate((2, 1))
     assert "replicas: 3" in session.inspect()
+    assert "token: [redacted]" in session.inspect()
+    assert "must-not-display" not in session.inspect()
     assert session.breadcrumbs[-1] == "Deployment configuration"
     assert session.back()
     assert session.context_id == "deployments"
