@@ -10,6 +10,7 @@ from lark.exceptions import UnexpectedInput
 from brave_tui.tui_canvas.brave_tui_canvas_grammar import STATEMENT_GRAMMAR
 from brave_tui.tui_canvas.brave_tui_canvas_architecture_parser import CanvasArchitectureParser
 from brave_tui.tui_canvas.brave_tui_canvas_block_parser import CanvasBlockParser
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_parser import CanvasTextDiagramParser
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
@@ -69,7 +70,7 @@ class CanvasParser:
         """Build the statement grammar."""
         self._grammar = Lark(STATEMENT_GRAMMAR, parser="lalr", lexer="contextual", start="start")
 
-    def parse(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram:
+    def parse(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram | CanvasTextDiagram:
         """Return the diagram that ``source`` describes.
 
         Args:
