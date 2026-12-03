@@ -28,7 +28,7 @@ The implementation lives in `extensions/brave_tui/src/brave_tui/tui_canvas/`. Th
 
 | Module | Responsibility |
 |---|---|
-| `brave_tui_canvas_parser.py` and parser modules | Parse flowchart, state, ER, class, and sequence source into BRAVE semantic models. |
+| `brave_tui_canvas_parser.py` and parser modules | Parse flowchart, state, ER, class, sequence, mindmap, architecture-beta, and block-beta source into BRAVE semantic models. |
 | `brave_tui_canvas_diagram.py` and related models | Store nodes, edges, subgraphs, styles, and source metadata. |
 | `brave_tui_canvas_metrics.py` | Compute label text and node dimensions for each detail level. |
 | `brave_tui_canvas_layout_engine.py` and layout modules | Place nodes, subgraphs, edge routes, and edge labels. |
