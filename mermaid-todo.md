@@ -112,7 +112,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Keep the existing default, monochrome, ASCII, and high-contrast themes; add tests for their role contracts.
 - [x] Ensure selected-node styling remains visible in every theme.
 - [x] Add theme contract tests and verify ASCII theme glyph output; add full snapshot coverage in the final regression phase.
-- [ ] Evaluate configurable arrowhead styles after render-only diagram types; retain current direction-correct arrowheads in the meantime.
+- [x] Add configurable filled, open, and chevron arrowhead styles to CLI, render options, static rendering, sequence rendering, and the viewer; direction remains independent of style.
 - [x] Verify Markdown/HTML label cleanup through CanvasText sanitization and line-break handling tests.
 
 ### Phase 4 — Parser and diagram coverage
