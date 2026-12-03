@@ -52,7 +52,7 @@ def test_commands_are_named_and_described(commands: dict[str, CliCommand]) -> No
 
 
 def test_per_workflow_inputs_are_flags_with_enum_choices(commands: dict[str, CliCommand]) -> None:
-    command = commands["workflow-dsl-demo:sdk_onboarding:inputs"]
+    command = commands["workflow-dsl-demo:sdk-onboarding:inputs"]
     flags = {parameter.name: parameter for parameter in command.parameters}
 
     assert {"developer", "track", "snippet_key", "input_json"} <= set(flags)
@@ -62,7 +62,7 @@ def test_per_workflow_inputs_are_flags_with_enum_choices(commands: dict[str, Cli
 
 
 def test_per_workflow_flag_values_reach_the_resolver(commands: dict[str, CliCommand]) -> None:
-    result = commands["workflow-dsl-demo:sdk_onboarding:inputs"].invoke({"track": "ui"})
+    result = commands["workflow-dsl-demo:sdk-onboarding:inputs"].invoke({"track": "ui"})
 
     assert result.exit_code == 0
     assert result.data["inputs"]["track"] == "ui"
@@ -70,9 +70,9 @@ def test_per_workflow_flag_values_reach_the_resolver(commands: dict[str, CliComm
 
 
 def test_per_workflow_save_command_uses_the_same_flags(commands: dict[str, CliCommand]) -> None:
-    save = commands["workflow-dsl-demo:sdk_onboarding:inputs:save"]
+    save = commands["workflow-dsl-demo:sdk-onboarding:inputs:save"]
 
-    inputs = commands["workflow-dsl-demo:sdk_onboarding:inputs"]
+    inputs = commands["workflow-dsl-demo:sdk-onboarding:inputs"]
     assert [parameter.name for parameter in save.parameters] == [
         parameter.name for parameter in inputs.parameters
     ]
@@ -103,12 +103,12 @@ def test_workflows_lists_declared_inputs(commands: dict[str, CliCommand]) -> Non
 
     assert result.exit_code == 0
     workflows = {item["id"]: item for item in result.data["workflows"]}
-    names = [item["name"] for item in workflows["sdk_onboarding"]["inputs"]]
+    names = [item["name"] for item in workflows["sdk-onboarding"]["inputs"]]
     assert names == ["developer", "track", "snippet_key"]
 
 
 def test_inputs_uses_defaults_when_no_values_given(commands: dict[str, CliCommand]) -> None:
-    result = commands["workflow-dsl-demo:inputs"].invoke({"workflow_id": "sdk_onboarding"})
+    result = commands["workflow-dsl-demo:inputs"].invoke({"workflow_id": "sdk-onboarding"})
 
     assert result.exit_code == 0
     assert result.data["inputs"] == {
@@ -123,7 +123,7 @@ def test_inputs_reads_json_from_file_path(commands: dict[str, CliCommand], tmp_p
     input_file.write_text('{"track": "ui"}', encoding="utf-8")
 
     result = commands["workflow-dsl-demo:inputs"].invoke(
-        {"workflow_id": "sdk_onboarding", "input_json": str(input_file)}
+        {"workflow_id": "sdk-onboarding", "input_json": str(input_file)}
     )
 
     assert result.exit_code == 0
@@ -135,7 +135,7 @@ def test_inputs_rejects_dash_as_stdin_marker(
 ) -> None:
     monkeypatch.setattr(sys, "stdin", io.StringIO('{"track": "ui"}'))
 
-    result = commands["workflow-dsl-demo:inputs"].invoke({"workflow_id": "sdk_onboarding", "input_json": "-"})
+    result = commands["workflow-dsl-demo:inputs"].invoke({"workflow_id": "sdk-onboarding", "input_json": "-"})
 
     assert result.exit_code == 2
     assert "--input-json '-' is neither inline JSON nor an existing file" in result.text
@@ -144,7 +144,7 @@ def test_inputs_rejects_dash_as_stdin_marker(
 
 def test_inputs_reports_bad_value_with_fix_and_usage_exit(commands: dict[str, CliCommand]) -> None:
     result = commands["workflow-dsl-demo:inputs"].invoke(
-        {"workflow_id": "sdk_onboarding", "input_json": '{"track": "bogus"}'}
+        {"workflow_id": "sdk-onboarding", "input_json": '{"track": "bogus"}'}
     )
 
     assert result.exit_code == 2
@@ -162,7 +162,7 @@ def test_inputs_reports_unknown_workflow_with_usage_exit(commands: dict[str, Cli
 def test_tui_dsl_rejects_token_without_equals(monkeypatch: pytest.MonkeyPatch) -> None:
     extension = _tui_extension(monkeypatch)
 
-    message = extension._handle_dsl(object(), ["sdk_onboarding", "track"])
+    message = extension._handle_dsl(object(), ["sdk-onboarding", "track"])
 
     assert message == "invalid input 'track': expected key=value"
 
@@ -170,7 +170,7 @@ def test_tui_dsl_rejects_token_without_equals(monkeypatch: pytest.MonkeyPatch) -
 def test_tui_dsl_reports_bad_value_without_running(monkeypatch: pytest.MonkeyPatch) -> None:
     extension = _tui_extension(monkeypatch)
 
-    message = extension._handle_dsl(object(), ["sdk_onboarding", "track=bogus"])
+    message = extension._handle_dsl(object(), ["sdk-onboarding", "track=bogus"])
 
     assert message.startswith("dsl workflow failed:")
     assert "track" in message

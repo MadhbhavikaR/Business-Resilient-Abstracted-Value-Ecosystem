@@ -18,7 +18,7 @@ LOCAL_DIR=""
 AGENTIC=""
 HARNESSES=""
 NON_INTERACTIVE="no"
-MIN_PYTHON_VERSION="3.11"
+MIN_PYTHON_VERSION="3.13"
 
 usage() {
   cat <<'USAGE'
@@ -191,7 +191,7 @@ if [[ "$interactive" == "yes" && -d "$VENV_DIR" ]]; then
   fi
 fi
 
-if [[ -x "$VENV_PYTHON" ]] && ! "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+if [[ -x "$VENV_PYTHON" ]] && ! "$VENV_PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)'; then
   echo "Existing $VENV_DIR uses Python $("$VENV_PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')."
   echo "brave-core requires Python >=$MIN_PYTHON_VERSION. Recreating $VENV_DIR."
   rm -rf "$VENV_DIR"
@@ -327,13 +327,6 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
-# Match the PyYAML override in the repository root pyproject.toml. The installer
-# installs standalone wheels, so uv cannot read that project-level setting.
-# serverlessworkflow-sdk currently pins PyYAML 6.0, which conflicts with BRAVE's
-# minimum supported version. Keep the override active for every install source.
-override_file="$tmp_dir/uv-overrides.txt"
-printf '%s\n' 'pyyaml>=6.0.4,<7' > "$override_file"
-
 # One line per provided wheel: prefix, wheel path ("-" when pypi installed it), and source label.
 found_file="$tmp_dir/found.tsv"
 : > "$found_file"
@@ -366,7 +359,7 @@ install_from_pypi() {
     return 0
   fi
   echo "Installing from pypi: ${names[*]}"
-  uv --system-certs pip install --python "$VENV_PYTHON" --override "$override_file" "${names[@]}" || return 1
+  uv --system-certs pip install --python "$VENV_PYTHON" "${names[@]}" || return 1
   while IFS= read -r prefix; do
     [[ -z "$prefix" ]] && continue
     record_wheel "$prefix" "-" "pypi"
@@ -744,7 +737,7 @@ ensure_copilot_runtime() {
     echo "copilot: runtime found at COPILOT_CLI_PATH."
     return 0
   fi
-  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
+  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
   if [[ -n "$cached" ]]; then
     echo "copilot: runtime found at $cached."
     return 0
@@ -763,11 +756,11 @@ ensure_copilot_runtime() {
     echo "copilot: download skipped. fix: $COPILOT_FIX"
     return 0
   fi
-  if ! (cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" --with truststore python -c "import runpy, sys, truststore; truststore.inject_into_ssl(); sys.argv = ['copilot', 'download-runtime']; runpy.run_module('copilot', run_name='__main__', alter_sys=True)"); then
+  if ! (cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" --with truststore python -c "import runpy, sys, truststore; truststore.inject_into_ssl(); sys.argv = ['copilot', 'download-runtime']; runpy.run_module('copilot', run_name='__main__', alter_sys=True)"); then
     echo "copilot: download failed. Read the error above. fix: $COPILOT_FIX"
     return 0
   fi
-  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.11 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
+  cached="$(cd "$HOME" && uv --system-certs run --no-project --python 3.13 --with "$COPILOT_SDK_SPEC" python -c "$COPILOT_LOCATE_PY" 2>/dev/null || true)"
   if [[ -n "$cached" ]]; then
     echo "copilot: runtime installed at $cached."
     return 0

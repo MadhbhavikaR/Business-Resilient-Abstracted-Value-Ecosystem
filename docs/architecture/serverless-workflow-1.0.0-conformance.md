@@ -1,0 +1,84 @@
+# Serverless Workflow Specification 1.0.0 conformance
+
+This document is the acceptance contract for the BRAVE workflow runtime migration. The PR must remain a draft until every applicable requirement below is implemented and verified. A parsed SDK model is not evidence of runtime conformance.
+
+## Normative source of truth
+
+- Specification release: [v1.0.0](https://github.com/open-workflow-specification/specification/tree/v1.0.0)
+- Pinned specification commit: `9de4c031fa08023e7a6863a2769910c6654f7df3`
+- Normative workflow schema: `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml`
+- Conformance Test Kit (CTK): [v1.0.0 CTK](https://github.com/open-workflow-specification/specification/tree/v1.0.0/ctk)
+
+Do not silently move to 1.0.1, 1.0.2, 1.0.3, or 1.1.0 semantics while claiming 1.0.0 conformance. A later specification version requires a separate, explicit compatibility decision.
+
+## Current implementation progress (not conformance sign-off)
+
+The branch has a recursive task-tree executor wired into `WorkflowRunner`. Implemented paths now include `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. Event, process, and non-HTTP standard-call integrations are explicit host ports; no arbitrary shell/container execution is performed by the engine itself. The runner also handles task-level `if`, task input mapping, workflow/task output and export mapping, JSON Schema 2020-12 validation for these data mappings, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
+
+Task timeout definitions resolve inline or by name through `use.timeouts`. Duration parsing accepts the schema's inline duration object and ISO 8601 duration expression, including calendar years and months. The normative 1.0.0 `wait` schema accepts durations, not absolute timestamps; timestamp waits are not a missing 1.0.0 feature. Parent deadlines are inherited by nested task lists, loop iterations, fork branches, and listen waits. The executor checks deadlines before and after task execution and during built-in wait/listen loops. A synchronous host adapter remains responsible for interrupting its own in-flight operation; timeout checks cannot pre-empt a blocking adapter. This is partial timeout enforcement, not full lifecycle conformance.
+
+Fork branches execute concurrently with isolated scopes and deterministic result ordering; competing forks select the first successful branch. Branch-local checkpoints preserve partial progress and a competing fork's winner across restart. Event emission creates CloudEvent envelopes with deterministic per-run/task IDs. Listen supports `one`, `any`, and `all` filters, correlation values, read modes, timeout/cancellation, per-delivery checkpoint-before-ack, and a `foreach` task list. Run tasks delegate to a host-controlled `RunPort`. For `await: false`, the adapter starts processes with stable run/task idempotency keys, returns durable process handles, and resolves completed results after restart. The workflow checkpoints handles and reconciles process completion on resume. Hosts must enforce a maximum process lifetime, apply task-deadline expiry, terminate orphan processes that are absent from checkpointed idempotency keys, and cancel all processes for a failed or cancelled run. These host operations must be idempotent. The engine cannot guarantee these host-side properties. Standard OpenAPI, gRPC, AsyncAPI, A2A, and MCP calls can be routed through a host `StandardCallPort`; protocol-specific adapters are not included yet.
+
+Checkpoints preserve completed task paths, the previous task output/input, workflow context, task results/transitions, partial listen progress, asynchronous process handles, and absolute deadlines for in-progress duration waits. Duration waits checkpoint their deadline before sleeping. Resume restores that deadline and waits only for the remaining time. Tests cover duration-wait recovery, nested-task resume, named transitions, concurrent fork execution, event emission, listen recovery after an acknowledged event, task input/output mapping, and workflow output. This remains partial: full specification runtime-expression contexts/modes, all task semantics and combinations, reusable functions/errors/retry/timeouts/authentication/secrets/catalogs, non-blocking run lifecycle, complete fork race/error/join edge cases, full protocol implementations, and official CTK execution remain outstanding. No task row below is marked complete until its full acceptance criteria and CTK coverage pass.
+
+## Conformance gates
+
+### Definition and validation
+
+- [x] Vendor the official 1.0.0 workflow JSON Schema.
+- [x] Validate raw YAML against Draft 2020-12 before SDK model construction.
+- [ ] Run the schema's full positive and negative validation corpus.
+- [ ] Validate all schema-defined reusable components and references.
+- [ ] Verify semantic constraints not expressible in JSON Schema.
+- [ ] Verify YAML duplicate-key handling and reject ambiguous documents.
+- [ ] Verify deterministic, actionable validation diagnostics.
+- [ ] Preserve unknown extension metadata where the specification permits it.
+
+### Required task kinds
+
+Every task kind below must be executable at top level and when nested wherever the specification permits. Each must have success, failure, cancellation/timeout where applicable, input/output/export, conditional skip, and flow-directive tests.
+
+| Task kind | Required coverage | Status |
+|---|---|---|
+| `call` | HTTP, OpenAPI, gRPC, AsyncAPI, A2A and registered extension calls; request/response mapping; authentication; errors | [ ] |
+| `do` | Nested ordered task lists and task scoping | [ ] |
+| `emit` | CloudEvent construction, metadata, payload, dispatch failures | [ ] |
+| `for` | Collection expressions, item/index variables, sequential iteration, loop output/export | [ ] |
+| `fork` | Concurrent branches, compete/non-compete semantics, joins, branch errors | [ ] |
+| `listen` | Event subscriptions, filters, consumption policies, correlation, timeout/cancellation | [ ] |
+| `raise` | Standard and custom errors, data, propagation and catch behavior | [ ] |
+| `run` | Container, shell, script and nested workflow processes, arguments/environment/stdin/output, awaited and non-awaited lifecycle recovery | [ ] |
+| `set` | Runtime-expression evaluation and context mutation | [ ] |
+| `switch` | Ordered conditions, default cases, nested tasks and flow directives | [ ] |
+| `try` | Try/catch/finally, error filters, retries, backoff, recovery and propagation | [ ] |
+| `wait` | Duration waits, suspension/resumption and timeout behavior | [ ] |
+
+### Cross-cutting runtime semantics
+
+- [ ] Implement the specification's runtime-expression language and evaluation modes; the first jq-based evaluator is in place, but full expression context and mode semantics remain incomplete.
+- [ ] Complete workflow/task input, output and export transformations and their schemas across every task kind and runtime-expression mode (the core mappings and JSON Schema 2020-12 validation paths are present).
+- [ ] Implement workflow context, task input, task output, and iteration/branch scopes.
+- [ ] Implement task-level `if`, `timeout`, and `then` directives. Inline and named task deadlines now propagate through nested execution and are checked at executor boundaries; interruptible adapter deadlines, complete workflow-level timeout semantics, and durable timeout recovery remain open.
+- [ ] Implement all flow directives and their scope/termination behavior.
+- [ ] Implement reusable functions, errors, retry policies, timeouts, authentication, secrets, catalogs, and extensions.
+- [ ] Implement error types and required status semantics.
+- [ ] Implement lifecycle events and event payload contracts.
+- [ ] Complete durable suspension/resumption for waits, listens, long-running calls, and nested/parallel work (listen progress is checkpointed; fork branch-level recovery and host-specific asynchronous process execution and cancellation policy remain outstanding).
+- [ ] Define and test at-least-once/idempotency behavior for side-effecting tasks and checkpoint recovery.
+- [ ] Enforce cancellation, execution budgets, timeouts, and resource limits without changing specification semantics.
+- [ ] Keep BRAVE `brave://` operations as an extension call target; do not require every standard call to use it.
+
+### Conformance tests
+
+- [ ] Import and run every applicable 1.0.0 CTK feature scenario.
+- [ ] Add BRAVE integration tests for each extension call target.
+- [ ] Add cross-product tests for nested tasks, data flow, errors, and flow directives.
+- [ ] Add deterministic concurrency tests for fork/join and event consumption.
+- [ ] Add persistence/restart tests for every suspendable task kind.
+- [ ] Add fuzz/property tests for expression evaluation, schema validation, and task-tree traversal.
+- [ ] Run the complete suite on Python 3.13 and 3.14.
+- [ ] Publish a generated conformance report in CI.
+
+## Merge policy
+
+The PR remains draft until all checkboxes are complete, all applicable CTK scenarios pass, and CI is green. If a feature is optional or explicitly implementation-defined in 1.0.0, document the exact normative basis and test the selected behavior. Do not label a task kind unsupported and do not silently ignore valid specification fields.

@@ -1,4 +1,4 @@
-"""Kinds of operation that a Serverless function can name."""
+"""Kinds of operation that a Serverless Workflow task can invoke."""
 
 from __future__ import annotations
 
@@ -6,16 +6,15 @@ from enum import Enum
 
 
 class OperationKind(str, Enum):
-    """Operation categories that the runtime knows how to execute.
-
-    Attributes:
-        CAPABILITY: Calls a named capability provided by another extension.
-        COMMAND: Runs a command through the command host.
-        HARNESS: Sends a bounded prompt to an AI harness.
-        VALIDATE: Checks a value against a JSON Schema.
-    """
+    """Standard call targets and BRAVE extension operation categories."""
 
     CAPABILITY = "capability"
     COMMAND = "command"
     HARNESS = "harness"
     VALIDATE = "validate"
+    HTTP = "http"
+    OPENAPI = "openapi"
+    GRPC = "grpc"
+    ASYNCAPI = "asyncapi"
+    A2A = "a2a"
+    MCP = "mcp"

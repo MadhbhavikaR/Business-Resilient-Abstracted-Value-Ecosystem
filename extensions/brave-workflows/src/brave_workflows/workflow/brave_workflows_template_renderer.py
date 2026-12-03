@@ -1,4 +1,4 @@
-"""Renders ``${ .inputs.x }`` and ``${ .steps.x }`` expressions in arguments."""
+"""Evaluates Serverless Workflow runtime expressions with jq."""
 
 from __future__ import annotations
 
@@ -6,22 +6,28 @@ import json
 import re
 from typing import Any
 
-from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+import jq
 
-_WHOLE_EXPRESSION = re.compile(r"^\s*\$\{\s*(\.[A-Za-z0-9_.\-]+)\s*\}\s*$")
-_EMBEDDED_EXPRESSION = re.compile(r"\$\{\s*(\.[A-Za-z0-9_.\-]+)\s*\}")
+from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 
 
 class TemplateRenderer:
-    """Resolves expressions against a scope such as ``{"inputs": ..., "steps": ...}``.
+    """Evaluate `${ ... }` expressions against a JSON-compatible scope.
 
-    A string that is one expression keeps the native type of the value.
-    An expression inside a longer string is replaced by its text form.
-    An unresolved path is an error, never an empty value.
+    Whole-string expressions preserve their JSON type. Expressions embedded
+    in text are rendered as compact JSON where necessary. The expression
+    language is jq; this deliberately avoids the former path-only regex
+    substitution, which could not implement the specification's expression
+    semantics.
     """
 
+    def __init__(self, mode: str = "strict") -> None:
+        if mode not in {"strict", "loose"}:
+            raise ValueError("expression mode must be 'strict' or 'loose'")
+        self._mode = mode
+
     def render(self, value: Any, scope: dict[str, Any]) -> Any:
-        """Return a copy of ``value`` with every expression resolved."""
+        """Return a recursively rendered copy of a JSON-compatible value."""
         if isinstance(value, str):
             return self._render_string(value, scope)
         if isinstance(value, dict):
@@ -31,23 +37,77 @@ class TemplateRenderer:
         return value
 
     def _render_string(self, text: str, scope: dict[str, Any]) -> Any:
-        whole = _WHOLE_EXPRESSION.match(text)
-        if whole is not None:
-            return self._resolve(whole.group(1), scope)
-        return _EMBEDDED_EXPRESSION.sub(
-            lambda match: self._as_text(self._resolve(match.group(1), scope)), text
-        )
+        spans = self._expression_spans(text)
+        if not spans:
+            return text
+        if len(spans) == 1 and spans[0] == (0, len(text)):
+            return self._evaluate(text[2:-1].strip(), scope)
 
-    def _resolve(self, path: str, scope: dict[str, Any]) -> Any:
-        current: Any = scope
-        for segment in path.lstrip(".").split("."):
-            if not isinstance(current, dict) or segment not in current:
-                raise WorkflowError(f"unresolved expression: ${{ {path} }}")
-            current = current[segment]
-        return current
+        pieces: list[str] = []
+        cursor = 0
+        for start, end in spans:
+            pieces.append(text[cursor:start])
+            expression = text[start + 2 : end - 1].strip()
+            pieces.append(self._as_text(self._evaluate(expression, scope)))
+            cursor = end
+        pieces.append(text[cursor:])
+        return "".join(pieces)
+
+    def _evaluate(self, expression: str, scope: dict[str, Any]) -> Any:
+        variables = {
+            name: value for name, value in scope.items() if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
+        }
+        try:
+            results = jq.compile(expression, args=variables).input_value(scope).all()
+        except Exception as error:
+            raise WorkflowError(f"invalid runtime expression '{expression}': {error}") from error
+
+        if not results:
+            if self._mode == "strict":
+                raise WorkflowError(f"runtime expression '{expression}' produced no result")
+            return None
+        if len(results) == 1:
+            return results[0]
+        return results
+
+    @staticmethod
+    def _expression_spans(text: str) -> list[tuple[int, int]]:
+        """Find balanced `${...}` spans without treating quoted braces as syntax."""
+        spans: list[tuple[int, int]] = []
+        cursor = 0
+        while True:
+            start = text.find("${", cursor)
+            if start < 0:
+                return spans
+            index = start + 2
+            depth = 0
+            quote: str | None = None
+            escaped = False
+            while index < len(text):
+                char = text[index]
+                if quote is not None:
+                    if escaped:
+                        escaped = False
+                    elif char == "\\":
+                        escaped = True
+                    elif char == quote:
+                        quote = None
+                elif char in {'"', "'"}:
+                    quote = char
+                elif char == "{":
+                    depth += 1
+                elif char == "}":
+                    if depth == 0:
+                        spans.append((start, index + 1))
+                        cursor = index + 1
+                        break
+                    depth -= 1
+                index += 1
+            else:
+                raise WorkflowError(f"unterminated runtime expression in '{text}'")
 
     @staticmethod
     def _as_text(value: Any) -> str:
         if isinstance(value, str):
             return value
-        return json.dumps(value, sort_keys=True)
+        return json.dumps(value, separators=(",", ":"), ensure_ascii=False)

@@ -1,10 +1,10 @@
 name: brave-harness-copilot
 description: Adds the GitHub Copilot CLI harness for agents.invoke.copilot.
-version: "1.0.0"
-sdk: ">=0.1,<0.2"
+version: "1.0.1"
+sdk: ">=0.1,<0.3"
 entry_point: brave_harness_copilot.brave_harness_copilot_extension:CopilotHarnessExtension
 dependencies:
   - name: brave_tui
-    version: "0.1.0"
+    version: "0.1.1"
 capabilities:
   - agents.invoke.copilot

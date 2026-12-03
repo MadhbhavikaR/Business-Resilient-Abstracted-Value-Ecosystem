@@ -46,7 +46,7 @@ Read the docs in this order before you change code:
 
 - Use `uv` with `--system-certs` for every Python command. Example: `uv run --system-certs pytest -q`.
 - Declare Python dependencies only in `pyproject.toml` or in the extension `pyproject.toml`.
-- The Python floor is 3.11. Do not lower it.
+- The Python floor is 3.13. Do not lower it.
 - Use one class per Python module. Do not add a second class to an existing file.
 - Name every file in an extension with the extension name as its prefix.
 - Every extension directory that contains `extension.yaml` must contain `resources/help/README.md`.

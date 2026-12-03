@@ -57,18 +57,20 @@ DSL location:
 
 - `workflows/*.yaml` in this extension
 
-The DSL supports:
+The DSL uses Serverless Workflow Specification 1.0 and the SDK v2.0.0:
 
-- Serverless Workflow SDK definitions (`specVersion: "0.8"`)
-- `operation` states, `functionRef` calls, and `actionDataFilter.results` output mapping
-- `${ .inputs.* }` and `${ .steps.* }` interpolation inside arguments
-- BRAVE operation adapters:
-  - `brave://capability/<capability-id>`
-  - `brave://command`
+- A workflow starts with `document.dsl: "1.0.0"`, `document.namespace`, `document.name`, and `document.version`.
+- Tasks are declared in the ordered `do` list.
+- Each supported task uses `call: brave://...` and passes arguments through `with`.
+- Use `output.as` to store a result under `steps.<name>`.
+- Use `document.metadata.brave.inputs` and `document.metadata.brave.inputSchema` for input defaults and validation.
+- The current demo runner supports sequential BRAVE calls. It does not implement branching, parallel tasks, loops, or all Specification 1.0 task kinds.
 
 Validation:
 
-- All workflow files are parsed and validated by `serverlessworkflow.sdk` through `brave_core_sdk.workflow.ServerlessWorkflowCatalog`.
+- The SDK parses the 1.0 document and constructs typed task objects.
+- `brave_core_sdk.workflow.ServerlessWorkflowCatalog` checks BRAVE's runtime contract and rejects unsupported non-`brave://` calls.
+- Full normative schema validation and full Specification 1.0 execution support are not claimed.
 
 Screen composition:
 

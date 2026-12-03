@@ -39,7 +39,7 @@ def _service(tmp_path: Path) -> WorkflowService:
 def test_list_workflows_reports_sample(tmp_path: Path) -> None:
     listing = _service(tmp_path).list_workflows()
 
-    assert any("draft_summary" in str(item) for item in listing)
+    assert any("draft-summary" in str(item) for item in listing)
 
 
 def test_run_rejects_unknown_workflow(tmp_path: Path) -> None:
@@ -49,7 +49,7 @@ def test_run_rejects_unknown_workflow(tmp_path: Path) -> None:
 
 def test_run_rejects_inputs_that_fail_schema(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
-        _service(tmp_path).run("draft_summary", {"topic": 5})
+        _service(tmp_path).run("draft-summary", {"topic": 5})
 
 
 def test_capability_port_routes_to_service_method() -> None:
@@ -87,7 +87,7 @@ def test_resume_rejects_run_that_already_succeeded(tmp_path: Path) -> None:
         "run-done",
         {
             "runId": "run-done",
-            "workflowId": "draft_summary",
+            "workflowId": "draft-summary",
             "status": "succeeded",
             "inputs": {"topic": "BRAVE"},
             "steps": {},
@@ -105,7 +105,7 @@ def test_resume_rejects_running_run_with_fresh_heartbeat(tmp_path: Path) -> None
         "run-live",
         {
             "runId": "run-live",
-            "workflowId": "draft_summary",
+            "workflowId": "draft-summary",
             "status": "running",
             "inputs": {"topic": "BRAVE"},
             "steps": {},
@@ -124,7 +124,7 @@ def test_resume_rejects_checkpoint_without_inputs(tmp_path: Path) -> None:
         "run-old",
         {
             "runId": "run-old",
-            "workflowId": "draft_summary",
+            "workflowId": "draft-summary",
             "status": "failed",
             "steps": {},
             "position": {"stateName": "Draft", "actionIndex": 0},

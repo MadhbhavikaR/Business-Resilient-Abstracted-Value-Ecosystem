@@ -1,0 +1,1122 @@
+"""Recursive executor for Serverless Workflow 1.0 task trees.
+
+This module owns task-tree traversal and task scopes. Call implementations stay
+behind StepHandler ports. Completed task paths and the workflow context are
+checkpointed after each task so a restarted run can skip completed work.
+"""
+
+from __future__ import annotations
+
+import calendar
+import copy
+import re
+import threading
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from collections.abc import Callable
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
+from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult
+from brave_workflows.workflow.brave_workflows_step_call import StepCall
+from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
+from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
+from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
+from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
+
+Checkpoint = Callable[[str, dict[str, Any]], None]
+StepStarted = Callable[[str, str], None]
+StepCompleted = Callable[[str], None]
+
+_CONTINUE = "continue"
+_EXIT = "exit"
+_END = "end"
+
+
+class WorkflowTaskExecutor:
+    """Execute named tasks recursively with isolated lexical task scopes."""
+
+    def __init__(
+        self,
+        handlers: StepHandlerRegistry,
+        renderer: TemplateRenderer,
+        parser: OperationParser,
+        environment: StepEnvironment,
+        on_checkpoint: Checkpoint,
+        on_step_started: StepStarted,
+        on_step_completed: StepCompleted,
+        completed_paths: set[str] | None = None,
+    ) -> None:
+        self._handlers = handlers
+        self._renderer = renderer
+        self._parser = parser
+        self._environment = environment
+        self._on_checkpoint = on_checkpoint
+        self._on_step_started = on_step_started
+        self._on_step_completed = on_step_completed
+        self._completed_paths = set(completed_paths or ())
+
+    @property
+    def completed_paths(self) -> set[str]:
+        """Return completed task paths for checkpoint persistence."""
+        return set(self._completed_paths)
+
+    def execute(self, tasks: Any, scope: dict[str, Any], prefix: str = "") -> str:
+        """Execute a named task list; return continue, exit, or end."""
+        if not isinstance(tasks, list):
+            raise WorkflowError("task list must be an array of named task objects")
+        if not prefix and isinstance(scope.get("workflowInputSchema"), dict):
+            self._validate_schema(scope.get("input"), scope["workflowInputSchema"], "workflow input")
+        names: list[str] = []
+        for item in tasks:
+            if not isinstance(item, dict) or len(item) != 1:
+                raise WorkflowError("each task list item must contain exactly one named task")
+            names.append(str(next(iter(item))))
+        if len(names) != len(set(names)):
+            raise WorkflowError(f"task list contains duplicate task names: {names!r}")
+
+        index = 0
+        while index < len(tasks):
+            if self._environment.cancel_token.is_cancelled:
+                raise WorkflowCancelledError("workflow run was cancelled")
+            self._check_deadline("task list", scope)
+            item = tasks[index]
+            name, body = next(iter(item.items()))
+            path = f"{prefix}/{index}" if prefix else str(index)
+            if path in self._completed_paths:
+                scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
+                transition = scope["taskTransitions"].get(path)
+                if transition is not None:
+                    target_index = int(transition.rsplit("/", 1)[-1])
+                    if transition in self._completed_paths:
+                        del scope["taskTransitions"][path]
+                        self._on_checkpoint(path, self._snapshot_scope(scope))
+                    index = target_index
+                    continue
+                self._consume_target_transitions(path, scope)
+                index += 1
+                continue
+            self._environment.budget.spend_transition()
+            if not isinstance(body, dict):
+                raise WorkflowError(f"task '{name}' definition must be an object")
+            task_scope = self._task_scope(scope, name, path)
+            task_scope["_deadline"] = self._task_deadline(name, body, scope)
+            self._check_deadline(name, task_scope)
+            raw_input = copy.deepcopy(scope.get("input", scope["inputs"]))
+            task_scope["input"] = copy.deepcopy(raw_input)
+            task_scope["task"]["input"] = copy.deepcopy(raw_input)
+            if not self._condition(body.get("if"), task_scope):
+                self._apply_output_and_export(name, body, raw_input, task_scope)
+                skipped_output = body.get("output") or {}
+                if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
+                    self._validate_schema(
+                        task_scope["task"].get("output"),
+                        skipped_output["schema"],
+                        f"task '{name}' output",
+                    )
+                self._check_deadline(name, task_scope)
+                self._complete(path, name, raw_input, task_scope)
+                scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
+                scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
+                self._consume_target_transitions(path, task_scope)
+                index += 1
+                continue
+            input_config = body.get("input") or {}
+            if isinstance(input_config, dict) and "from" in input_config:
+                task_input = self._renderer.render(input_config["from"], task_scope)
+            else:
+                task_input = raw_input
+            if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
+                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
+            task_scope["input"] = copy.deepcopy(task_input)
+            task_scope["task"]["input"] = copy.deepcopy(task_input)
+
+            task_kind = self._task_kind(body)
+            operation_label = (
+                self._parser.parse(str(body["call"])).kind.value if task_kind == "call" else task_kind
+            )
+            is_composite = task_kind in {"do", "for", "fork", "try", "switch"}
+            task_scope["task"]["composite"] = is_composite
+            if not is_composite:
+                self._on_step_started(name, operation_label)
+            output, directive = self._execute_task(name, body, task_scope, path)
+            self._check_deadline(name, task_scope)
+            self._apply_output_and_export(name, body, output, task_scope)
+            output_config = body.get("output") or {}
+            if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
+                self._validate_schema(
+                    task_scope["task"].get("output"), output_config["schema"], f"task '{name}' output"
+                )
+            self._complete(path, name, output, task_scope)
+            self._consume_target_transitions(path, task_scope)
+            scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
+            scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
+
+            if directive == _END:
+                return _END
+            if directive == _EXIT:
+                return _EXIT
+            if directive not in {None, "", _CONTINUE}:
+                target = str(directive)
+                if target not in names:
+                    raise WorkflowError(f"task '{name}' flow directive references unknown task '{target}'")
+                target_index = names.index(target)
+                if target_index <= index:
+                    target_path = f"{prefix}/{target_index}" if prefix else str(target_index)
+                    self._completed_paths = {
+                        completed
+                        for completed in self._completed_paths
+                        if completed != target_path and not completed.startswith(target_path + "/")
+                    }
+                    for completed in tuple(scope["taskResults"]):
+                        if completed == target_path or completed.startswith(target_path + "/"):
+                            del scope["taskResults"][completed]
+                if target_path != path:
+                    scope["taskTransitions"][path] = target_path
+                    self._on_checkpoint(path, self._snapshot_scope(scope))
+                index = target_index
+                continue
+            index += 1
+        return _CONTINUE
+
+    def _execute_task(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> tuple[Any, str | None]:
+        kind = self._task_kind(task)
+        directive: str | None = None
+
+        if kind == "call":
+            operation_name = task["call"]
+            if not isinstance(operation_name, str):
+                raise WorkflowError(f"task '{name}' call target must be a string")
+            arguments = self._renderer.render(task.get("with", {}), scope)
+            if not isinstance(arguments, dict):
+                raise WorkflowError(f"task '{name}' with must evaluate to an object")
+            operation = self._parser.parse(operation_name)
+            call = StepCall(
+                step_name=name,
+                state_name=name,
+                operation=operation,
+                arguments=arguments,
+            )
+            output = self._handlers.get(operation.kind).handle(call, self._environment)
+            return output, self._directive(task)
+
+        if kind == "do":
+            directive = self.execute(task["do"], scope, f"{path}/do")
+            if directive == _EXIT:
+                directive = _CONTINUE
+            return scope.get("task", {}).get("output"), self._directive(task) or directive
+
+        if kind == "set":
+            values = self._renderer.render(task["set"], scope)
+            if not isinstance(values, dict):
+                raise WorkflowError(f"task '{name}' set must evaluate to an object")
+            scope["context"].update(copy.deepcopy(values))
+            return copy.deepcopy(values), self._directive(task)
+
+        if kind == "switch":
+            for case_item in task["switch"]:
+                _case_name, case = next(iter(case_item.items()))
+                condition = case.get("when")
+                if condition is None or self._condition(condition, scope):
+                    directive = str(case.get("then", _CONTINUE))
+                    break
+            return None, self._directive(task) or directive
+
+        if kind == "run":
+            return self._execute_run(name, task, scope, path), self._directive(task)
+
+        if kind == "emit":
+            return self._execute_emit(name, task, scope, path), self._directive(task)
+
+        if kind == "listen":
+            return self._execute_listen(name, task, scope, path), self._directive(task)
+
+        if kind == "fork":
+            return self._execute_fork(name, task, scope, path), self._directive(task)
+
+        if kind == "for":
+            config = task["for"]
+            values = self._renderer.render(config["in"], scope)
+            if not isinstance(values, list):
+                raise WorkflowError(f"task '{name}' for.in must evaluate to an array")
+            each_name = str(config.get("each", "item"))
+            index_name = str(config.get("at", "index"))
+            results: list[Any] = []
+            for loop_index, value in enumerate(values):
+                loop_scope = self._task_scope(scope, name, f"{path}/i{loop_index}")
+                loop_scope[each_name] = value
+                loop_scope[index_name] = loop_index
+                loop_scope["input"] = copy.deepcopy(value)
+                loop_scope["task"]["input"] = copy.deepcopy(value)
+                while_condition = task.get("while")
+                if while_condition is not None and not self._condition(while_condition, loop_scope):
+                    break
+                iteration_prefix = f"{path}/i{loop_index}/do"
+                loop_directive = self.execute(task["do"], loop_scope, iteration_prefix)
+                results.append(copy.deepcopy(loop_scope.get("task", {}).get("output")))
+                if loop_directive == _END:
+                    return results, _END
+                if loop_directive == _EXIT:
+                    break
+            return results, self._directive(task)
+
+        if kind == "try":
+            try:
+                directive = self.execute(task["try"], scope, f"{path}/try")
+            except (WorkflowCancelledError, WorkflowTimeoutError):
+                raise
+            except WorkflowError as error:
+                catch = task.get("catch", {})
+                error_name = str(catch.get("as", "error"))
+                scope[error_name] = {"message": str(error)}
+                catch_tasks = catch.get("do")
+                if catch_tasks is None:
+                    raise
+                when = catch.get("when")
+                except_when = catch.get("exceptWhen")
+                if when is not None and not self._condition(when, scope):
+                    raise
+                if except_when is not None and self._condition(except_when, scope):
+                    raise
+                directive = self.execute(catch_tasks, scope, f"{path}/catch")
+            if directive == _EXIT:
+                directive = _CONTINUE
+            return scope.get("task", {}).get("output"), self._directive(task) or directive
+
+        if kind == "raise":
+            error = task["raise"].get("error", {})
+            if isinstance(error, str):
+                message = error
+            else:
+                message = str(self._renderer.render(error, scope))
+            raise WorkflowError(f"workflow task '{name}' raised: {message}")
+
+        if kind == "wait":
+            progress_map = scope.setdefault("waitProgress", {})
+            progress = progress_map.get(path)
+            if progress is None:
+                deadline_at = datetime.now(timezone.utc) + timedelta(
+                    seconds=self._duration_seconds(task["wait"])
+                )
+                progress = {"deadlineAt": deadline_at.isoformat()}
+                progress_map[path] = progress
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            if not isinstance(progress, dict) or not isinstance(progress.get("deadlineAt"), str):
+                raise WorkflowError(f"task '{name}' restored wait progress is invalid")
+            try:
+                deadline_at = datetime.fromisoformat(progress["deadlineAt"])
+            except ValueError as error:
+                raise WorkflowError(f"task '{name}' restored wait deadline is invalid") from error
+            if deadline_at.tzinfo is None:
+                raise WorkflowError(f"task '{name}' restored wait deadline must include a timezone")
+            while True:
+                if self._environment.cancel_token.is_cancelled:
+                    raise WorkflowCancelledError("workflow run was cancelled")
+                self._check_deadline(name, scope)
+                remaining = (deadline_at - datetime.now(timezone.utc)).total_seconds()
+                if remaining <= 0:
+                    break
+                time.sleep(min(remaining, 0.1))
+            del progress_map[path]
+            return None, self._directive(task)
+
+        # These tasks need external runtime ports and lifecycle contracts; do
+        # not silently treat them as successful no-ops.
+        raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
+
+    def cleanup_orphaned_runs(self, scope: dict[str, Any]) -> None:
+        """Ask the host to terminate processes that the checkpoint does not own."""
+        port = self._environment.run_port
+        if port is None:
+            if scope.get("runProgress"):
+                raise WorkflowError(
+                    "checkpoint contains asynchronous run tasks but no host run port is configured"
+                )
+            return
+        progress_map = scope.setdefault("runProgress", {})
+        active_keys: set[str] = set()
+        for path, progress in progress_map.items():
+            if not isinstance(progress, dict):
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            key = progress.get("idempotencyKey")
+            if not isinstance(key, str) or not key:
+                raise WorkflowError(f"restored run progress for task '{path}' has no idempotencyKey")
+            active_keys.add(key)
+        port.cleanup_orphans(str(scope["runId"]), active_keys)
+
+    def reconcile_run_progress(self, scope: dict[str, Any]) -> None:
+        """Refresh host process state for asynchronous run tasks after restart."""
+        progress_map = scope.setdefault("runProgress", {})
+        port = self._environment.run_port
+        if progress_map and port is None:
+            raise WorkflowError(
+                "checkpoint contains asynchronous run tasks but no host run port is configured"
+            )
+        for path, progress in list(progress_map.items()):
+            if not isinstance(progress, dict) or progress.get("status") not in {
+                "starting",
+                "running",
+                "completed",
+            }:
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            if progress.get("status") != "running":
+                continue
+            process_id = progress.get("processId")
+            if not isinstance(process_id, str) or not process_id:
+                raise WorkflowError(f"restored run progress for task '{path}' has no processId")
+            result = port.get_result(process_id)
+            if result is not None:
+                if not isinstance(result, ProcessResult):
+                    raise WorkflowError(f"run port returned an invalid result for process '{process_id}'")
+                progress["status"] = "completed"
+                progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+
+    def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
+        """Delegate process execution to a host-controlled run adapter."""
+        port = self._environment.run_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses run but no host run port is configured")
+        configuration = self._renderer.render(task.get("run", {}), scope)
+        if not isinstance(configuration, dict):
+            raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
+        if configuration.get("await", True) is False:
+            progress_map = scope.setdefault("runProgress", {})
+            progress = progress_map.get(path)
+            idempotency_key = f"{scope['runId']}:{path}"
+            if progress is None:
+                progress = {"status": "starting", "idempotencyKey": idempotency_key}
+                progress_map[path] = progress
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            elif progress.get("idempotencyKey") != idempotency_key:
+                raise WorkflowError(f"task '{name}' restored an invalid asynchronous run idempotency key")
+            if progress.get("status") == "starting":
+                handle = port.start(configuration, idempotency_key)
+                if not isinstance(handle, ProcessHandle) or not handle.process_id:
+                    raise WorkflowError(
+                        f"run port for task '{name}' must return a ProcessHandle with a process_id"
+                    )
+                deadline = scope.get("_deadline")
+                if deadline is not None:
+                    remaining = max(0.0, deadline - time.monotonic())
+                    expires_at = datetime.now(timezone.utc) + timedelta(seconds=remaining)
+                    port.set_expiry(handle.process_id, expires_at.isoformat())
+                progress["processId"] = handle.process_id
+                progress["status"] = "running"
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            elif progress.get("status") not in {"running", "completed"}:
+                raise WorkflowError(f"task '{name}' restored an invalid asynchronous run state")
+            return None
+        result = port.execute(configuration)
+        if not isinstance(result, ProcessResult):
+            raise WorkflowError(f"run port for task '{name}' must return ProcessResult")
+        return_type = configuration.get("return", "stdout")
+        if return_type == "stdout":
+            return result.stdout
+        if return_type == "stderr":
+            return result.stderr
+        if return_type == "code":
+            return result.code
+        if return_type == "all":
+            return {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
+        if return_type == "none":
+            return None
+        raise WorkflowError(f"task '{name}' has unsupported run.return value {return_type!r}")
+
+    def _execute_emit(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> dict[str, Any]:
+        """Render and publish one CloudEvent envelope."""
+        port = self._environment.event_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses emit but no workflow event port is configured")
+        config = task.get("emit", {})
+        event_config = config.get("event", {}) if isinstance(config, dict) else {}
+        event = self._renderer.render(event_config.get("with", {}), scope)
+        if not isinstance(event, dict):
+            raise WorkflowError(f"task '{name}' emit.event.with must evaluate to an object")
+        if not isinstance(event.get("source"), str) or not event["source"]:
+            raise WorkflowError(f"task '{name}' emit event requires a non-empty source")
+        if not isinstance(event.get("type"), str) or not event["type"]:
+            raise WorkflowError(f"task '{name}' emit event requires a non-empty type")
+        envelope = copy.deepcopy(event)
+        envelope.setdefault("specversion", "1.0")
+        envelope.setdefault("id", str(uuid.uuid5(uuid.NAMESPACE_URL, scope["runId"] + ":" + path)))
+        port.publish(envelope)
+        return envelope
+
+    def _execute_listen(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> list[Any]:
+        """Consume matching CloudEvents and checkpoint each durable delivery."""
+        port = self._environment.event_port
+        if port is None:
+            raise WorkflowError(f"task '{name}' uses listen but no workflow event port is configured")
+        config = task.get("listen", {})
+        if not isinstance(config, dict):
+            raise WorkflowError(f"task '{name}' listen configuration must be an object")
+        strategy = config.get("to")
+        if not isinstance(strategy, dict):
+            raise WorkflowError(f"task '{name}' listen.to must be an event consumption strategy")
+        modes = [mode for mode in ("one", "any", "all") if mode in strategy]
+        if len(modes) != 1:
+            raise WorkflowError(f"task '{name}' listen.to must define exactly one strategy")
+        mode = modes[0]
+        filters = strategy[mode]
+        if mode == "one":
+            filters = [filters]
+        if not isinstance(filters, list) or not filters:
+            raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
+        deadline = scope.get("_deadline")
+        progress_map = scope.setdefault("eventProgress", {})
+        progress = progress_map.setdefault(path, {"events": [], "matchedFilters": [], "correlation": {}})
+        if not isinstance(progress, dict):
+            raise WorkflowError(f"task '{name}' restored listen progress is invalid")
+        consumed: list[Any] = list(progress.get("events", []))
+        matched: set[int] = set(progress.get("matchedFilters", []))
+        correlation: dict[str, Any] = progress.setdefault("correlation", {})
+        until = strategy.get("until") if mode == "any" else None
+        already_complete = bool(progress.get("complete")) or (
+            (mode == "one" and bool(matched))
+            or (mode == "all" and len(matched) == len(filters))
+            or (mode == "any" and until is None and bool(matched))
+        )
+        subscription = port.subscribe() if not already_complete else None
+        try:
+            while not already_complete:
+                if self._environment.cancel_token.is_cancelled:
+                    raise WorkflowCancelledError("workflow run was cancelled while listening for an event")
+                receive_timeout = 0.1
+                if deadline is not None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise WorkflowTimeoutError(f"task '{name}' timed out while listening for an event")
+                    receive_timeout = min(receive_timeout, remaining)
+                delivery = subscription.receive(timeout_seconds=receive_timeout)
+                if delivery is None:
+                    continue
+                try:
+                    event = delivery.event
+                    event_scope = dict(scope)
+                    event_scope["event"] = event
+                    event_scope["data"] = event.get("data")
+                    if isinstance(until, str) and self._condition(until, event_scope):
+                        progress["complete"] = True
+                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        delivery.acknowledge()
+                        already_complete = True
+                        break
+                    if isinstance(until, dict) and self._event_matches_strategy(
+                        until, event, event_scope, correlation
+                    ):
+                        progress["complete"] = True
+                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        delivery.acknowledge()
+                        already_complete = True
+                        break
+
+                    candidate_indices = (
+                        range(len(filters))
+                        if mode != "all"
+                        else (index for index in range(len(filters)) if index not in matched)
+                    )
+                    matched_index = next(
+                        (
+                            index
+                            for index in candidate_indices
+                            if self._event_matches_filter(filters[index], event, event_scope, correlation)
+                        ),
+                        None,
+                    )
+                    if matched_index is None:
+                        # A subscription is an independent stream; acknowledging a non-match
+                        # releases it for other listeners without affecting their deliveries.
+                        delivery.acknowledge()
+                        continue
+
+                    matched.add(matched_index)
+                    read_mode = config.get("read", "data")
+                    if read_mode == "envelope":
+                        value = copy.deepcopy(event)
+                    elif read_mode == "raw":
+                        value = copy.deepcopy(event.get("raw", event))
+                    else:
+                        value = copy.deepcopy(event.get("data"))
+                    consumed.append(value)
+                    progress["events"] = copy.deepcopy(consumed)
+                    progress["matchedFilters"] = sorted(matched)
+                    progress["correlation"] = copy.deepcopy(correlation)
+                    self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                    delivery.acknowledge()
+
+                    if mode in {"one", "all"} and (mode == "one" or len(matched) == len(filters)):
+                        already_complete = True
+                        break
+                    if mode == "any" and until is None:
+                        already_complete = True
+                        break
+                except Exception:
+                    delivery.reject()
+                    raise
+        finally:
+            if subscription is not None:
+                subscription.close()
+        foreach = config.get("foreach")
+        if foreach is None:
+            progress_map.pop(path, None)
+            return consumed
+        if not isinstance(foreach, dict) or not isinstance(foreach.get("do"), list):
+            raise WorkflowError(f"task '{name}' listen.foreach must define a nested task list")
+        item_name = str(foreach.get("item", "item"))
+        index_name = str(foreach.get("at", "index"))
+        transformed: list[Any] = []
+        for index, event_value in enumerate(consumed):
+            iterator_scope = copy.deepcopy(scope)
+            iterator_scope[item_name] = copy.deepcopy(event_value)
+            iterator_scope[index_name] = index
+            iterator_scope["input"] = copy.deepcopy(event_value)
+            iterator_scope["task"]["input"] = copy.deepcopy(event_value)
+            self.execute(foreach["do"], iterator_scope, f"{path}/foreach/{index}")
+            value = copy.deepcopy(iterator_scope.get("task", {}).get("output"))
+            output_config = foreach.get("output") or {}
+            if isinstance(output_config, dict) and "as" in output_config:
+                value = self._renderer.render(output_config["as"], iterator_scope)
+            if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
+                self._validate_schema(value, output_config["schema"], f"task '{name}' listen.foreach output")
+            export_config = foreach.get("export") or {}
+            if isinstance(export_config, dict) and "as" in export_config:
+                exported = self._renderer.render(export_config["as"], iterator_scope)
+                if not isinstance(exported, dict):
+                    raise WorkflowError(f"task '{name}' listen.foreach.export.as must evaluate to an object")
+                if isinstance(export_config.get("schema"), dict):
+                    self._validate_schema(
+                        exported, export_config["schema"], f"task '{name}' listen.foreach export"
+                    )
+                scope["context"].clear()
+                scope["context"].update(copy.deepcopy(exported))
+            scope["steps"].update(
+                {
+                    key: copy.deepcopy(value)
+                    for key, value in iterator_scope["steps"].items()
+                    if key not in scope["steps"] or scope["steps"][key] != value
+                }
+            )
+            scope["taskResults"].update(
+                {
+                    key: copy.deepcopy(value)
+                    for key, value in iterator_scope["taskResults"].items()
+                    if key not in scope["taskResults"]
+                }
+            )
+            scope["taskTransitions"].update(iterator_scope["taskTransitions"])
+            transformed.append(value)
+        progress_map.pop(path, None)
+        return transformed
+
+    def _checkpoint_event_progress(
+        self, path: str, progress: dict[str, Any], scope: dict[str, Any], sequence: int
+    ) -> None:
+        """Persist a consumed event before acknowledging its broker delivery."""
+        scope.setdefault("eventProgress", {})[path] = copy.deepcopy(progress)
+        self._on_checkpoint(f"{path}/event/{sequence}", self._snapshot_scope(scope))
+
+    def _event_matches_strategy(
+        self,
+        strategy: dict[str, Any],
+        event: dict[str, Any],
+        event_scope: dict[str, Any],
+        correlation: dict[str, Any],
+    ) -> bool:
+        modes = [mode for mode in ("one", "any", "all") if mode in strategy]
+        if len(modes) != 1:
+            return False
+        mode = modes[0]
+        filters = strategy[mode]
+        if mode == "one":
+            filters = [filters]
+        return any(self._event_matches_filter(item, event, event_scope, correlation) for item in filters)
+
+    def _event_matches_filter(
+        self,
+        event_filter: dict[str, Any],
+        event: dict[str, Any],
+        event_scope: dict[str, Any],
+        correlation: dict[str, Any],
+    ) -> bool:
+        expected_attributes = event_filter.get("with", {})
+        if not isinstance(expected_attributes, dict):
+            return False
+        for attribute, expected in expected_attributes.items():
+            actual = event.get(attribute)
+            if attribute == "data" and isinstance(expected, str):
+                if not self._condition(expected, event_scope):
+                    return False
+                continue
+            rendered = self._renderer.render(expected, event_scope)
+            if actual != rendered:
+                return False
+        for key, mapping in event_filter.get("correlate", {}).items():
+            if not isinstance(mapping, dict) or "from" not in mapping:
+                return False
+            actual = self._renderer.render(mapping["from"], event_scope)
+            if "expect" in mapping:
+                expected = self._renderer.render(mapping["expect"], event_scope)
+                if actual != expected:
+                    return False
+            elif key in correlation:
+                if actual != correlation[key]:
+                    return False
+            else:
+                correlation[key] = copy.deepcopy(actual)
+        return True
+
+    def _execute_fork(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
+        """Execute isolated fork branches with durable, branch-local checkpoints."""
+        config = task.get("fork")
+        if not isinstance(config, dict):
+            raise WorkflowError(f"task '{name}' fork configuration must be an object")
+        branches = config.get("branches")
+        if not isinstance(branches, list) or not branches:
+            raise WorkflowError(f"task '{name}' fork.branches must be a non-empty task list")
+        branch_names: list[str] = []
+        for branch in branches:
+            if not isinstance(branch, dict) or len(branch) != 1:
+                raise WorkflowError(f"task '{name}' fork branches must be named task objects")
+            branch_names.append(str(next(iter(branch))))
+        if len(branch_names) != len(set(branch_names)):
+            raise WorkflowError(f"task '{name}' fork contains duplicate branch names")
+        compete = config.get("compete", False)
+        if not isinstance(compete, bool):
+            raise WorkflowError(f"task '{name}' fork.compete must be a boolean")
+
+        base_steps = copy.deepcopy(scope["steps"])
+        base_results = copy.deepcopy(scope["taskResults"])
+        base_transitions = copy.deepcopy(scope["taskTransitions"])
+        branch_tokens = [CancelToken(parent=self._environment.cancel_token) for _ in branches]
+        checkpoint_lock = threading.RLock()
+        fork_progress = scope.setdefault("forkProgress", {})
+        saved_fork = fork_progress.get(path, {})
+        if not isinstance(saved_fork, dict):
+            raise WorkflowError(f"fork task '{name}' has invalid persisted branch progress")
+        saved_winner = saved_fork.get("winner")
+        if saved_winner is not None and (
+            not isinstance(saved_winner, int) or saved_winner < 0 or saved_winner >= len(branches)
+        ):
+            raise WorkflowError(f"fork task '{name}' has an invalid persisted winner index")
+
+        def run_branch(index: int) -> tuple[dict[str, Any], set[str]]:
+            branch_name = branch_names[index]
+            branch_path = f"{path}/fork/{index}"
+            saved_branch = saved_fork.get(str(index), {})
+            if not isinstance(saved_branch, dict):
+                raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid progress")
+            branch_scope = copy.deepcopy(scope)
+            branch_scope.setdefault("forkProgress", {}).pop(path, None)
+            saved_scope = saved_branch.get("scope")
+            if saved_scope is not None:
+                if not isinstance(saved_scope, dict):
+                    raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid scope")
+                branch_scope.update(copy.deepcopy(saved_scope))
+            branch_scope["forkProgress"] = copy.deepcopy(branch_scope.get("forkProgress", {}))
+            branch_scope["forkProgress"].pop(path, None)
+            branch_scope["task"] = {
+                "name": branch_name,
+                "reference": branch_path,
+                "output": branch_scope.get("task", {}).get("output"),
+            }
+            restored_paths = saved_branch.get("completedTaskPaths", [])
+            if not isinstance(restored_paths, list) or not all(
+                isinstance(item, str) for item in restored_paths
+            ):
+                raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid completed paths")
+
+            executor_holder: dict[str, WorkflowTaskExecutor] = {}
+
+            def checkpoint_branch(child_path: str, snapshot: dict[str, Any]) -> None:
+                branch_snapshot = copy.deepcopy(snapshot)
+                task_state = branch_snapshot.get("task")
+                if isinstance(task_state, dict) and "output" in task_state:
+                    branch_snapshot["input"] = copy.deepcopy(task_state["output"])
+                with checkpoint_lock:
+                    completed = executor_holder["executor"].completed_paths
+                    fork_progress.setdefault(path, {})[str(index)] = {
+                        "scope": branch_snapshot,
+                        "completedTaskPaths": sorted(completed),
+                        "status": "running",
+                    }
+                    if compete and branch_path in completed and fork_progress[path].get("winner") is None:
+                        fork_progress[path]["winner"] = index
+                        for other_index, token in enumerate(branch_tokens):
+                            if other_index != index:
+                                token.cancel()
+                    self._on_checkpoint(child_path, self._snapshot_scope(scope))
+
+            branch_executor = WorkflowTaskExecutor(
+                handlers=self._handlers,
+                renderer=self._renderer,
+                parser=self._parser,
+                environment=StepEnvironment(
+                    emitter=self._environment.emitter,
+                    budget=self._environment.budget,
+                    cancel_token=branch_tokens[index],
+                    event_port=self._environment.event_port,
+                    run_port=self._environment.run_port,
+                ),
+                on_checkpoint=checkpoint_branch,
+                on_step_started=self._on_step_started,
+                on_step_completed=self._on_step_completed,
+                completed_paths=set(restored_paths),
+            )
+            executor_holder["executor"] = branch_executor
+            branch_executor.execute([branches[index]], branch_scope, branch_path)
+            with checkpoint_lock:
+                fork_progress.setdefault(path, {})[str(index)] = {
+                    "scope": self._snapshot_scope(branch_scope),
+                    "completedTaskPaths": sorted(branch_executor.completed_paths),
+                    "status": "completed",
+                }
+                if compete and fork_progress[path].get("winner") is None:
+                    fork_progress[path]["winner"] = index
+                    for other_index, token in enumerate(branch_tokens):
+                        if other_index != index:
+                            token.cancel()
+                self._on_checkpoint(branch_path, self._snapshot_scope(scope))
+            return branch_scope, branch_executor.completed_paths
+
+        branch_indices = (
+            [saved_winner] if compete and saved_winner is not None else list(range(len(branches)))
+        )
+        results_by_index: dict[int, tuple[dict[str, Any], set[str]]] = {}
+        with ThreadPoolExecutor(
+            max_workers=len(branch_indices), thread_name_prefix="brave-workflow-fork"
+        ) as pool:
+            futures: dict[Future[tuple[dict[str, Any], set[str]]], int] = {
+                pool.submit(run_branch, index): index for index in branch_indices
+            }
+            if compete:
+                pending = set(futures)
+                failures: list[Exception] = []
+                winner_result: tuple[dict[str, Any], set[str]] | None = None
+                while pending and winner_result is None:
+                    _completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    winner_index = fork_progress.get(path, {}).get("winner")
+                    if winner_index is not None:
+                        winner_future = next(
+                            future for future, index in futures.items() if index == winner_index
+                        )
+                        try:
+                            winner_result = winner_future.result()
+                        except Exception as error:
+                            failures.append(error)
+                        break
+                    for future in _completed:
+                        try:
+                            results_by_index[futures[future]] = future.result()
+                        except Exception as error:
+                            failures.append(error)
+                if winner_result is None:
+                    for error in failures:
+                        if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
+                            raise error
+                    message = "; ".join(str(error) for error in failures)
+                    raise WorkflowError(f"all branches of fork task '{name}' failed: {message}")
+                winner_index = fork_progress[path]["winner"]
+                for future, index in futures.items():
+                    if index != winner_index:
+                        branch_tokens[index].cancel()
+                        future.cancel()
+                if pending:
+                    wait(pending)
+                results_by_index[winner_index] = winner_result
+            else:
+                failures = []
+                for future, index in futures.items():
+                    try:
+                        results_by_index[index] = future.result()
+                    except Exception as error:
+                        failures.append(error)
+                        for token in branch_tokens:
+                            token.cancel()
+                if failures:
+                    for error in failures:
+                        if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
+                            raise error
+                    message = "; ".join(str(error) for error in failures)
+                    raise WorkflowError(f"fork task '{name}' failed: {message}")
+
+        results = [results_by_index[index] for index in sorted(results_by_index)]
+        merged_steps: dict[str, Any] = {}
+        merged_results: dict[str, Any] = {}
+        merged_transitions: dict[str, Any] = {}
+        completed_paths: set[str] = set()
+        outputs: list[Any] = []
+        for branch_scope, branch_paths in results:
+            outputs.append(copy.deepcopy(branch_scope.get("task", {}).get("output")))
+            for key, value in branch_scope["steps"].items():
+                if key in base_steps and base_steps[key] == value:
+                    continue
+                if key in merged_steps and merged_steps[key] != value:
+                    raise WorkflowError(
+                        f"fork task '{name}' branches produced conflicting step output '{key}'"
+                    )
+                merged_steps[key] = copy.deepcopy(value)
+            for key, value in branch_scope["taskResults"].items():
+                if key not in base_results:
+                    merged_results[key] = copy.deepcopy(value)
+            for key, value in branch_scope["taskTransitions"].items():
+                if key not in base_transitions:
+                    merged_transitions[key] = copy.deepcopy(value)
+            completed_paths.update(branch_paths - self._completed_paths)
+
+        scope["steps"].update(merged_steps)
+        scope["taskResults"].update(merged_results)
+        scope["taskTransitions"].update(merged_transitions)
+        self._completed_paths.update(completed_paths)
+        fork_progress.pop(path, None)
+        if completed_paths:
+            snapshot = self._snapshot_scope(scope)
+            for completed_path in sorted(completed_paths):
+                self._on_checkpoint(completed_path, snapshot)
+        return outputs[0] if compete else outputs
+
+    def _apply_output_and_export(
+        self, name: str, task: dict[str, Any], output: Any, scope: dict[str, Any]
+    ) -> None:
+        scope["task"]["output"] = copy.deepcopy(output)
+        task_kind = self._task_kind(task)
+        exposes_step = task_kind in {"call", "emit", "listen", "raise", "run", "wait"}
+        if exposes_step:
+            scope["steps"][name] = copy.deepcopy(output)
+        output_config = task.get("output") or {}
+        if isinstance(output_config, dict) and "as" in output_config:
+            expression = output_config["as"]
+            alias = self._step_alias(expression)
+            if alias is not None:
+                scope["steps"][alias] = copy.deepcopy(output)
+            else:
+                output = self._renderer.render(expression, scope)
+                scope["task"]["output"] = copy.deepcopy(output)
+                if exposes_step:
+                    scope["steps"][name] = copy.deepcopy(output)
+        export_config = task.get("export") or {}
+        if isinstance(export_config, dict) and "as" in export_config:
+            exported = self._renderer.render(export_config["as"], scope)
+            if not isinstance(exported, dict):
+                raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
+            export_schema = export_config.get("schema")
+            if isinstance(export_schema, dict):
+                self._validate_schema(exported, export_schema, f"task '{name}' export")
+            scope["context"].clear()
+            scope["context"].update(copy.deepcopy(exported))
+
+    def _complete(self, path: str, name: str, output: Any, scope: dict[str, Any]) -> None:
+        scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
+        self._completed_paths.add(path)
+        self._on_checkpoint(path, self._snapshot_scope(scope))
+        if not scope.get("task", {}).get("composite", False):
+            self._on_step_completed(name)
+
+    def _consume_target_transitions(self, path: str, scope: dict[str, Any]) -> None:
+        completed_sources = [source for source, target in scope["taskTransitions"].items() if target == path]
+        if not completed_sources:
+            return
+        for source in completed_sources:
+            del scope["taskTransitions"][source]
+        self._on_checkpoint(path, self._snapshot_scope(scope))
+
+    def _condition(self, expression: Any, scope: dict[str, Any]) -> bool:
+        if expression is None:
+            return True
+        if not isinstance(expression, str):
+            raise WorkflowError("runtime condition must be a string expression")
+        if not expression.strip().startswith("${") or not expression.strip().endswith("}"):
+            raise WorkflowError("runtime condition must use strict ${...} expression syntax")
+        value = self._renderer.render(expression, scope)
+        return bool(value)
+
+    @staticmethod
+    def _validate_schema(value: Any, schema: dict[str, Any], label: str) -> None:
+        """Validate workflow data against the complete JSON Schema 2020-12 dialect."""
+        try:
+            Draft202012Validator.check_schema(schema)
+            validator = Draft202012Validator(schema, format_checker=FormatChecker())
+            errors = sorted(
+                validator.iter_errors(value),
+                key=lambda error: (list(map(str, error.absolute_path)), error.message),
+            )
+        except Exception as error:
+            raise WorkflowError(f"{label} schema is invalid: {error}") from error
+        if errors:
+            details = "; ".join(
+                f"{'.'.join(map(str, error.absolute_path)) or '<root>'}: {error.message}"
+                for error in errors[:10]
+            )
+            raise WorkflowError(f"{label} failed schema validation: {details}")
+
+    def _task_deadline(self, name: str, task: dict[str, Any], parent_scope: dict[str, Any]) -> float | None:
+        """Resolve an inline or named task timeout and inherit its parent deadline."""
+        parent_deadline = parent_scope.get("_deadline")
+        timeout = task.get("timeout")
+        if timeout is None:
+            return parent_deadline
+        if isinstance(timeout, str):
+            timeouts = parent_scope.get("timeouts", {})
+            if not isinstance(timeouts, dict) or timeout not in timeouts:
+                raise WorkflowError(
+                    f"task '{name}' references unknown timeout '{timeout}'. "
+                    "fix: define it under workflow use.timeouts"
+                )
+            timeout = timeouts[timeout]
+        if not isinstance(timeout, dict) or "after" not in timeout:
+            raise WorkflowError(
+                f"task '{name}' timeout must define an after duration. "
+                "fix: set timeout.after or reference a name under workflow use.timeouts"
+            )
+        deadline = time.monotonic() + self._duration_seconds(timeout["after"])
+        return deadline if parent_deadline is None else min(deadline, parent_deadline)
+
+    @staticmethod
+    def _check_deadline(name: str, scope: dict[str, Any]) -> None:
+        """Raise when the active task or any parent task has reached its deadline."""
+        deadline = scope.get("_deadline")
+        if deadline is not None and time.monotonic() >= deadline:
+            raise WorkflowTimeoutError(f"task '{name}' exceeded its timeout")
+
+    @staticmethod
+    def _task_kind(task: dict[str, Any]) -> str:
+        """Return the one task kind, excluding the nested do list of a for task."""
+        task_kinds = (
+            "call",
+            "do",
+            "emit",
+            "for",
+            "fork",
+            "listen",
+            "raise",
+            "run",
+            "set",
+            "switch",
+            "try",
+            "wait",
+        )
+        kinds = [key for key in task_kinds if key in task and not (key == "do" and "for" in task)]
+        if len(kinds) != 1:
+            raise WorkflowError(f"task must define exactly one task kind; found {kinds!r}")
+        return kinds[0]
+
+    @staticmethod
+    def _directive(task: dict[str, Any]) -> str | None:
+        value = task.get("then")
+        return None if value is None else str(value)
+
+    @staticmethod
+    def _task_scope(parent: dict[str, Any], name: str, path: str) -> dict[str, Any]:
+        scope = dict(parent)
+        scope["context"] = parent["context"]
+        scope["inputs"] = parent["inputs"]
+        scope["steps"] = parent["steps"]
+        scope["task"] = {"name": name, "reference": path, "output": None}
+        return scope
+
+    @staticmethod
+    def _snapshot_scope(scope: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "inputs": copy.deepcopy(scope["inputs"]),
+            "input": copy.deepcopy(scope.get("input", scope["inputs"])),
+            "steps": copy.deepcopy(scope["steps"]),
+            "context": copy.deepcopy(scope["context"]),
+            "task": copy.deepcopy(scope.get("task", {})),
+            "taskResults": copy.deepcopy(scope["taskResults"]),
+            "taskTransitions": copy.deepcopy(scope["taskTransitions"]),
+            "eventProgress": copy.deepcopy(scope.get("eventProgress", {})),
+            "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
+            "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
+            "runProgress": copy.deepcopy(scope.get("runProgress", {})),
+        }
+
+    @staticmethod
+    def _step_alias(expression: Any) -> str | None:
+        if not isinstance(expression, str):
+            return None
+        match = re.fullmatch(r"\$\{\s*\.steps\.([A-Za-z0-9_-]+)\s*\}", expression)
+        return match.group(1) if match else None
+
+    @staticmethod
+    def _add_calendar_months(value: datetime, months: int) -> datetime:
+        """Add whole calendar months and clamp the day to the target month."""
+        month_index = value.month - 1 + months
+        year = value.year + month_index // 12
+        month = month_index % 12 + 1
+        day = min(value.day, calendar.monthrange(year, month)[1])
+        return value.replace(year=year, month=month, day=day)
+
+    @classmethod
+    def _duration_seconds(cls, value: Any) -> float:
+        """Convert an inline or ISO 8601 duration to seconds."""
+        if isinstance(value, str):
+            pattern = (
+                r"^P(?=.)"
+                r"(?:(?P<years>\d+(?:\.\d+)?)Y)?"
+                r"(?:(?P<months>\d+(?:\.\d+)?)M)?"
+                r"(?:(?P<weeks>\d+(?:\.\d+)?)W)?"
+                r"(?:(?P<days>\d+(?:\.\d+)?)D)?"
+                r"(?:T(?=\d)(?:(?P<hours>\d+(?:\.\d+)?)H)?"
+                r"(?:(?P<minutes>\d+(?:\.\d+)?)M)?"
+                r"(?:(?P<seconds>\d+(?:\.\d+)?)S)?)?$"
+            )
+            match = re.fullmatch(pattern, value)
+            if match is None:
+                raise WorkflowError(f"wait duration {value!r} must be a valid ISO 8601 duration")
+            parts = {
+                key: float(amount) if amount is not None else 0.0 for key, amount in match.groupdict().items()
+            }
+            start = datetime.now(timezone.utc)
+            target = start
+            whole_years = int(parts["years"])
+            target = cls._add_calendar_months(target, whole_years * 12)
+            fractional_year = parts["years"] - whole_years
+            if fractional_year:
+                next_year = cls._add_calendar_months(target, 12)
+                target += (next_year - target) * fractional_year
+
+            whole_months = int(parts["months"])
+            target = cls._add_calendar_months(target, whole_months)
+            fractional_month = parts["months"] - whole_months
+            if fractional_month:
+                next_month = cls._add_calendar_months(target, 1)
+                target += (next_month - target) * fractional_month
+
+            fixed_seconds = (
+                parts["weeks"] * 604800
+                + parts["days"] * 86400
+                + parts["hours"] * 3600
+                + parts["minutes"] * 60
+                + parts["seconds"]
+            )
+            return (target - start).total_seconds() + fixed_seconds
+
+        if not isinstance(value, dict) or not value:
+            raise WorkflowError("wait duration must be a non-empty object or ISO 8601 duration string")
+        units = {
+            "days": 86400,
+            "hours": 3600,
+            "minutes": 60,
+            "seconds": 1,
+            "milliseconds": 0.001,
+        }
+        unknown = set(value) - set(units)
+        if unknown:
+            raise WorkflowError(f"wait duration contains unsupported fields: {sorted(unknown)!r}")
+        seconds = 0.0
+        for unit, amount in value.items():
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+                raise WorkflowError(f"wait duration '{unit}' must be a non-negative integer")
+            seconds += amount * units[unit]
+        return seconds

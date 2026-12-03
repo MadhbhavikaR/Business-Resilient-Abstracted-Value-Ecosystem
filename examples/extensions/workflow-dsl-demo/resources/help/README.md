@@ -16,13 +16,13 @@ E=./examples/extensions
 BRAVE="brave exec --extension $E/workflow-dsl-demo --extension $E/component-playground --extension $E/inter-extension-communication-demo"
 $BRAVE --list
 $BRAVE workflow-dsl-demo:workflows
-$BRAVE workflow-dsl-demo:sdk_onboarding:inputs --help
-$BRAVE workflow-dsl-demo:sdk_onboarding:inputs --track ui --developer Ada
-$BRAVE workflow-dsl-demo:sdk_onboarding:inputs:save --developer Ada
-$BRAVE workflow-dsl-demo:inputs sdk_onboarding --json
-$BRAVE workflow-dsl-demo:inputs:save sdk_onboarding --input-json '{"track": "ui"}'
-$BRAVE workflow-dsl-demo:inputs:saved sdk_onboarding
-$BRAVE workflow-dsl-demo:inputs:clear sdk_onboarding
+$BRAVE workflow-dsl-demo:sdk-onboarding:inputs --help
+$BRAVE workflow-dsl-demo:sdk-onboarding:inputs --track ui --developer Ada
+$BRAVE workflow-dsl-demo:sdk-onboarding:inputs:save --developer Ada
+$BRAVE workflow-dsl-demo:inputs sdk-onboarding --json
+$BRAVE workflow-dsl-demo:inputs:save sdk-onboarding --input-json '{"track": "ui"}'
+$BRAVE workflow-dsl-demo:inputs:saved sdk-onboarding
+$BRAVE workflow-dsl-demo:inputs:clear sdk-onboarding
 ```
 
 Each input of a workflow is a flag on `workflow-dsl-demo:<workflow_id>:inputs`. Enum inputs
@@ -45,7 +45,7 @@ invalid input error.
 /workflow-dsl-demo:step-next
 /workflow-dsl-demo:step-next
 /workflow-dsl-demo:summary
-/workflow-dsl-demo:dsl sdk_onboarding developer="Your Name" track=integration
+/workflow-dsl-demo:dsl sdk-onboarding developer="Your Name" track=integration
 /workflow-dsl-demo:usecases
 ```
 

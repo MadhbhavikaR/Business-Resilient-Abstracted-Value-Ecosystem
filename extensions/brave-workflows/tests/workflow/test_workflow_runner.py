@@ -1,6 +1,9 @@
 """Runner behaviour: control flow, retries, budgets, cancellation, and events."""
 
+import json
 import logging
+import pytest
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -16,20 +19,32 @@ from brave_workflows.kernel.brave_workflows_run_status import RunStatus
 from brave_workflows.kernel.brave_workflows_system_clock import SystemClock
 from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
+from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, RunPort
+from brave_workflows.workflow.brave_workflows_event_port import (
+    EventDelivery,
+    WorkflowEventPort,
+    WorkflowEventSubscription,
+)
 from brave_workflows.workflow.brave_workflows_command_step_handler import CommandStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_handler import HarnessStepHandler
+from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
 from brave_workflows.workflow.brave_workflows_harness_step_policy import HarnessStepPolicy
 from brave_workflows.workflow.brave_workflows_json_reply_parser import JsonReplyParser
 from brave_workflows.workflow.brave_workflows_json_schema_validator import JsonSchemaValidator
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
+from brave_workflows.workflow.brave_workflows_resume_point import ResumePoint
+from brave_workflows.workflow.brave_workflows_run_position import RunPosition
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_unavailable_command_port import UnavailableCommandPort
 from brave_workflows.workflow.brave_workflows_validate_step_handler import ValidateStepHandler
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
+from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
 from brave_core_sdk.workflow import ServerlessWorkflowCatalog
 from fakes.no_capability_port import NoCapabilityPort
 from fakes.recording_git_transaction import RecordingGitTransaction
@@ -38,30 +53,26 @@ from fakes.scripted_harness_port import ScriptedHarnessPort, outcome
 _HARNESS = "fake"
 
 _ONE_STATE_WORKFLOW = """
-id: one_state
-name: One state
-version: "1.0.0"
-specVersion: "0.8"
-start: Draft
-states:
-  - name: Draft
-    type: operation
-    actions:
-      - functionRef:
-          refName: draft
-          arguments:
-            prompt: "Say ${ .inputs.topic }"
-            outputSchema:
-              type: object
-              required: [title]
-              properties:
-                title:
-                  type: string
-            maxAttempts: 2
-    end: true
-functions:
-  - name: draft
-    operation: brave://harness/invoke
+document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: one-state
+  version: "1.0.0"
+do:
+  - Draft:
+      call: brave://harness/invoke
+      with:
+        prompt: "Say ${ .inputs.topic }"
+        outputSchema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+        maxAttempts: 2
+      output:
+        as: "${ .steps.Draft }"
+      then: end
 """
 
 _GOOD = outcome("completed", text='{"title": "T"}')
@@ -69,22 +80,28 @@ _BAD = outcome("completed", text='{"other": 1}')
 
 
 def _definition(tmp_path: Path):
-    (tmp_path / "one_state.yaml").write_text(_ONE_STATE_WORKFLOW, encoding="utf-8")
-    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
+    (tmp_path / "one-state.yaml").write_text(_ONE_STATE_WORKFLOW, encoding="utf-8")
+    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one-state")
 
 
-def _runner(harness: ScriptedHarnessPort) -> WorkflowRunner:
+def _runner(
+    harness: ScriptedHarnessPort,
+    http_handler: HttpStepHandler | None = None,
+    event_port: WorkflowEventPort | None = None,
+    run_port: RunPort | None = None,
+) -> WorkflowRunner:
     policy = HarnessStepPolicy(default_harness=_HARNESS, timeout_seconds=30, max_attempts=3)
     validator = JsonSchemaValidator()
-    handlers = StepHandlerRegistry(
-        [
-            CapabilityStepHandler(NoCapabilityPort()),
-            CommandStepHandler(UnavailableCommandPort()),
-            ValidateStepHandler(validator),
-            HarnessStepHandler(harness, policy, JsonReplyParser(), validator),
-        ]
-    )
-    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser())
+    registered_handlers = [
+        CapabilityStepHandler(NoCapabilityPort()),
+        CommandStepHandler(UnavailableCommandPort()),
+        ValidateStepHandler(validator),
+        HarnessStepHandler(harness, policy, JsonReplyParser(), validator),
+    ]
+    if http_handler is not None:
+        registered_handlers.append(http_handler)
+    handlers = StepHandlerRegistry(registered_handlers)
+    return WorkflowRunner(handlers, TemplateRenderer(), OperationParser(), event_port, run_port)
 
 
 def _request(tmp_path: Path, definition, budget: ExecutionBudget, token: CancelToken):
@@ -105,14 +122,11 @@ def _request(tmp_path: Path, definition, budget: ExecutionBudget, token: CancelT
 
 def test_mcp_servers_step_argument_is_forwarded_to_the_harness(tmp_path: Path) -> None:
     workflow = _ONE_STATE_WORKFLOW.replace(
-        "            maxAttempts: 2\n",
-        "            maxAttempts: 2\n"
-        "            mcpServers:\n"
-        "              - name: sar\n"
-        "                command: sar-mcp\n",
+        "        maxAttempts: 2\n",
+        "        maxAttempts: 2\n        mcpServers:\n          - name: sar\n            command: sar-mcp\n",
     )
-    (tmp_path / "one_state.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one_state")
+    (tmp_path / "one-state.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("one-state")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
@@ -234,7 +248,7 @@ _GOOD_SUMMARY = outcome("completed", text='{"title": "BRAVE", "summary": "A work
 
 def test_sample_workflow_runs_draft_then_verify(tmp_path: Path) -> None:
     workflows_dir = Path(__file__).resolve().parents[2] / "workflows"
-    definition = ServerlessWorkflowCatalog.load_from_directory(workflows_dir).get("draft_summary")
+    definition = ServerlessWorkflowCatalog.load_from_directory(workflows_dir).get("draft-summary")
     harness = ScriptedHarnessPort(_HARNESS, [_GOOD_SUMMARY])
     request = WorkflowRunRequest(
         definition=definition,
@@ -314,3 +328,1087 @@ def test_git_finish_failure_is_a_warning_not_an_error(tmp_path: Path, caplog) ->
     assert result.status is RunStatus.SUCCEEDED
     assert result.warnings == ("finish broke. fix: check git",)
     assert "finish broke" in caplog.text
+
+
+def test_standard_http_call_runs_through_the_workflow_runner(tmp_path: Path) -> None:
+    class Response:
+        status_code = 200
+        headers = {"Content-Type": "application/json"}
+        content = b'{"ok": true}'
+        text = '{"ok": true}'
+
+        @staticmethod
+        def json():
+            return {"ok": True}
+
+    class Session:
+        def request(self, method, url, **kwargs):
+            assert method == "GET"
+            assert url == "https://example.test/status"
+            assert kwargs["allow_redirects"] is False
+            return Response()
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: http-runner
+  version: "1.0.0"
+do:
+  - request:
+      call: http
+      with:
+        method: get
+        endpoint: https://example.test/status
+      output:
+        as: "${ .steps.request }"
+      then: end
+"""
+    (tmp_path / "http-runner.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("http-runner")
+    harness = ScriptedHarnessPort(_HARNESS, [])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness, HttpStepHandler(session=Session())).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.steps["request"] == {"ok": True}
+
+
+def test_nested_do_uses_shared_context_and_checkpoints_task_paths(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested-scope
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        greeting: '${ .inputs.topic + " ready" }'
+  - nested:
+      do:
+        - Draft:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .context.greeting }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+            output:
+              as: "${ .steps.Draft }"
+  - stop:
+      switch:
+        - finish:
+            when: '${ .context.greeting == "BRAVE ready" }'
+            then: end
+  - unreachable:
+      call: brave://harness/invoke
+      with:
+        prompt: "must not execute"
+      then: end
+"""
+    (tmp_path / "nested-scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-scope")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert harness.requests[0]["prompt"].startswith("BRAVE ready")
+    assert "Draft" in result.steps
+    assert checkpoint is not None
+    assert "0" in checkpoint["completedTaskPaths"]
+    assert "1/do/0" in checkpoint["completedTaskPaths"]
+    assert "2" in checkpoint["completedTaskPaths"]
+    assert "3" not in checkpoint["completedTaskPaths"]
+
+
+def test_task_if_false_skips_call_and_continues(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: conditional-task
+  version: "1.0.0"
+do:
+  - skipped:
+      if: "${ .inputs.enabled }"
+      call: brave://harness/invoke
+      with:
+        prompt: "must not execute"
+  - done:
+      call: brave://harness/invoke
+      with:
+        prompt: "executed"
+      then: end
+"""
+    (tmp_path / "conditional.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("conditional-task")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"enabled": False})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 1
+    assert harness.requests[0]["prompt"] == "executed"
+
+
+def test_for_task_runs_nested_tasks_in_isolated_iteration_scopes(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop-scope
+  version: "1.0.0"
+do:
+  - eachItem:
+      for:
+        each: item
+        at: index
+        in: "${ .inputs.items }"
+      do:
+        - process:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ .item }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+"""
+    (tmp_path / "loop-scope.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-scope")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"items": ["first", "second"]})
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests] == [
+        "first",
+        "second",
+    ]
+    assert checkpoint is not None
+    assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
+    assert "0/i1/do/0" in checkpoint["completedTaskPaths"]
+    assert "0" in checkpoint["completedTaskPaths"]
+
+
+class _MemoryEventSubscription(WorkflowEventSubscription):
+    def __init__(self, deliveries: list[EventDelivery]) -> None:
+        self._deliveries = list(deliveries)
+        self.closed = False
+
+    def receive(self, timeout_seconds: float | None = None) -> EventDelivery | None:
+        return self._deliveries.pop(0) if self._deliveries else None
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _MemoryEventPort(WorkflowEventPort):
+    def __init__(self, events: list[dict] | None = None) -> None:
+        self.published: list[dict] = []
+        self.acknowledged = 0
+        self.rejected = 0
+        self._events = list(events or [])
+
+    def publish(self, event: dict) -> None:
+        self.published.append(event)
+
+    def subscribe(self) -> WorkflowEventSubscription:
+        deliveries = [
+            EventDelivery(
+                event=event,
+                _acknowledge=lambda: setattr(self, "acknowledged", self.acknowledged + 1),
+                _reject=lambda: setattr(self, "rejected", self.rejected + 1),
+            )
+            for event in self._events
+        ]
+        return _MemoryEventSubscription(deliveries)
+
+
+def test_task_input_mapping_uses_previous_task_output_and_validates_schema(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: task-input-flow
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        message: hello
+  - consume:
+      input:
+        from: "${ .input.message }"
+        schema:
+          document:
+            type: string
+      call: brave://harness/invoke
+      with:
+        prompt: "${ .input }"
+        outputSchema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+      then: end
+"""
+    (tmp_path / "task-input-flow.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("task-input-flow")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert harness.requests[0]["prompt"].startswith("hello")
+
+
+def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: workflow-output
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        answer: ready
+output:
+  as: "${ .context.answer }"
+  schema:
+    document:
+      type: string
+"""
+    (tmp_path / "workflow-output.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("workflow-output")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == "ready"
+
+
+def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: Path) -> None:
+    class FakeRunPort(RunPort):
+        def __init__(self) -> None:
+            self.configuration: dict | None = None
+
+        def execute(self, configuration: dict) -> ProcessResult:
+            self.configuration = configuration
+            return ProcessResult(stdout="completed", stderr="", code=0)
+
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            raise AssertionError("awaited run must not call start")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            raise AssertionError("awaited run must not poll")
+
+        def set_expiry(self, process_id, expires_at):
+            raise AssertionError("awaited run must not set expiry")
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: run-task
+  version: "1.0.0"
+do:
+  - execute:
+      run:
+        container:
+          image: example/worker:1
+          command: run-job
+        return: all
+      then: end
+"""
+    (tmp_path / "run-task.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("run-task")
+    run_port = FakeRunPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=run_port).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert run_port.configuration is not None
+    assert run_port.configuration["container"]["image"] == "example/worker:1"
+    assert result.steps["execute"] == {"stdout": "completed", "stderr": "", "code": 0}
+
+
+def test_non_awaited_run_starts_and_checkpoints_handle(tmp_path: Path) -> None:
+    class AsyncPort(RunPort):
+        def __init__(self):
+            self.handles = {}
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            return self.handles.setdefault(idempotency_key, ProcessHandle("process-1"))
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+        def get_result(self, process_id):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        script:
+          language: python
+          code: "print('hello')"
+  - finish:
+      set:
+        done: true
+"""
+    (tmp_path / "async-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run")
+    port = AsyncPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(port.handles) == 1
+    assert checkpoint is not None
+    progress = checkpoint["workflowContext"]["runProgress"]["0"]
+    assert progress["status"] == "running"
+    assert progress["processId"] == "process-1"
+    assert progress["idempotencyKey"] == "run-test:0"
+    assert port.cleanup_calls == [("run-test", set())]
+
+
+def test_non_awaited_run_retries_start_with_same_key_after_interruption(tmp_path: Path) -> None:
+    class IdempotentPort(RunPort):
+        def __init__(self):
+            self.launches = {}
+            self.calls = 0
+            self.interrupt = True
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.calls += 1
+            handle = self.launches.setdefault(idempotency_key, ProcessHandle("stable-process"))
+            if self.interrupt:
+                self.interrupt = False
+                raise KeyboardInterrupt("simulated process interruption after host accepted process")
+            return handle
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+        def get_result(self, process_id):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-restart
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+"""
+    (tmp_path / "async-run-restart.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-restart")
+    port = IdempotentPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    with pytest.raises(KeyboardInterrupt, match="simulated process interruption"):
+        _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    assert checkpoint["workflowContext"]["runProgress"]["0"]["status"] == "starting"
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+    resumed = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert port.calls == 2
+    assert len(port.launches) == 1
+    assert port.cleanup_calls == [("run-test", set()), ("run-test", {"run-test:0"})]
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["runProgress"]["0"]["processId"] == "stable-process"
+
+
+def test_non_awaited_run_reconciles_process_completion_on_resume(tmp_path: Path) -> None:
+    class ReconcilingPort(RunPort):
+        def __init__(self):
+            self.started = 0
+            self.lookups = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.started += 1
+            return ProcessHandle("process-done")
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+        def get_result(self, process_id):
+            self.lookups.append(process_id)
+            return ProcessResult(stdout="done", stderr="", code=0)
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-reconcile
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        script:
+          language: python
+          code: "print('hello')"
+"""
+    (tmp_path / "async-run-reconcile.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-reconcile")
+    port = ReconcilingPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert first.status is RunStatus.SUCCEEDED
+    assert checkpoint is not None
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+    resumed = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert port.started == 1
+    assert port.lookups == ["process-done"]
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    progress = final_checkpoint["workflowContext"]["runProgress"]["0"]
+    assert progress["status"] == "completed"
+    assert progress["result"] == {"stdout": "done", "stderr": "", "code": 0}
+    assert port.cleanup_calls == [("run-test", set()), ("run-test", {"run-test:0"})]
+
+
+def test_non_awaited_run_expiry_uses_task_deadline(tmp_path: Path) -> None:
+    class ExpiringPort(RunPort):
+        def __init__(self):
+            self.expiries = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            return ProcessHandle("expiring-process")
+
+        def get_result(self, process_id):
+            return None
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            return None
+
+        def cancel_run(self, run_id, reason):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: expiring-run
+  version: "1.0.0"
+do:
+  - launch:
+      timeout:
+        after: PT1M
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+"""
+    (tmp_path / "expiring-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("expiring-run")
+    port = ExpiringPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(port.expiries) == 1
+    assert port.expiries[0][0] == "expiring-process"
+    assert port.expiries[0][1].endswith("+00:00")
+
+
+def test_non_awaited_run_processes_cancel_when_workflow_is_cancelled(tmp_path: Path) -> None:
+    class CancellingPort(RunPort):
+        def __init__(self, token):
+            self.token = token
+            self.cancelled = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.token.cancel()
+            return ProcessHandle("cancel-me")
+
+        def get_result(self, process_id):
+            return None
+
+        def set_expiry(self, process_id, expires_at):
+            return None
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            return None
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled.append((run_id, reason))
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: cancel-async-run
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+  - next:
+      set:
+        done: true
+"""
+    (tmp_path / "cancel-async-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("cancel-async-run")
+    token = CancelToken()
+    port = CancellingPort(token)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), token)
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    assert result.status is RunStatus.CANCELLED
+    assert len(port.cancelled) == 1
+    assert port.cancelled[0][0] == "run-test"
+
+
+def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: emit-event
+  version: "1.0.0"
+do:
+  - publish:
+      emit:
+        event:
+          with:
+            source: https://brave.example/workflows
+            type: brave.workflow.completed
+            data:
+              result: ready
+      then: end
+"""
+    (tmp_path / "emit-event.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("emit-event")
+    event_port = _MemoryEventPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=event_port).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(event_port.published) == 1
+    assert event_port.published[0]["specversion"] == "1.0"
+    assert event_port.published[0]["id"]
+    assert event_port.published[0]["type"] == "brave.workflow.completed"
+
+
+def test_listen_consumes_matching_event_and_checkpoints_before_ack(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: listen-event
+  version: "1.0.0"
+do:
+  - waitForReady:
+      listen:
+        to:
+          one:
+            with:
+              type: brave.workflow.ready
+        read: data
+      then: end
+"""
+    (tmp_path / "listen-event.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("listen-event")
+    event_port = _MemoryEventPort(
+        [
+            {
+                "id": "event-1",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.workflow.ready",
+                "data": {"ready": True},
+            }
+        ]
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=event_port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.steps["waitForReady"] == [{"ready": True}]
+    assert event_port.acknowledged == 1
+    assert event_port.rejected == 0
+    assert checkpoint is not None
+    assert "0/event/1" in checkpoint["completedTaskPaths"]
+
+
+def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: listen-all-resume
+  version: "1.0.0"
+do:
+  - waitForBoth:
+      listen:
+        to:
+          all:
+            - with:
+                type: brave.event.first
+            - with:
+                type: brave.event.second
+        read: data
+      then: end
+"""
+    (tmp_path / "listen-all-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("listen-all-resume")
+    first_port = _MemoryEventPort(
+        [
+            {
+                "id": "first",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.event.first",
+                "data": {"order": 1},
+            }
+        ]
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first_result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=first_port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert first_result.status is RunStatus.TIMED_OUT
+    assert first_port.acknowledged == 1
+    assert checkpoint is not None
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+
+    second_port = _MemoryEventPort(
+        [
+            {
+                "id": "second",
+                "specversion": "1.0",
+                "source": "https://brave.example",
+                "type": "brave.event.second",
+                "data": {"order": 2},
+            }
+        ]
+    )
+    resumed_request = replace(request, resume_point=resume_point)
+    second_result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=second_port).run(resumed_request)
+
+    assert second_result.status is RunStatus.SUCCEEDED
+    assert second_result.steps["waitForBoth"] == [{"order": 1}, {"order": 2}]
+    assert second_port.acknowledged == 1
+
+
+def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
+    class BarrierHarnessPort(CapabilityPort):
+        def __init__(self) -> None:
+            self.barrier = threading.Barrier(2)
+            self.requests: list[dict] = []
+            self.lock = threading.Lock()
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            assert capability == "agents.invoke.fake:invoke"
+            with self.lock:
+                self.requests.append(arguments)
+            self.barrier.wait(timeout=5)
+            return {"status": "completed", "text": json.dumps({"title": arguments["prompt"]})}
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-concurrency
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - first:
+              call: brave://harness/invoke
+              with:
+                prompt: "first"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+          - second:
+              call: brave://harness/invoke
+              with:
+                prompt: "second"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+"""
+    (tmp_path / "fork-concurrency.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-concurrency")
+    harness = BarrierHarnessPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert {item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests} == {
+        "first",
+        "second",
+    }
+    assert result.steps["first"]["data"]["title"] == "first"
+    assert result.steps["second"]["data"]["title"] == "second"
+    assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
+
+
+def test_fork_branches_resume_from_their_own_checkpoints(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-resume
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - first:
+              do:
+                - Draft:
+                    call: brave://harness/invoke
+                    with:
+                      prompt: "draft once"
+                      outputSchema:
+                        type: object
+                        required: [title]
+                        properties:
+                          title:
+                            type: string
+                - Publish:
+                    call: brave://harness/invoke
+                    with:
+                      prompt: "publish after resume"
+                      outputSchema:
+                        type: object
+                        required: [title]
+                        properties:
+                          title:
+                            type: string
+          - second:
+              set:
+                branch: second
+"""
+    (tmp_path / "fork-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-resume")
+
+    class InterruptSecondCallHarness(ScriptedHarnessPort):
+        def __init__(self) -> None:
+            super().__init__(_HARNESS, [_GOOD])
+            self.interrupt_next = False
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            if self.interrupt_next:
+                self.interrupt_next = False
+                return outcome("cancelled")
+            result = super().invoke(capability, arguments)
+            self.interrupt_next = True
+            return result
+
+    first_harness = InterruptSecondCallHarness()
+    first_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(first_request)
+
+    assert first_result.status is RunStatus.CANCELLED
+    assert len(first_harness.requests) == 1
+    assert first_harness.requests[0]["prompt"].startswith("draft once")
+
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    fork_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
+    assert "0/fork/0/do/0" in fork_progress["0"]["completedTaskPaths"]
+    assert "0/fork/0/do/0" not in checkpoint["completedTaskPaths"]
+
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert len(resumed_harness.requests) == 1
+    assert resumed_harness.requests[0]["prompt"].startswith("publish after resume")
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["forkProgress"] == {}
+
+
+def test_competing_fork_restores_persisted_winner(tmp_path: Path, monkeypatch) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: compete-resume
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - first:
+              call: brave://harness/invoke
+              with:
+                prompt: "first candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+          - second:
+              call: brave://harness/invoke
+              with:
+                prompt: "second candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+"""
+    (tmp_path / "compete-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("compete-resume")
+    original_save = FileCheckpointStore.save
+    interruption_lock = threading.Lock()
+    interrupted = False
+
+    def interrupt_after_winner(store: FileCheckpointStore, run_id: str, checkpoint: dict) -> None:
+        nonlocal interrupted
+        original_save(store, run_id, checkpoint)
+        fork_state = checkpoint.get("workflowContext", {}).get("forkProgress", {}).get("0", {})
+        with interruption_lock:
+            should_interrupt = fork_state.get("winner") is not None and not interrupted
+            if should_interrupt:
+                interrupted = True
+        if should_interrupt:
+            raise WorkflowCancelledError("simulated interruption after winner checkpoint")
+
+    monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_winner)
+    first_harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    first_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(first_request)
+
+    assert first_result.status is RunStatus.CANCELLED
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    fork_state = checkpoint["workflowContext"]["forkProgress"]["0"]
+    winner = fork_state["winner"]
+    assert winner in {0, 1}
+    assert f"0/fork/{winner}" in fork_state[str(winner)]["completedTaskPaths"]
+
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [])
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert resumed_harness.requests == []
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["forkProgress"] == {}
+
+
+def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: named-transition
+  version: "1.0.0"
+do:
+  - first:
+      set:
+        ready: true
+  - skipped:
+      call: brave://harness/invoke
+      with:
+        prompt: "must be skipped"
+  - target:
+      call: brave://harness/invoke
+      with:
+        prompt: "transition target"
+      then: end
+"""
+    (tmp_path / "named-transition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("named-transition")
+    resume_point = ResumePoint(
+        steps={},
+        position=RunPosition(state_name=None, action_index=0),
+        completed_task_paths=frozenset({"0"}),
+        workflow_context={
+            "context": {"ready": True},
+            "taskResults": {"0": {"ready": True}},
+            "taskTransitions": {"0": "2"},
+        },
+    )
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, resume_point=resume_point)
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 1
+    assert harness.requests[0]["prompt"] == "transition target"
+    assert checkpoint is not None
+    assert "1" not in checkpoint["completedTaskPaths"]
+    assert checkpoint["workflowContext"]["taskTransitions"] == {}
+
+
+def test_named_task_timeout_is_inherited_by_nested_tasks(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested-timeout
+  version: "1.0.0"
+use:
+  timeouts:
+    quick:
+      after:
+        seconds: 0.01
+do:
+  - bounded:
+      timeout: quick
+      do:
+        - pause:
+            wait:
+              seconds: 0.05
+"""
+    (tmp_path / "nested-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-timeout")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.TIMED_OUT
+    assert "task 'pause' exceeded its timeout" in result.error_message
+
+
+def test_iso_duration_is_accepted_for_wait_and_named_timeout(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: iso-duration-timeout
+  version: "1.0.0"
+use:
+  timeouts:
+    quick:
+      after: PT0.001S
+do:
+  - bounded:
+      timeout: quick
+      do:
+        - pause:
+            wait: PT0.05S
+"""
+    (tmp_path / "iso-duration-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("iso-duration-timeout")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.TIMED_OUT
+    assert "task 'pause' exceeded its timeout" in result.error_message
+
+
+def test_iso_8601_durations_support_calendar_and_fixed_units() -> None:
+    assert WorkflowTaskExecutor._duration_seconds("PT1.5S") == 1.5
+    assert WorkflowTaskExecutor._duration_seconds("P1W") == 604800
+    assert WorkflowTaskExecutor._duration_seconds("P2DT3H4M5S") == 183845
+    assert 27 * 86400 < WorkflowTaskExecutor._duration_seconds("P1M") < 32 * 86400
+    assert WorkflowTaskExecutor._duration_seconds("P0D") == 0
+    assert WorkflowTaskExecutor._duration_seconds("PT0S") == 0
+    assert WorkflowTaskExecutor._duration_seconds({"milliseconds": 250}) == 0.25
+
+
+def test_iso_8601_duration_rejects_invalid_values() -> None:
+    for value in ("P", "PT", "P-1D", "P1.2.3D", {"nanos": 1}, {"seconds": 1.5}):
+        try:
+            WorkflowTaskExecutor._duration_seconds(value)
+        except WorkflowError:
+            continue
+        raise AssertionError(f"invalid duration was accepted: {value!r}")

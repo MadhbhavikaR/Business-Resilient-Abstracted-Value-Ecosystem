@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brave-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Expose the headless BRAVE commands to MCP clients over stdio."
-requires-python = ">=3.11"
-dependencies = ["brave-core-sdk", "mcp>=2.0,<3"]
+requires-python = ">=3.13"
+dependencies = ["brave-core-sdk>=0.2.0,<0.3.0", "mcp>=2.0,<3"]
 
 [dependency-groups]
 test = ["pytest>=9.2.0"]
@@ -21,5 +21,4 @@ brave-core-sdk = { path = "../../packaging/brave-core-sdk" }
 [tool.uv]
 override-dependencies = [
     "jsonschema>=4.20,<5",
-    "pyyaml>=6.0.4,<7",
 ]

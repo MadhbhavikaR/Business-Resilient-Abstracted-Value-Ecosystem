@@ -47,7 +47,7 @@ Then run:
 /inter-extension-demo:path
 /inter-extension-demo:read
 /workflow-dsl-demo:start
-/workflow-dsl-demo:dsl sdk_onboarding developer="Your Name" track=integration
+/workflow-dsl-demo:dsl sdk-onboarding developer="Your Name" track=integration
 ```
 
 ## End-to-end walkthrough script
@@ -80,7 +80,7 @@ p
 n
 n
 /workflow-dsl-demo:summary
-/workflow-dsl-demo:dsl sdk_onboarding developer="Your Name" track=integration
+/workflow-dsl-demo:dsl sdk-onboarding developer="Your Name" track=integration
 ```
 
 Expected outcomes:

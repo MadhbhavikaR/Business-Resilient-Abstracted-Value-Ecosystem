@@ -31,7 +31,7 @@ The manifest is a YAML mapping. BRAVE rejects unknown field names. The table lis
 | `name` | string | yes | none | A non-empty string. The entry point class must pass the same value to `super().__init__`. The `validate` command checks this. |
 | `version` | string | no | `"0.1.0"` | A non-empty string. |
 | `description` | string | no | `""` | Text that describes the extension. |
-| `sdk` | string | yes for `validate` | none | A version range for the SDK. Use `">=0.1,<0.2"`. The `validate` command checks the range against the SDK version. |
+| `sdk` | string | yes for `validate` | none | A version range for the SDK. Use `">=0.2,<0.3"` with core SDK 0.2.x. The `validate` command checks the range against the SDK version. |
 | `tui_sdk` | string | no | `""` | A PEP 440 version range. Use `">=0.1,<0.2"`. Leave empty to skip the check. |
 | `entry_point` | string | yes | none | Form `module:Class`. For example `greeter.extension:GreeterExtension`. |
 | `dependencies` | list | no | `[]` | Other extensions. See below. |
@@ -49,7 +49,7 @@ The manifest is a YAML mapping. BRAVE rejects unknown field names. The table lis
 name: greeter
 version: "1.0.0"
 description: Greets people.
-sdk: ">=0.1,<0.2"
+sdk: ">=0.2,<0.3"
 entry_point: greeter.extension:GreeterExtension
 capabilities:
   - greeter.service
@@ -109,7 +109,7 @@ build-backend = "setuptools.build_meta"
 name = "greeter"
 version = "1.0.0"
 description = "Greeting service and command."
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = []
 
 [tool.setuptools.packages.find]

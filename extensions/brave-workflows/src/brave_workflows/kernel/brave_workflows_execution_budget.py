@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import threading
 
 from brave_workflows.kernel.brave_workflows_budget_exceeded_error import BudgetExceededError
 
@@ -22,6 +23,7 @@ class ExecutionBudget:
     max_ai_attempts: int = 10
     transitions_spent: int = 0
     ai_attempts_spent: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
     def spend_transition(self) -> None:
         """Record one transition.
@@ -29,9 +31,10 @@ class ExecutionBudget:
         Raises:
             BudgetExceededError: If the transition limit is reached.
         """
-        if self.transitions_spent >= self.max_transitions:
-            raise BudgetExceededError("transitions", self.max_transitions)
-        self.transitions_spent += 1
+        with self._lock:
+            if self.transitions_spent >= self.max_transitions:
+                raise BudgetExceededError("transitions", self.max_transitions)
+            self.transitions_spent += 1
 
     def spend_ai_attempt(self) -> None:
         """Record one harness invocation.
@@ -39,6 +42,7 @@ class ExecutionBudget:
         Raises:
             BudgetExceededError: If the AI attempt limit is reached.
         """
-        if self.ai_attempts_spent >= self.max_ai_attempts:
-            raise BudgetExceededError("ai_attempts", self.max_ai_attempts)
-        self.ai_attempts_spent += 1
+        with self._lock:
+            if self.ai_attempts_spent >= self.max_ai_attempts:
+                raise BudgetExceededError("ai_attempts", self.max_ai_attempts)
+            self.ai_attempts_spent += 1

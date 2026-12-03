@@ -43,8 +43,7 @@ class StepCallBuilder:
         reference = getattr(action, "functionRef", None)
         if reference is None:
             raise WorkflowError(f"state '{state_name}' action has no functionRef")
-        function = self._graph.function(str(getattr(reference, "refName", "") or ""))
-        operation = self._parser.parse(str(getattr(function, "operation", "") or ""))
+        operation = self._parser.parse(str(getattr(reference, "refName", "") or ""))
         arguments = self._renderer.render(dict(getattr(reference, "arguments", {}) or {}), scope)
         if not isinstance(arguments, dict):
             raise WorkflowError(f"state '{state_name}' function arguments must be an object")

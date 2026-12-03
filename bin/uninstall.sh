@@ -14,7 +14,7 @@ Usage: ./bin/uninstall.sh [--python /path/to/python] [--purge-sources]
 Uninstalls BRAVE wheels previously installed by bin/install.sh.
 
 Options:
-  --python         Python 3.11+ executable to uninstall from (default: PYTHON_BIN, then the BRAVE venv at $BRAVE_HOME/.venv, then the Python 3.11+ that uv finds)
+  --python         Python 3.13+ executable to uninstall from (default: PYTHON_BIN, then the BRAVE venv at $BRAVE_HOME/.venv, then the Python 3.13+ that uv finds)
   --purge-sources  Remove foundational pypi extension source lines from ~/.brave/extensions.sources
 USAGE
 }
@@ -48,12 +48,12 @@ fi
 if [[ -z "$PYTHON_BIN" ]]; then
   if ! command -v uv >/dev/null 2>&1; then
     echo "uv not found and no --python given." >&2
-    echo "fix: rerun with --python /path/to/python3.11-or-newer" >&2
+    echo "fix: rerun with --python /path/to/python3.13-or-newer" >&2
     exit 1
   fi
-  if ! PYTHON_BIN="$(uv --system-certs python find ">=3.11")"; then
-    echo "No Python >=3.11 found by uv." >&2
-    echo "fix: run 'uv python install 3.11' and run this script again, or pass --python /path/to/python3.11-or-newer" >&2
+  if ! PYTHON_BIN="$(uv --system-certs python find ">=3.13")"; then
+    echo "No Python >=3.13 found by uv." >&2
+    echo "fix: run 'uv python install 3.13' and run this script again, or pass --python /path/to/python3.13-or-newer" >&2
     exit 1
   fi
 fi
@@ -63,9 +63,9 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! "$PYTHON_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
-  echo "$PYTHON_BIN is Python $("$PYTHON_BIN" -c 'import sys; print("%d.%d" % sys.version_info[:2])'); brave-core requires Python >=3.11." >&2
-  echo "fix: rerun with a Python 3.11+ executable, for example: --python python3.12" >&2
+if ! "$PYTHON_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)'; then
+  echo "$PYTHON_BIN is Python $("$PYTHON_BIN" -c 'import sys; print("%d.%d" % sys.version_info[:2])'); brave-core requires Python >=3.13." >&2
+  echo "fix: rerun with a Python 3.13+ executable, for example: --python python3.13" >&2
   exit 1
 fi
 

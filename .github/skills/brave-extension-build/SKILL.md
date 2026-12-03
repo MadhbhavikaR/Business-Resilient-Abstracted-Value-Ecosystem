@@ -73,7 +73,7 @@ Set these fields in `extension.yaml`:
 |---|---|
 | `name` | Same as the folder name. Lowercase letters, digits, `-`, and `_`. Starts with a letter. |
 | `version` | Quoted `MAJOR.MINOR.PATCH`. |
-| `sdk` | Required PEP 440 range, for example `">=0.1,<0.2"`. `brave-core-sdk extension validate` checks it. |
+| `sdk` | Required PEP 440 range, for example `">=0.2,<0.3"`. `brave-core-sdk extension validate` checks it. |
 | `description` | One-line summary. |
 | `entry_point` | `module:ClassName`. The module is under `src/`. The class must build with no arguments. |
 | `capabilities` | Names this extension provides, for example `myext.generate`. Use a dotted prefix that matches the extension. |
@@ -173,7 +173,7 @@ A workflow does not call a slash command. A workflow step calls a **capability**
 
 1. Add the provider to `dependencies` as `name==version`. Use the exact version.
 2. Add the capability name to `required_capabilities`.
-3. Declare the workflow step in a file under `workflows/`. Use Serverless Workflow 0.8 with an operation state and a `functionRef`. Set `functionRef.refName` to the capability name. Set `functionRef.arguments` to the payload, with keys that match the provider's `CliParameter` names. The SDK loader rejects a `capability` or `payload` key under an action (tested with `ServerlessWorkflowCatalog.load_from_directory`). The platform's mapping from `refName` to a capability is unverified.
+3. Declare the workflow task in a file under `workflows/`. Use Serverless Workflow 1.0 with a `document` and an ordered `do` list. Set the task's `call` to the provider's `brave://capability/<service>:<method>` operation and put payload fields in `with`. Use `output.as` to map the result into `steps.<name>`. The current BRAVE runner supports sequential BRAVE calls only.
 4. Declare the workflow inputs in `brave.inputSchema` metadata. Use JSON text.
 5. Read the capability from `context.services` at run time. Fail with a clear message when it is `None`. Do not continue with a missing capability.
 6. Pass the step result to the next step. Read only the keys listed in the provider's `docs/api.md`.

@@ -275,7 +275,7 @@ def _build_pyproject(
     f"name = \"{dist_name}\"\n"
     f"version = \"{manifest.version}\"\n"
     f"description = \"BRAVE extension wheel: {manifest.name}\"\n"
-    "requires-python = \">=3.11\"\n"
+    "requires-python = \">=3.13\"\n"
     f"dependencies = {_format_toml_list(dependencies)}\n\n"
     "[tool.setuptools]\n"
     f"py-modules = {_format_toml_list(module_names)}\n\n"

@@ -3,7 +3,7 @@ name = "manager"
 version = "1.0.0-rc"
 description = "Deterministic work orchestration controller"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = []
 
 [project.scripts]

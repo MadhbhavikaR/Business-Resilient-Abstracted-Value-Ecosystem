@@ -19,7 +19,7 @@ def test_plan_derives_package_and_class_names() -> None:
     assert plan.package == "my_extension"
     assert plan.class_name == "MyExtension"
     assert plan.version == "1.0.0"
-    assert plan.sdk_range == ">=0.1,<0.2"
+    assert plan.sdk_range == ">=0.2,<0.3"
 
 
 def test_plan_does_not_double_extension_suffix() -> None:

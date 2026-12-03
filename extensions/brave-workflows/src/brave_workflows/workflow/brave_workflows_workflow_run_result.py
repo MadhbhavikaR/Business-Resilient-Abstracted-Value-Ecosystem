@@ -26,6 +26,7 @@ class WorkflowRunResult:
     workflow_id: str
     status: RunStatus
     steps: dict[str, Any] = field(default_factory=dict)
+    output: Any = None
     error_message: str = ""
     git_changes: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
