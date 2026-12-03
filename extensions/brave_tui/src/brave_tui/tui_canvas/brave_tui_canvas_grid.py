@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from brave_tui.tui_canvas.brave_tui_canvas_glyphs import DOWN, LEFT, RIGHT, UP, CanvasGlyphs
 from brave_tui.tui_canvas.brave_tui_canvas_line_style import CanvasLineStyle
+from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 
 _PRIORITY = {CanvasLineStyle.DOTTED: 0, CanvasLineStyle.SOLID: 1, CanvasLineStyle.THICK: 2}
 
@@ -77,8 +78,19 @@ class CanvasGrid:
             text: Text to show.
             role: Drawing role of the text.
         """
-        for offset, char in enumerate(text):
-            self.lock(x + offset, y, char, role)
+        offset = 0
+        for cluster in CanvasText._clusters(text):
+            width = CanvasText.width(cluster)
+            if width == 0:
+                if offset:
+                    previous = self._locked[y][x + offset - 1]
+                    if previous is not None:
+                        self._locked[y][x + offset - 1] = (previous[0] + cluster, role)
+                continue
+            self.lock(x + offset, y, cluster, role)
+            for continuation in range(1, width):
+                self.lock(x + offset + continuation, y, "", role)
+            offset += width
 
     def rows(self, glyphs: CanvasGlyphs) -> list[list[tuple[str, str]]]:
         """Return each row as ``(character, role)`` pairs.
