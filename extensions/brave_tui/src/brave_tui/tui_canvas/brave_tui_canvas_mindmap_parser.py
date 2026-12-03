@@ -40,7 +40,7 @@ class CanvasMindmapParser:
             )
         diagram = CanvasDiagram(source=source)
         stack: list[tuple[int, str]] = []
-        occurrences: dict[str, int] = {}
+        used_ids: set[str] = set()
         for line_number, raw in enumerate(lines[header_index + 1 :], start=header_index + 2):
             stripped = raw.strip()
             if not stripped or stripped.startswith("%%"):
@@ -65,7 +65,7 @@ class CanvasMindmapParser:
                     excerpt=stripped,
                     fix="Indent each child node farther than its parent.",
                 )
-            node_id = self._node_id(label, occurrences)
+            node_id = self._node_id(label, used_ids)
             diagram.nodes[node_id] = CanvasNode(node_id=node_id, label=label, line=line_number)
             if stack:
                 parent_id = stack[-1][1]
@@ -98,9 +98,14 @@ class CanvasMindmapParser:
         return CanvasText.sanitize(label)
 
     @staticmethod
-    def _node_id(label: str, occurrences: dict[str, int]) -> str:
-        """Build a deterministic identifier from the label and its duplicate count."""
+    def _node_id(label: str, used_ids: set[str]) -> str:
+        """Build a deterministic identifier that cannot collide with an earlier label."""
         slug = _SLUG.sub("_", label.casefold()).strip("_") or "item"
         base = f"mindmap_{slug}"
-        occurrences[base] = occurrences.get(base, 0) + 1
-        return base if occurrences[base] == 1 else f"{base}_{occurrences[base]}"
+        candidate = base
+        suffix = 2
+        while candidate in used_ids:
+            candidate = f"{base}_{suffix}"
+            suffix += 1
+        used_ids.add(candidate)
+        return candidate
