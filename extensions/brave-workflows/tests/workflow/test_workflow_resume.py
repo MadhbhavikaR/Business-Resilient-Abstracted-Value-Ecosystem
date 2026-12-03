@@ -1,5 +1,6 @@
 """Resume and timeout behaviour of the runner: checkpoints, TIMED_OUT, and resume points."""
 
+import copy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -222,48 +223,74 @@ do:
     assert set(resumed_result.steps) == {"Draft", "Publish"}
 
 
-def test_duration_wait_resumes_from_persisted_deadline(tmp_path: Path, monkeypatch) -> None:
+def _duration_wait_definition(tmp_path: Path):
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
   name: durable-wait
   version: "1.0.0"
 do:
-  - Pause:
-      wait: PT10S
-  - Continue:
-      call: brave://harness/invoke
-      with:
-        prompt: "Continue ${ .inputs.topic }"
-        outputSchema:
-          type: object
-          required: [title]
-          properties:
-            title:
-              type: string
-      then: end
+  - Container:
+      do:
+        - Pause:
+            wait: PT10S
+        - Continue:
+            call: brave://harness/invoke
+            with:
+              prompt: "Continue ${ .inputs.topic }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+            then: end
 """
     (tmp_path / "durable-wait.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("durable-wait")
+    return ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("durable-wait")
 
+
+def _interrupt_duration_wait(tmp_path: Path, definition, monkeypatch) -> dict:
     def interrupt_wait(_seconds: float) -> None:
         raise WorkflowCancelledError("simulated process interruption")
 
     monkeypatch.setattr(task_tree_executor.time, "sleep", interrupt_wait)
-    interrupted = _runner(ScriptedHarnessPort("fake", [])).run(
+    result = _runner(ScriptedHarnessPort("fake", [])).run(
         _request(tmp_path, definition, MemoryRunEventSink())
     )
-    assert interrupted.status is RunStatus.CANCELLED
-
-    store = FileCheckpointStore(tmp_path / "runs")
-    checkpoint = store.load("run-resume")
+    assert result.status is RunStatus.CANCELLED
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
     assert checkpoint is not None
-    wait_progress = checkpoint["workflowContext"]["waitProgress"]
-    assert "0" in wait_progress
-    assert "deadlineAt" in wait_progress["0"]
-    assert "0" not in checkpoint["completedTaskPaths"]
+    return checkpoint
 
-    wait_progress["0"]["deadlineAt"] = (datetime.now(timezone.utc) + timedelta(milliseconds=150)).isoformat()
+
+def test_duration_wait_resumes_from_persisted_deadline(tmp_path: Path, monkeypatch) -> None:
+    definition = _duration_wait_definition(tmp_path)
+    checkpoint = _interrupt_duration_wait(tmp_path, definition, monkeypatch)
+    store = FileCheckpointStore(tmp_path / "runs")
+    wait_progress = checkpoint["workflowContext"]["waitProgress"]
+    wait_path = "0/do/0"
+    assert wait_path in wait_progress
+    assert "deadlineAt" in wait_progress[wait_path]
+    assert wait_path not in checkpoint["completedTaskPaths"]
+
+    invalid_checkpoint = copy.deepcopy(checkpoint)
+    invalid_checkpoint["workflowContext"]["waitProgress"][wait_path]["deadlineAt"] = "2026-12-03T10:00:00"
+    store.save("run-resume", invalid_checkpoint)
+    invalid_result = _runner(ScriptedHarnessPort("fake", [])).run(
+        _request(
+            tmp_path,
+            definition,
+            MemoryRunEventSink(),
+            ResumePoint.from_checkpoint(invalid_checkpoint),
+        )
+    )
+    assert invalid_result.status is RunStatus.FAILED
+    assert "must include a timezone" in invalid_result.error_message
+
+    wait_progress[wait_path]["deadlineAt"] = (
+        datetime.now(timezone.utc) + timedelta(milliseconds=150)
+    ).isoformat()
     store.save("run-resume", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
 
@@ -276,11 +303,41 @@ do:
 
     monkeypatch.setattr(task_tree_executor.time, "sleep", record_sleep)
     harness = ScriptedHarnessPort("fake", [_GOOD])
-    resumed = _runner(harness).run(_request(tmp_path, definition, MemoryRunEventSink(), resume_point))
+    resumed = _runner(harness).run(
+        _request(tmp_path, definition, MemoryRunEventSink(), resume_point)
+    )
 
     assert resumed.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 1
-    assert len(sleep_calls) <= 2
+    assert sleep_calls
     final_checkpoint = store.load("run-resume")
     assert final_checkpoint is not None
     assert final_checkpoint["workflowContext"]["waitProgress"] == {}
+
+
+def test_expired_duration_wait_resumes_without_sleeping(tmp_path: Path, monkeypatch) -> None:
+    definition = _duration_wait_definition(tmp_path)
+    checkpoint = _interrupt_duration_wait(tmp_path, definition, monkeypatch)
+    store = FileCheckpointStore(tmp_path / "runs")
+    wait_progress = checkpoint["workflowContext"]["waitProgress"]
+    wait_progress["0/do/0"]["deadlineAt"] = (
+        datetime.now(timezone.utc) - timedelta(seconds=1)
+    ).isoformat()
+    store.save("run-resume", checkpoint)
+
+    def unexpected_sleep(_seconds: float) -> None:
+        raise AssertionError("an expired wait must not sleep")
+
+    monkeypatch.setattr(task_tree_executor.time, "sleep", unexpected_sleep)
+    harness = ScriptedHarnessPort("fake", [_GOOD])
+    resumed = _runner(harness).run(
+        _request(
+            tmp_path,
+            definition,
+            MemoryRunEventSink(),
+            ResumePoint.from_checkpoint(checkpoint),
+        )
+    )
+
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 1

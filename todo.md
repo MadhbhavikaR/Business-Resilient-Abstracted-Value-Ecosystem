@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `1f80ceb77caf00eda28ae2768f32069a16827dc1` — ISO 8601 duration support and regression tests |
-| Latest inspected CI run | [47054738000](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47054738000), current head |
-| Ruff lint + format | PENDING — run 47054738000 |
-| Dependency audit + Bandit | PENDING — run 47054738000 |
-| Python 3.13 tests | PENDING — run 47054738000 |
-| Python 3.14 tests | PENDING — run 47054738000 |
-| Core + extension distributions | PENDING — run 47054738000 |
+| PR branch head at review | `159451e77b1fc02f5beec762a2cc854d55b89e67` — durable duration-wait checkpoint/resume |
+| Latest inspected CI run | [47056051999](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47056051999), head `159451e` |
+| Ruff lint + format | PENDING — run 47056051999 |
+| Dependency audit + Bandit | PENDING — run 47056051999 |
+| Python 3.13 tests | PENDING — run 47056051999 |
+| Python 3.14 tests | PENDING — run 47056051999 |
+| Core + extension distributions | PENDING — run 47056051999 |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47054738000 targets current head `1f80ceb77caf00eda28ae2768f32069a16827dc1` and was pending at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record the outcomes from run 47054738000 after it completes.
+**CI evidence note:** Run 47056051999 targets head `159451e77b1fc02f5beec762a2cc854d55b89e67`; Ruff lint/format and dependency/security scans passed, while Python 3.13 tests were still running at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record outcomes from the run on the next head after it completes.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
@@ -51,7 +51,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - [ ] **Complete runtime-expression semantics.** Cover required contexts, syntax, evaluation modes, variable bindings, error behavior and normative examples; the current jq-based renderer is partial.
 - [ ] **Complete all 12 task kinds and cross-cutting semantics.** Test input/output/export mappings, `if`, `then`, timeout, failure, cancellation and combinations across task kinds.
 - [ ] **Complete error and retry semantics.** Implement typed errors, catch filters, `try/finally`, retry matching/backoff and propagation.
-- [ ] **Complete durable wait and timeout behavior.** Add timestamp waits, suspension/resumption, timeout cancellation and durable recovery; in-process duration waiting alone is insufficient.
+- [ ] **Complete durable duration-wait and timeout behavior.** Verify suspension/resumption, timeout cancellation, expiry, malformed checkpoint handling and nested waits. The pinned 1.0.0 schema defines `wait` as a duration; absolute timestamp waits are not part of this target.
 - [ ] **Complete fork semantics and recovery.** Cover race/compete/join, branch error policy, concurrency and durable per-branch checkpoints.
 - [ ] **Complete asynchronous run lifecycle.** Implement durable host-managed lifecycle and recovery for `run.await: false`.
 - [ ] **Implement concrete standard call adapters.** OpenAPI, gRPC, AsyncAPI, A2A and MCP adapters are not supplied merely by defining a standard call port.
@@ -65,8 +65,8 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
-- Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Timestamp waits and complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
-- Known gaps include full expression semantics, protocol-specific adapters, timestamp wait, `run.await: false` lifecycle recovery, fork branch recovery, complete retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
+- Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Nested wait recovery and malformed/expired checkpoint handling are covered by regression tests; complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
+- Known gaps include full expression semantics, protocol-specific adapters, `run.await: false` lifecycle recovery, fork branch recovery, complete retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
 ## P2 — Reliability, packaging and documentation
