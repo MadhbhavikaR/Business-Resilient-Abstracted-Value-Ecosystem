@@ -11,6 +11,7 @@ import calendar
 import copy
 import re
 import time
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -604,7 +605,7 @@ class WorkflowTaskExecutor:
         return True
 
     def _execute_fork(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
-        """Execute isolated fork branches concurrently and merge their task records."""
+        """Execute isolated fork branches with durable, branch-local checkpoints."""
         config = task.get("fork")
         if not isinstance(config, dict):
             raise WorkflowError(f"task '{name}' fork configuration must be an object")
@@ -626,63 +627,140 @@ class WorkflowTaskExecutor:
         base_results = copy.deepcopy(scope["taskResults"])
         base_transitions = copy.deepcopy(scope["taskTransitions"])
         branch_tokens = [CancelToken(parent=self._environment.cancel_token) for _ in branches]
+        checkpoint_lock = threading.RLock()
+        fork_progress = scope.setdefault("forkProgress", {})
+        saved_fork = fork_progress.get(path, {})
+        if not isinstance(saved_fork, dict):
+            raise WorkflowError(f"fork task '{name}' has invalid persisted branch progress")
+        saved_winner = saved_fork.get("winner")
+        if saved_winner is not None and (
+            not isinstance(saved_winner, int) or saved_winner < 0 or saved_winner >= len(branches)
+        ):
+            raise WorkflowError(f"fork task '{name}' has an invalid persisted winner index")
 
         def run_branch(index: int) -> tuple[dict[str, Any], set[str]]:
             branch_name = branch_names[index]
+            branch_path = f"{path}/fork/{index}"
+            saved_branch = saved_fork.get(str(index), {})
+            if not isinstance(saved_branch, dict):
+                raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid progress")
             branch_scope = copy.deepcopy(scope)
-            branch_scope["task"] = {"name": branch_name, "reference": f"{path}/fork/{index}", "output": None}
-            branch_environment = StepEnvironment(
-                emitter=self._environment.emitter,
-                budget=self._environment.budget,
-                cancel_token=branch_tokens[index],
-            )
+            branch_scope.setdefault("forkProgress", {}).pop(path, None)
+            saved_scope = saved_branch.get("scope")
+            if saved_scope is not None:
+                if not isinstance(saved_scope, dict):
+                    raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid scope")
+                branch_scope.update(copy.deepcopy(saved_scope))
+            branch_scope["forkProgress"] = copy.deepcopy(branch_scope.get("forkProgress", {}))
+            branch_scope["forkProgress"].pop(path, None)
+            branch_scope["task"] = {
+                "name": branch_name,
+                "reference": branch_path,
+                "output": branch_scope.get("task", {}).get("output"),
+            }
+            restored_paths = saved_branch.get("completedTaskPaths", [])
+            if not isinstance(restored_paths, list) or not all(isinstance(item, str) for item in restored_paths):
+                raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid completed paths")
+
+            executor_holder: dict[str, WorkflowTaskExecutor] = {}
+
+            def checkpoint_branch(child_path: str, snapshot: dict[str, Any]) -> None:
+                branch_snapshot = copy.deepcopy(snapshot)
+                task_state = branch_snapshot.get("task")
+                if isinstance(task_state, dict) and "output" in task_state:
+                    branch_snapshot["input"] = copy.deepcopy(task_state["output"])
+                with checkpoint_lock:
+                    completed = executor_holder["executor"].completed_paths
+                    fork_progress.setdefault(path, {})[str(index)] = {
+                        "scope": branch_snapshot,
+                        "completedTaskPaths": sorted(completed),
+                        "status": "running",
+                    }
+                    if compete and branch_path in completed and fork_progress[path].get("winner") is None:
+                        fork_progress[path]["winner"] = index
+                        for other_index, token in enumerate(branch_tokens):
+                            if other_index != index:
+                                token.cancel()
+                    self._on_checkpoint(child_path, self._snapshot_scope(scope))
+
             branch_executor = WorkflowTaskExecutor(
                 handlers=self._handlers,
                 renderer=self._renderer,
                 parser=self._parser,
-                environment=branch_environment,
-                on_checkpoint=lambda _path, _snapshot: None,
+                environment=StepEnvironment(
+                    emitter=self._environment.emitter,
+                    budget=self._environment.budget,
+                    cancel_token=branch_tokens[index],
+                    event_port=self._environment.event_port,
+                    run_port=self._environment.run_port,
+                ),
+                on_checkpoint=checkpoint_branch,
                 on_step_started=self._on_step_started,
                 on_step_completed=self._on_step_completed,
-                completed_paths=set(self._completed_paths),
+                completed_paths=set(restored_paths),
             )
-            branch_executor.execute([branches[index]], branch_scope, f"{path}/fork/{index}")
+            executor_holder["executor"] = branch_executor
+            branch_executor.execute([branches[index]], branch_scope, branch_path)
+            with checkpoint_lock:
+                fork_progress.setdefault(path, {})[str(index)] = {
+                    "scope": self._snapshot_scope(branch_scope),
+                    "completedTaskPaths": sorted(branch_executor.completed_paths),
+                    "status": "completed",
+                }
+                if compete and fork_progress[path].get("winner") is None:
+                    fork_progress[path]["winner"] = index
+                    for other_index, token in enumerate(branch_tokens):
+                        if other_index != index:
+                            token.cancel()
+                self._on_checkpoint(branch_path, self._snapshot_scope(scope))
             return branch_scope, branch_executor.completed_paths
 
-        results: list[tuple[dict[str, Any], set[str]]] = []
-        with ThreadPoolExecutor(max_workers=len(branches), thread_name_prefix="brave-workflow-fork") as pool:
+        branch_indices = [saved_winner] if compete and saved_winner is not None else list(range(len(branches)))
+        results_by_index: dict[int, tuple[dict[str, Any], set[str]]] = {}
+        with ThreadPoolExecutor(max_workers=len(branch_indices), thread_name_prefix="brave-workflow-fork") as pool:
             futures: dict[Future[tuple[dict[str, Any], set[str]]], int] = {
-                pool.submit(run_branch, index): index for index in range(len(branches))
+                pool.submit(run_branch, index): index for index in branch_indices
             }
             if compete:
                 pending = set(futures)
                 failures: list[Exception] = []
-                winner: tuple[dict[str, Any], set[str]] | None = None
-                while pending and winner is None:
-                    completed, pending = wait(pending, return_when=FIRST_COMPLETED)
-                    for future in completed:
+                winner_result: tuple[dict[str, Any], set[str]] | None = None
+                while pending and winner_result is None:
+                    _completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    winner_index = fork_progress.get(path, {}).get("winner")
+                    if winner_index is not None:
+                        winner_future = next(
+                            future for future, index in futures.items() if index == winner_index
+                        )
                         try:
-                            winner = future.result()
-                            break
+                            winner_result = winner_future.result()
                         except Exception as error:
                             failures.append(error)
-                if winner is None:
+                        break
+                    for future in _completed:
+                        try:
+                            results_by_index[futures[future]] = future.result()
+                        except Exception as error:
+                            failures.append(error)
+                if winner_result is None:
                     for error in failures:
                         if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
                             raise error
                     message = "; ".join(str(error) for error in failures)
                     raise WorkflowError(f"all branches of fork task '{name}' failed: {message}")
-                for future in pending:
-                    branch_tokens[futures[future]].cancel()
-                    future.cancel()
+                winner_index = fork_progress[path]["winner"]
+                for future, index in futures.items():
+                    if index != winner_index:
+                        branch_tokens[index].cancel()
+                        future.cancel()
                 if pending:
                     wait(pending)
-                results = [winner]
+                results_by_index[winner_index] = winner_result
             else:
                 failures = []
-                for future in futures:
+                for future, index in futures.items():
                     try:
-                        results.append(future.result())
+                        results_by_index[index] = future.result()
                     except Exception as error:
                         failures.append(error)
                         for token in branch_tokens:
@@ -694,6 +772,7 @@ class WorkflowTaskExecutor:
                     message = "; ".join(str(error) for error in failures)
                     raise WorkflowError(f"fork task '{name}' failed: {message}")
 
+        results = [results_by_index[index] for index in sorted(results_by_index)]
         merged_steps: dict[str, Any] = {}
         merged_results: dict[str, Any] = {}
         merged_transitions: dict[str, Any] = {}
@@ -721,6 +800,7 @@ class WorkflowTaskExecutor:
         scope["taskResults"].update(merged_results)
         scope["taskTransitions"].update(merged_transitions)
         self._completed_paths.update(completed_paths)
+        fork_progress.pop(path, None)
         if completed_paths:
             snapshot = self._snapshot_scope(scope)
             for completed_path in sorted(completed_paths):
@@ -873,10 +953,12 @@ class WorkflowTaskExecutor:
             "input": copy.deepcopy(scope.get("input", scope["inputs"])),
             "steps": copy.deepcopy(scope["steps"]),
             "context": copy.deepcopy(scope["context"]),
+            "task": copy.deepcopy(scope.get("task", {})),
             "taskResults": copy.deepcopy(scope["taskResults"]),
             "taskTransitions": copy.deepcopy(scope["taskTransitions"]),
             "eventProgress": copy.deepcopy(scope.get("eventProgress", {})),
             "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
+            "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
         }
 
     @staticmethod

@@ -40,6 +40,7 @@ from brave_workflows.workflow.brave_workflows_template_renderer import TemplateR
 from brave_workflows.workflow.brave_workflows_unavailable_command_port import UnavailableCommandPort
 from brave_workflows.workflow.brave_workflows_validate_step_handler import ValidateStepHandler
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
 from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
@@ -825,6 +826,85 @@ do:
     assert result.steps["first"]["data"]["title"] == "first"
     assert result.steps["second"]["data"]["title"] == "second"
     assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
+
+
+
+def test_fork_branches_resume_from_their_own_checkpoints(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-resume
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - first:
+              do:
+                - Draft:
+                    call: brave://harness/invoke
+                    with:
+                      prompt: "draft once"
+                      outputSchema:
+                        type: object
+                        required: [title]
+                        properties:
+                          title:
+                            type: string
+                - Publish:
+                    call: brave://harness/invoke
+                    with:
+                      prompt: "publish after resume"
+                      outputSchema:
+                        type: object
+                        required: [title]
+                        properties:
+                          title:
+                            type: string
+          - second:
+              set:
+                branch: second
+"""
+    (tmp_path / "fork-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-resume")
+
+    class InterruptSecondCallHarness(ScriptedHarnessPort):
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            result = super().invoke(capability, arguments)
+            if len(self.requests) == 1:
+                self.before_next_invoke(
+                    lambda: (_ for _ in ()).throw(WorkflowCancelledError("simulated interruption"))
+                )
+            return result
+
+    first_harness = InterruptSecondCallHarness(_HARNESS, [_GOOD])
+    first_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(first_request)
+
+    assert first_result.status is RunStatus.CANCELLED
+    assert len(first_harness.requests) == 1
+    assert first_harness.requests[0]["prompt"].startswith("draft once")
+
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    fork_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
+    assert "0/fork/0/do/0" in fork_progress["0"]["completedTaskPaths"]
+    assert fork_progress["1"]["status"] == "completed"
+    assert "0/fork/0/do/0" not in checkpoint["completedTaskPaths"]
+
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert len(resumed_harness.requests) == 1
+    assert resumed_harness.requests[0]["prompt"].startswith("publish after resume")
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["forkProgress"] == {}
 
 
 def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:

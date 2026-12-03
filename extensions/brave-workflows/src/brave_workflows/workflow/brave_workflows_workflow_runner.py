@@ -89,6 +89,7 @@ class WorkflowRunner:
             "taskTransitions": dict(resume.workflow_context.get("taskTransitions", {})) if resume else {},
             "eventProgress": dict(resume.workflow_context.get("eventProgress", {})) if resume else {},
             "waitProgress": dict(resume.workflow_context.get("waitProgress", {})) if resume else {},
+            "forkProgress": dict(resume.workflow_context.get("forkProgress", {})) if resume else {},
             "timeouts": (
                 dict((request.definition.raw_document.get("use") or {}).get("timeouts", {}))
                 if isinstance(request.definition.raw_document, dict)
@@ -149,7 +150,9 @@ class WorkflowRunner:
             emitter.emit(RunEventType.STEP_COMPLETED.value, _RUNNER_SOURCE, name)
 
         def on_task_checkpoint(path: str, snapshot: dict[str, Any]) -> None:
-            if path not in snapshot.get("waitProgress", {}):
+            fork_progress = snapshot.get("forkProgress", {})
+            is_branch_checkpoint = any(path.startswith(f"{fork_path}/fork/") for fork_path in fork_progress)
+            if path not in snapshot.get("waitProgress", {}) and not is_branch_checkpoint:
                 completed_paths.add(path)
             workflow_scope.update(snapshot)
             workflow_scope["inputs"] = request.inputs
@@ -383,6 +386,7 @@ class WorkflowRunner:
                 "taskTransitions": workflow_scope.get("taskTransitions", {}),
                 "eventProgress": workflow_scope.get("eventProgress", {}),
                 "waitProgress": workflow_scope.get("waitProgress", {}),
+                "forkProgress": workflow_scope.get("forkProgress", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 

@@ -52,7 +52,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - [ ] **Complete all 12 task kinds and cross-cutting semantics.** Test input/output/export mappings, `if`, `then`, timeout, failure, cancellation and combinations across task kinds.
 - [ ] **Complete error and retry semantics.** Implement typed errors, catch filters, `try/finally`, retry matching/backoff and propagation.
 - [ ] **Complete durable duration-wait and timeout behavior.** Verify suspension/resumption, timeout cancellation, expiry, malformed checkpoint handling and nested waits. The pinned 1.0.0 schema defines `wait` as a duration; absolute timestamp waits are not part of this target.
-- [ ] **Complete fork semantics and recovery.** Cover race/compete/join, branch error policy, concurrency and durable per-branch checkpoints.
+- [ ] **Complete fork semantics and recovery.** Branch-local scopes/completed paths and persisted competing-fork winners now resume across restart; still cover complete race/compete/join semantics, branch error policy, concurrency edge cases and CTK scenarios.
 - [ ] **Complete asynchronous run lifecycle.** Implement durable host-managed lifecycle and recovery for `run.await: false`.
 - [ ] **Implement concrete standard call adapters.** OpenAPI, gRPC, AsyncAPI, A2A and MCP adapters are not supplied merely by defining a standard call port.
 - [ ] **Complete event semantics.** Cover delivery guarantees, filters, correlation, read modes, broker reliability, retry/dead-letter behavior, checkpointing and idempotency.
@@ -66,7 +66,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
 - Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Nested wait recovery and malformed/expired checkpoint handling are covered by regression tests; complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
-- Known gaps include full expression semantics, protocol-specific adapters, `run.await: false` lifecycle recovery, fork branch recovery, complete retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
+- Known gaps include full expression semantics, protocol-specific adapters, `run.await: false` lifecycle recovery, complete fork race/error/join edge cases, retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
 ## P2 — Reliability, packaging and documentation
