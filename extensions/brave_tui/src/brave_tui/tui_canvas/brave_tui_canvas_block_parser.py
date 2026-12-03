@@ -60,7 +60,10 @@ class CanvasBlockParser:
                 )
                 continue
             if _SPACE.fullmatch(text):
-                warnings.append(f"line {number}: block spacer geometry is not represented in the layered layout")
+                warnings.append(
+                    f"line {number}: block spacer geometry is not represented "
+                    "in the layered layout"
+                )
                 continue
             if "-->" not in text and "-.->" not in text and "---" not in text and "-.-" not in text:
                 if not _NODE.fullmatch(text):
