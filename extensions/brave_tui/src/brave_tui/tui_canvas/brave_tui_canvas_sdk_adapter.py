@@ -11,6 +11,8 @@ from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provid
 )
 
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
+from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCategory
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_inline_diagram import CanvasInlineDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
@@ -57,6 +59,7 @@ class CanvasSdkAdapter:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
     ) -> str:
         """Render a Mermaid diagram and return its rows joined by newlines.
 
@@ -72,6 +75,7 @@ class CanvasSdkAdapter:
             zoom=zoom,
             width=width,
             height=height,
+            arrow_style=arrow_style,
         )
         try:
             return self._service.render(source, options).to_plain()
@@ -88,6 +92,7 @@ class CanvasSdkAdapter:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
         detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Parse a Mermaid diagram and show it in the interactive viewer screen.
@@ -104,6 +109,7 @@ class CanvasSdkAdapter:
             zoom=zoom,
             width=width,
             height=height,
+            arrow_style=arrow_style,
         )
         self._push_screen(CanvasViewerScreen(self._session(source, options, detail_provider), animate=True))
 
@@ -139,6 +145,7 @@ class CanvasSdkAdapter:
             zoom=zoom,
             width=width,
             height=height,
+            arrow_style=arrow_style,
         )
         session = self._session(source, options, detail_provider)
 
@@ -160,6 +167,12 @@ class CanvasSdkAdapter:
     ) -> CanvasViewerSession:
         try:
             diagram = self._service.parse(source, options)
+            if isinstance(diagram, CanvasTextDiagram):
+                raise CanvasError(
+                    CanvasErrorCategory.UNSUPPORTED,
+                    f"The {diagram.diagram_type} diagram is render-only and cannot open in the interactive viewer.",
+                    fix="Use render_mermaid() to display this diagram as terminal text.",
+                )
             # render() raises when no detail level fits the width and height limits.
             start = self._service.render(source, options).detail
         except CanvasError as error:
