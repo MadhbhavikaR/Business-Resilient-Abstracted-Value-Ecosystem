@@ -42,6 +42,7 @@ from brave_workflows.workflow.brave_workflows_validate_step_handler import Valid
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
+from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
 from brave_core_sdk.workflow import ServerlessWorkflowCatalog
 from fakes.no_capability_port import NoCapabilityPort
 from fakes.recording_git_transaction import RecordingGitTransaction
@@ -900,3 +901,20 @@ do:
 
     assert result.status is RunStatus.TIMED_OUT
     assert "task 'pause' exceeded its timeout" in result.error_message
+
+
+def test_iso_8601_durations_support_calendar_and_fixed_units() -> None:
+    assert WorkflowTaskExecutor._duration_seconds("PT1.5S") == 1.5
+    assert WorkflowTaskExecutor._duration_seconds("P1W") == 604800
+    assert WorkflowTaskExecutor._duration_seconds("P2DT3H4M5S") == 183845
+    assert WorkflowTaskExecutor._duration_seconds("P1M") > 28 * 86400
+    assert WorkflowTaskExecutor._duration_seconds({"milliseconds": 250}) == 0.25
+
+
+def test_iso_8601_duration_rejects_invalid_and_zero_values() -> None:
+    for value in ("P", "PT", "P-1D", "P1.2.3D", "P0D", {"nanos": 1}, {"seconds": 1.5}):
+        try:
+            WorkflowTaskExecutor._duration_seconds(value)
+        except WorkflowError:
+            continue
+        raise AssertionError(f"invalid duration was accepted: {value!r}")
