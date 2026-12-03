@@ -18,10 +18,8 @@ from brave_tui.tui_canvas.brave_tui_canvas_render_result import CanvasRenderResu
 from brave_tui.tui_canvas.brave_tui_canvas_renderer import CanvasRenderer
 from brave_tui.tui_canvas.brave_tui_canvas_scene import CanvasScene
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
-from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
-from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_renderer import CanvasTextDiagramRenderer
 
 NODE_WARNING_LIMIT = 500
 _AUTO_ORDER = (CanvasDetailLevel.NORMAL, CanvasDetailLevel.COMPACT, CanvasDetailLevel.OVERVIEW)
@@ -187,6 +185,8 @@ class CanvasService:
     ) -> CanvasRenderResult:
         """Render a timeline, gantt, or kanban source as styled text rows."""
         theme = CanvasTheme.named(options.theme)
+        from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_renderer import CanvasTextDiagramRenderer
+
         rows = CanvasTextDiagramRenderer().render(
             diagram,
             theme,
@@ -212,6 +212,8 @@ class CanvasService:
         options: CanvasRenderOptions,
     ) -> CanvasRenderResult:
         theme = CanvasTheme.named(options.theme)
+        from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
+
         rows = CanvasSequenceRenderer(CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only)).render(
             diagram
         )
