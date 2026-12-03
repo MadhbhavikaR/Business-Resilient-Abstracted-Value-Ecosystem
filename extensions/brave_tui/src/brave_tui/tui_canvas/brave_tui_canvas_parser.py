@@ -14,6 +14,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_edge import CanvasEdge
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCategory
 from brave_tui.tui_canvas.brave_tui_canvas_line_style import CanvasLineStyle
+from brave_tui.tui_canvas.brave_tui_canvas_mindmap_parser import CanvasMindmapParser
 from brave_tui.tui_canvas.brave_tui_canvas_node import CanvasNode
 from brave_tui.tui_canvas.brave_tui_canvas_node_ref import CanvasNodeRef
 from brave_tui.tui_canvas.brave_tui_canvas_class_parser import CanvasClassParser
@@ -33,7 +34,6 @@ _UNSUPPORTED_TYPES = frozenset(
         "pie",
         "journey",
         "gitGraph",
-        "mindmap",
         "timeline",
         "quadrantChart",
         "requirementDiagram",
@@ -90,6 +90,8 @@ class CanvasParser:
             return CanvasClassParser().parse(source)
         if CanvasSequenceParser.accepts(header_text):
             return CanvasSequenceParser().parse(source)
+        if CanvasMindmapParser.accepts(header_text):
+            return CanvasMindmapParser().parse(source)
         self._read_header(diagram, header_text, header_line)
 
         open_subgraphs: list[tuple[str, int]] = []

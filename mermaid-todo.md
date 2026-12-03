@@ -116,13 +116,15 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
+**Implementation status:** Mindmap is now renderable and interactive through deterministic node IDs. CI validation is pending.
+
 - [ ] Build a fixture matrix for every currently supported Mermaid type.
 - [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
-- [ ] Add support for additional high-value diagram types in BRAVE-owned parser and renderer modules.
-- [ ] Prioritize architecture, block, mindmap, timeline, gantt, and kanban based on actual BRAVE use cases.
+- [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer.
+- [ ] Add architecture/block, timeline, gantt, and kanban support after fixture and semantic-model design.
 - [ ] Add render-only support before interactive selection when the type has no stable item model.
 - [ ] Document unsupported syntax and provide actionable errors.
-- [ ] Add golden-output tests for every supported type.
+- [x] Add mindmap parser, renderer, and selection tests; extend golden-output coverage for all types in the final regression phase.
 - [ ] Do not claim full Mermaid compatibility unless the parser and renderer tests prove it.
 
 ### Phase 5 — Partial and streaming source

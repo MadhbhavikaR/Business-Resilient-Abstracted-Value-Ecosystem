@@ -59,7 +59,10 @@ class CanvasService:
                     return result
         raise CanvasError(CanvasErrorCategory.TERMINAL, f"The diagram does not fit the {options.width or 'unlimited'} by {options.height or 'unlimited'} limit.", fix="Increase --width or --height, or pass a smaller --zoom level.")
     def _render_sequence(self, diagram: CanvasSequenceDiagram, options: CanvasRenderOptions) -> CanvasRenderResult:
-        rows = CanvasSequenceRenderer(CanvasGlyphs(ascii_only=options.ascii_only)).render(diagram)
+        theme = CanvasTheme.named(options.theme)
+        rows = CanvasSequenceRenderer(
+            CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only)
+        ).render(diagram)
         result = CanvasRenderResult(rows, CanvasDetailLevel.NORMAL, tuple(diagram.warnings))
         if not self.fits(result, options):
             raise CanvasError(CanvasErrorCategory.TERMINAL, f"The sequence diagram is {result.width} by {result.height} cells. The limit is {options.width or 'unlimited'} by {options.height or 'unlimited'}.", fix="Increase --width or --height.")
