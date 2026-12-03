@@ -89,7 +89,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. Formatting fixes have been applied; the classifier now triggers validation and shell scripts run through `bash`. Security scans pass. The first lint execution found two line-length violations, now fixed; test results and a clean rerun remain pending.
+**Implementation status:** Core adaptive fit is implemented. The first full CI run reports 2,003 passing tests and six failures; this batch addresses provider compatibility, mindmap root parsing, sensitive-key detection, legacy inline widget compatibility, and spacing-first fit expectations. Security scans pass; lint and the corrected test run remain pending.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -117,7 +117,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap is renderable and interactive. Node ID generation now avoids collisions between duplicate and naturally suffixed labels. CI validation is pending.
+**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. CI validation is pending.
 
 - [ ] Build a fixture matrix for every currently supported Mermaid type.
 - [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
@@ -141,7 +141,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Textual activation regression coverage and CI validation are pending.
+**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding are being validated against CI.
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
@@ -162,7 +162,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
-- [ ] Re-run lint and tests after the first diagnostics-driven fixes; confirm the full suite and remaining CI jobs pass.
+- [ ] Re-run lint and tests after this diagnostics-driven batch; confirm the full suite and remaining CI jobs pass.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
