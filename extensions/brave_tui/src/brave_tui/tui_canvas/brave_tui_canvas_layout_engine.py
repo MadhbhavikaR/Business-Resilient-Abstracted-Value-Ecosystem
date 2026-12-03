@@ -16,6 +16,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_ordering import CanvasOrdering
 from brave_tui.tui_canvas.brave_tui_canvas_piece_builder import CanvasPieceBuilder
 from brave_tui.tui_canvas.brave_tui_canvas_route_piece import CanvasRoutePiece
 from brave_tui.tui_canvas.brave_tui_canvas_subgraph_boxes import CanvasSubgraphBoxes
+from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 
 Point = tuple[int, int]
 _LABEL_OFFSET = 2
@@ -76,7 +77,7 @@ class CanvasLayoutEngine:
         layout = CanvasLayout(width=width, height=height, nodes=nodes, subgraphs=subgraphs, routes=routes)
         layout.labels = self._labels(diagram, layout)
         for x, _, text in layout.labels.values():
-            layout.width = max(layout.width, x + len(text))
+            layout.width = max(layout.width, x + CanvasText.width(text))
         layout.warnings = self._overlaps(diagram, layout)
         return layout
 
@@ -132,7 +133,7 @@ class CanvasLayoutEngine:
             if not edge.label or edge.index not in layout.routes:
                 continue
             text = " ".join(edge.label.split())
-            anchor = CanvasLayoutEngine._anchor(layout.routes[edge.index], len(text))
+            anchor = CanvasLayoutEngine._anchor(layout.routes[edge.index], CanvasText.width(text))
             labels[edge.index] = (anchor[0], anchor[1], text)
         return labels
 
