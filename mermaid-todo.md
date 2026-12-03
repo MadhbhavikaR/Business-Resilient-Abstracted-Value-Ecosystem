@@ -119,14 +119,16 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 **Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
 
-- [x] Build a fixture matrix for every currently supported Mermaid type, including a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
+- [x] Build a fixture matrix for every currently supported Mermaid type, including architecture-beta and block-beta, and a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
 - [x] Compare parser behaviour against BRAVE's browser-CDP MermaidRenderer output (quoted edge labels and escaped line breaks) and component-playground diagram documentation.
 - [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
-- [ ] Add architecture/block, timeline, gantt, and kanban support after fixture and semantic-model design.
-- [ ] Add render-only support before interactive selection when the type has no stable item model.
+- [x] Add interactive architecture-beta support for groups, services, junctions, and directional links using the shared graph model.
+- [x] Add interactive block-beta support for node declarations and graph links; document that column and spacer geometry is advisory under the layered layout.
+- [ ] Add timeline, gantt, and kanban support after render-only model and renderer design.
+- [ ] Add render-only support before interactive selection when the type has no stable item model (timeline, gantt, and kanban remain outstanding).
 - [x] Document unsupported syntax families in parser diagnostics and provide actionable error guidance.
 - [x] Add mindmap parser, renderer, and selection tests; extend golden-output coverage for all types in the final regression phase.
-- [ ] Do not claim full Mermaid compatibility unless the parser and renderer tests prove it.
+- [x] Keep Mermaid compatibility claims scoped to the tested syntax subsets; document architecture/block subset limitations and retain explicit diagnostics for unsupported families.
 
 ### Phase 5 — Partial and streaming source
 
