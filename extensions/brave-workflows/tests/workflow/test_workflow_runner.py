@@ -948,9 +948,7 @@ do:
     interruption_lock = threading.Lock()
     interrupted = False
 
-    def interrupt_after_winner(
-        store: FileCheckpointStore, run_id: str, checkpoint: dict
-    ) -> None:
+    def interrupt_after_winner(store: FileCheckpointStore, run_id: str, checkpoint: dict) -> None:
         nonlocal interrupted
         original_save(store, run_id, checkpoint)
         fork_state = checkpoint.get("workflowContext", {}).get("forkProgress", {}).get("0", {})

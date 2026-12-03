@@ -303,9 +303,7 @@ def test_duration_wait_resumes_from_persisted_deadline(tmp_path: Path, monkeypat
 
     monkeypatch.setattr(task_tree_executor.time, "sleep", record_sleep)
     harness = ScriptedHarnessPort("fake", [_GOOD])
-    resumed = _runner(harness).run(
-        _request(tmp_path, definition, MemoryRunEventSink(), resume_point)
-    )
+    resumed = _runner(harness).run(_request(tmp_path, definition, MemoryRunEventSink(), resume_point))
 
     assert resumed.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 1
@@ -320,9 +318,7 @@ def test_expired_duration_wait_resumes_without_sleeping(tmp_path: Path, monkeypa
     checkpoint = _interrupt_duration_wait(tmp_path, definition, monkeypatch)
     store = FileCheckpointStore(tmp_path / "runs")
     wait_progress = checkpoint["workflowContext"]["waitProgress"]
-    wait_progress["0/do/0"]["deadlineAt"] = (
-        datetime.now(timezone.utc) - timedelta(seconds=1)
-    ).isoformat()
+    wait_progress["0/do/0"]["deadlineAt"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     store.save("run-resume", checkpoint)
 
     def unexpected_sleep(_seconds: float) -> None:
