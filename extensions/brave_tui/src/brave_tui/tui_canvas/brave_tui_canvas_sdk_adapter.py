@@ -105,9 +105,7 @@ class CanvasSdkAdapter:
             width=width,
             height=height,
         )
-        self._push_screen(
-            CanvasViewerScreen(self._session(source, options, detail_provider), animate=True)
-        )
+        self._push_screen(CanvasViewerScreen(self._session(source, options, detail_provider), animate=True))
 
     def attach_diagram(
         self,
