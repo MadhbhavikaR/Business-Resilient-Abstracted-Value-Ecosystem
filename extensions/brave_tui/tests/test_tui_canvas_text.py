@@ -34,7 +34,7 @@ def test_wrap_keeps_combining_marks_and_joined_emoji_together() -> None:
 
 
 def test_sanitize_preserves_emoji_joiners_and_removes_terminal_controls() -> None:
-    assert CanvasText.sanitize("👩‍💻\\x1b[31m") == "👩‍💻[31m"
+    assert CanvasText.sanitize("👩‍💻\x1b[31m") == "👩‍💻[31m"
 
 
 def test_grid_places_wide_glyphs_by_terminal_cell() -> None:
