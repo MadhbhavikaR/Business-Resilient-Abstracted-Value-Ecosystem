@@ -82,6 +82,7 @@ class WorkflowTaskExecutor:
         while index < len(tasks):
             if self._environment.cancel_token.is_cancelled:
                 raise WorkflowCancelledError("workflow run was cancelled")
+            self._check_deadline("task list", scope)
             item = tasks[index]
             name, body = next(iter(item.items()))
             path = f"{prefix}/{index}" if prefix else str(index)
@@ -102,6 +103,8 @@ class WorkflowTaskExecutor:
             if not isinstance(body, dict):
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
+            task_scope["_deadline"] = self._task_deadline(name, body, scope)
+            self._check_deadline(name, task_scope)
             raw_input = copy.deepcopy(scope.get("input", scope["inputs"]))
             task_scope["input"] = copy.deepcopy(raw_input)
             task_scope["task"]["input"] = copy.deepcopy(raw_input)
@@ -114,6 +117,7 @@ class WorkflowTaskExecutor:
                         skipped_output["schema"],
                         f"task '{name}' output",
                     )
+                self._check_deadline(name, task_scope)
                 self._complete(path, name, raw_input, task_scope)
                 scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
                 scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
@@ -139,6 +143,7 @@ class WorkflowTaskExecutor:
             if not is_composite:
                 self._on_step_started(name, operation_label)
             output, directive = self._execute_task(name, body, task_scope, path)
+            self._check_deadline(name, task_scope)
             self._apply_output_and_export(name, body, output, task_scope)
             output_config = body.get("output") or {}
             if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
@@ -297,6 +302,7 @@ class WorkflowTaskExecutor:
             while True:
                 if self._environment.cancel_token.is_cancelled:
                     raise WorkflowCancelledError("workflow run was cancelled")
+                self._check_deadline(name, scope)
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     break
@@ -385,6 +391,9 @@ class WorkflowTaskExecutor:
             if not isinstance(timeout_config, dict) or not isinstance(timeout_config.get("after"), dict):
                 raise WorkflowError(f"task '{name}' listen timeout must define an after duration")
             deadline = time.monotonic() + self._duration_seconds(timeout_config["after"])
+        inherited_deadline = scope.get("_deadline")
+        if inherited_deadline is not None:
+            deadline = inherited_deadline if deadline is None else min(deadline, inherited_deadline)
         progress_map = scope.setdefault("eventProgress", {})
         progress = progress_map.setdefault(path, {"events": [], "matchedFilters": [], "correlation": {}})
         if not isinstance(progress, dict):
@@ -784,6 +793,37 @@ class WorkflowTaskExecutor:
                 for error in errors[:10]
             )
             raise WorkflowError(f"{label} failed schema validation: {details}")
+
+    def _task_deadline(
+        self, name: str, task: dict[str, Any], parent_scope: dict[str, Any]
+    ) -> float | None:
+        """Resolve an inline or named task timeout and inherit its parent deadline."""
+        parent_deadline = parent_scope.get("_deadline")
+        timeout = task.get("timeout")
+        if timeout is None:
+            return parent_deadline
+        if isinstance(timeout, str):
+            timeouts = parent_scope.get("timeouts", {})
+            if not isinstance(timeouts, dict) or timeout not in timeouts:
+                raise WorkflowError(
+                    f"task '{name}' references unknown timeout '{timeout}'. "
+                    "fix: define it under workflow use.timeouts"
+                )
+            timeout = timeouts[timeout]
+        if not isinstance(timeout, dict) or not isinstance(timeout.get("after"), dict):
+            raise WorkflowError(
+                f"task '{name}' timeout must define an after duration. "
+                "fix: set timeout.after or reference a name under workflow use.timeouts"
+            )
+        deadline = time.monotonic() + self._duration_seconds(timeout["after"])
+        return deadline if parent_deadline is None else min(deadline, parent_deadline)
+
+    @staticmethod
+    def _check_deadline(name: str, scope: dict[str, Any]) -> None:
+        """Raise when the active task or any parent task has reached its deadline."""
+        deadline = scope.get("_deadline")
+        if deadline is not None and time.monotonic() >= deadline:
+            raise WorkflowTimeoutError(f"task '{name}' exceeded its timeout")
 
     @staticmethod
     def _task_kind(task: dict[str, Any]) -> str:

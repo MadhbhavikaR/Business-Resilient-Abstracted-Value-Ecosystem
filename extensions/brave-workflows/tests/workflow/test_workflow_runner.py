@@ -871,3 +871,32 @@ do:
     assert checkpoint is not None
     assert "1" not in checkpoint["completedTaskPaths"]
     assert checkpoint["workflowContext"]["taskTransitions"] == {}
+
+def test_named_task_timeout_is_inherited_by_nested_tasks(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested-timeout
+  version: "1.0.0"
+use:
+  timeouts:
+    quick:
+      after:
+        seconds: 0.01
+do:
+  - bounded:
+      timeout: quick
+      do:
+        - pause:
+            wait:
+              seconds: 0.05
+"""
+    (tmp_path / "nested-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-timeout")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.TIMED_OUT
+    assert "task 'pause' exceeded its timeout" in result.error_message
+

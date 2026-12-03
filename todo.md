@@ -11,8 +11,8 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `1237169c3ecca25687b759436a0e4760f6594b36` |
-| Latest inspected CI run | [47051635016](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47051635016) |
+| PR branch head at review | `PENDING — task timeout implementation batch` |
+| Latest inspected CI run | [47051635016](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47051635016), prior code head |
 | Ruff lint + format | PASS (run 47051635016) |
 | Dependency audit + Bandit | PASS (run 47051635016; excludes the GitHub-release `serverlessworkflow-sdk` package from PyPI audit) |
 | Python 3.13 tests | IN PROGRESS — run 47051635016 |
@@ -20,7 +20,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 | Core + extension distributions | NOT SCHEDULED in this targeted run |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47051635016 targets head `1237169c3ecca25687b759436a0e4760f6594b36`. Path classification, Ruff and the dependency/security scan (pip-audit plus Bandit) passed. The Python 3.13 test job is still running. Python 3.14 and distribution-build jobs were not scheduled by this targeted workflow run, so a full validation run is still required before merge.
+**CI evidence note:** Run 47051635016 targets the prior code head `1237169c3ecca25687b759436a0e4760f6594b36`. Path classification, Ruff and the dependency/security scan (pip-audit plus Bandit) passed. The Python 3.13 test job was still running at last inspection. This implementation batch requires fresh CI. Python 3.14 and distribution-build jobs were not scheduled by that targeted run.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
@@ -65,6 +65,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
+- Task timeout definitions now resolve inline and by `use.timeouts` name. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Blocking adapters still need their own interruptible deadlines.
 - Known gaps include full expression semantics, protocol-specific adapters, timestamp wait, `run.await: false` lifecycle recovery, fork branch recovery, complete retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
