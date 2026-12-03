@@ -30,6 +30,6 @@ def test_canvas_sdk_preserves_default_arrowhead_compatibility() -> None:
     sdk.open_viewer("flowchart LR\nA --> B\n")
     sdk.attach_diagram("screen", "diagram", "flowchart LR\nA --> B\n")
 
-    assert canvas.calls[-1]["arrow_style"] == "filled"
-    assert canvas.viewer_calls[-1]["arrow_style"] == "filled"
-    assert canvas.attach_calls[-1]["arrow_style"] == "filled"
+    assert "arrow_style" not in canvas.calls[-1]
+    assert "arrow_style" not in canvas.viewer_calls[-1]
+    assert "arrow_style" not in canvas.attach_calls[-1]
