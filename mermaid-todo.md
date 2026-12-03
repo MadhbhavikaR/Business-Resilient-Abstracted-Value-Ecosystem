@@ -89,7 +89,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The first CI pass reported line-length lint errors. Formatting fixes are in progress; do not mark this phase verified yet.
+**Implementation status:** Core adaptive fit is implemented. The first CI pass reported line-length lint errors. Those errors have been corrected; the next CI run must confirm formatting and tests.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.

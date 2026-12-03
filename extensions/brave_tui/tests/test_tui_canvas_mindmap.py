@@ -14,6 +14,7 @@ MINDMAP = """mindmap
       Plugins
 """
 
+
 def test_mindmap_parses_indentation_into_parent_child_edges() -> None:
     diagram = CanvasService().validate(MINDMAP)
     assert diagram.nodes["mindmap_brave"].label == "BRAVE"
@@ -21,6 +22,7 @@ def test_mindmap_parses_indentation_into_parent_child_edges() -> None:
     assert ("mindmap_brave", "mindmap_runtime") in edges
     assert ("mindmap_runtime", "mindmap_commands") in edges
     assert ("mindmap_brave", "mindmap_extensions") in edges
+
 
 def test_mindmap_renders_and_exposes_stable_selectable_node_ids() -> None:
     service = CanvasService()
@@ -30,6 +32,7 @@ def test_mindmap_renders_and_exposes_stable_selectable_node_ids() -> None:
     session.select("mindmap_plugins")
     assert session.selected == "mindmap_plugins"
     assert "Plugins" in session.inspect()
+
 
 def test_mindmap_rejects_a_second_root_with_a_source_location() -> None:
     source = "mindmap\nroot\nother\n"

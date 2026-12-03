@@ -17,6 +17,7 @@ _LABEL_SHAPES = (
 )
 _SLUG = re.compile(r"[^a-z0-9]+")
 
+
 class CanvasMindmapParser:
     """Parse Mermaid mindmap indentation into BRAVE's graph model."""
     @staticmethod

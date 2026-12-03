@@ -27,6 +27,7 @@ class _Provider:
         return None
 
 
+
 def test_enter_and_escape_use_the_provider_activation_and_back_paths() -> None:
     async def scenario() -> tuple[str, str | None]:
         service = CanvasService()
@@ -47,6 +48,7 @@ def test_enter_and_escape_use_the_provider_activation_and_back_paths() -> None:
         return child_context, session.selected
 
     assert asyncio.run(scenario()) == ("deployments", "server")
+
 
 
 def test_drilldown_uses_stable_ids_and_restores_parent_selection_and_viewport() -> None:

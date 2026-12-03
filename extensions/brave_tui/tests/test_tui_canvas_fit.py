@@ -11,6 +11,7 @@ A[Application Gateway] --> B[Authentication Service]
 B --> C[Configuration Manager]
 C --> D[Deployment Controller]
 """
+
 def test_auto_fit_reduces_layout_spacing_before_label_wrap() -> None:
     service = CanvasService()
     options = CanvasRenderOptions()
@@ -27,11 +28,13 @@ def test_auto_fit_reduces_layout_spacing_before_label_wrap() -> None:
     fitted = service.render(FLOW, CanvasRenderOptions(width=compact_spacing.width))
     assert fitted.detail is CanvasDetailLevel.NORMAL
     assert fitted.width <= compact_spacing.width
+
 def test_explicit_zoom_does_not_change_layout_to_force_a_fit() -> None:
     service = CanvasService()
     standard = service.render(FLOW, CanvasRenderOptions(zoom="normal"))
     with pytest.raises(CanvasError, match="does not fit"):
         service.render(FLOW, CanvasRenderOptions(zoom="normal", width=standard.width - 1))
+
 def test_auto_fit_preserves_the_requested_terminal_cell_width() -> None:
     result = CanvasService().render(FLOW, CanvasRenderOptions(width=45))
     assert result.width <= 45
