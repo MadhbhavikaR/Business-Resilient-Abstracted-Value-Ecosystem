@@ -40,6 +40,7 @@ class Canvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
     ) -> None:
         self.viewer_calls.append(
             {
@@ -50,6 +51,7 @@ class Canvas:
                 "zoom": zoom,
                 "width": width,
                 "height": height,
+                "arrow_style": arrow_style,
             }
         )
 
@@ -63,6 +65,7 @@ class Canvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
     ) -> str:
         self.calls.append(
             {
@@ -73,6 +76,7 @@ class Canvas:
                 "zoom": zoom,
                 "width": width,
                 "height": height,
+                "arrow_style": arrow_style,
             }
         )
         return f"[diagram {direction}] {source.splitlines()[0]}"
