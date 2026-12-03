@@ -6,7 +6,7 @@
 
 ## Description
 
-Check a Mermaid flowchart without rendering it. The command prints the node, edge, and subgraph counts. It prints a `warning:` line for each non-fatal notice.
+Check a supported Mermaid diagram without rendering it. The command prints the node, edge, and subgraph counts. It prints a `warning:` line for each non-fatal notice.
 
 Pass `--file <path>`. The command reads only from this file. The flag is required.
 
@@ -22,7 +22,7 @@ Pass `--file <path>`. The command reads only from this file. The flag is require
 
 | Source | Result | Exit code |
 |---|---|---|
-| Valid `flowchart` or `graph` | `Valid flowchart: N nodes, M edges, K subgraphs.` | 0 |
+| Valid graph-style diagram (`flowchart`, `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, or `mindmap`) | `Valid diagram: N nodes, M edges, K subgraphs.` | 0 |
 | Valid `sequenceDiagram` | `Valid sequence diagram: P participants, M messages.` | 0 |
 | Valid source with a notice | The same line, plus a `warning:` line | 0 |
 | Syntax error | Error text with line and column | 2 |
@@ -46,7 +46,7 @@ Pass `--file <path>`. The command reads only from this file. The flag is require
 |---|---|---|---|
 | `--file` is not set | `error: missing required input(s) for canvas:validate: file. fix: brave exec canvas:validate --file <value>` | Pass `--file <path>`. | 2 |
 | Mermaid syntax error | `MermaidParseError: ... line N, column M` | Fix the line shown. | 2 |
-| Unsupported diagram type | `UnsupportedSyntaxError: diagram type 'x' is not supported` | Use a supported declaration: `flowchart`, `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, or `sequenceDiagram`. | 3 |
+| Unsupported diagram type | `UnsupportedSyntaxError: diagram type 'x' is not supported` | Use a supported declaration: `flowchart`, `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, or `mindmap`. | 3 |
 | File is missing or unreadable | `InputError: Cannot read <path>: ...` `fix: Pass the path of an existing, readable Mermaid file.` | Pass the path of an existing, readable file. | 5 |
 
 ## See Also
