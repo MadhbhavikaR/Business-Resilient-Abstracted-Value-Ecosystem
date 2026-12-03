@@ -174,9 +174,9 @@ class CanvasService:
         options: CanvasRenderOptions,
     ) -> CanvasRenderResult:
         theme = CanvasTheme.named(options.theme)
-        rows = CanvasSequenceRenderer(
-            CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only)
-        ).render(diagram)
+        rows = CanvasSequenceRenderer(CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only)).render(
+            diagram
+        )
         result = CanvasRenderResult(rows, CanvasDetailLevel.NORMAL, tuple(diagram.warnings))
         if not self.fits(result, options):
             raise CanvasError(
