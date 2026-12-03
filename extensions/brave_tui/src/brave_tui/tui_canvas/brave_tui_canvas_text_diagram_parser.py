@@ -90,13 +90,21 @@ class CanvasTextDiagramParser:
                 item_count += 1
                 continue
             indent = len(raw) - len(raw.lstrip())
-            if not text.startswith("[") or not text.endswith("]") or (
-                kanban_column_indent is not None and indent <= kanban_column_indent
-            ):
-                raise self._unsupported(number, text, diagram_type)
-            card = CanvasText.sanitize(text[1:-1])
-            rows.append(("label", f"    • {card}"))
-            item_count += 1
+            if diagram_type == "kanban":
+                if text.startswith("[") and text.endswith("]"):
+                    if kanban_column_indent is None or indent <= kanban_column_indent:
+                        raise self._unsupported(number, text, diagram_type)
+                    card = CanvasText.sanitize(text[1:-1])
+                    rows.append(("label", f"    • {card}"))
+                    item_count += 1
+                elif indent > 0 and not text.startswith("["):
+                    current_section = CanvasText.sanitize(text)
+                    rows.append(("subgraph", current_section))
+                    kanban_column_indent = indent
+                else:
+                    raise self._unsupported(number, text, diagram_type)
+                continue
+            raise self._unsupported(number, text, diagram_type)
         if item_count == 0:
             raise CanvasError(
                 CanvasErrorCategory.PARSE,
