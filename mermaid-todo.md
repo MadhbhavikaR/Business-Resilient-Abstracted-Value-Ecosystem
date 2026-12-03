@@ -83,13 +83,13 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Add focused tests for identifier wrapping, CJK text, combining marks, joined emoji, sanitization, and wide-glyph placement.
 - [x] Run the new tests and extension test suite in CI; the full Python 3.11 test job passed on commit `6d53b986`.
 - [x] Normalize the ten files reported by Ruff; the latest run isolated two remaining blank-line formatting differences, now corrected.
-- [ ] Confirm the full CI workflow is green before treating the phase as complete.
+- [x] Confirm the full CI workflow is green: run `47049930151` passed Python 3.11 tests, Ruff lint/format, and security scans on commit `60273eb3`.
 
 ## 5. Remaining implementation roadmap
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with the final Ruff formatting issue corrected; fresh CI verification is pending.
+**Implementation status:** Core adaptive fit is implemented and validated by CI run `47049930151` on commit `60273eb3`; Python 3.11 tests, Ruff lint/format, and security scans all passed.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -105,7 +105,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. The Python test job passes; final lint confirmation is pending.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
 
 - [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
 - [x] Keep semantic drawing roles independent from Rich colour names.
@@ -117,7 +117,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. The Python test job passes; final lint confirmation is pending.
+**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
 
 - [ ] Build a fixture matrix for every currently supported Mermaid type.
 - [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
@@ -130,7 +130,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 5 — Partial and streaming source
 
-**Implementation status:** An opt-in partial-render method handles incomplete trailing flowchart statements. It does not alter final validation or the SDK contract. The Python test job passes; final lint confirmation is pending.
+**Implementation status:** An opt-in partial-render method handles incomplete trailing flowchart statements. It does not alter final validation or the SDK contract. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
 
 - [x] Confirm the SDK receives complete source today; add an internal partial-render entry point for chunked callers without changing the public SDK contract.
 - [x] Add opt-in partial rendering for chunked flowchart input through CanvasService.render_partial.
@@ -141,7 +141,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding pass the Python 3.11 test job; final lint confirmation is pending.
+**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding passed Python 3.11 tests and Ruff lint/format in CI run `47049930151`.
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
@@ -162,15 +162,15 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
-- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the fit-test spacing correction and widget interaction tests.
+- [x] Confirm Ruff lint/format, Python 3.11 tests, and security scans pass after the fit-test spacing correction and widget interaction tests (CI run `47049930151`, commit `60273eb3`).
+- [x] Extend the distribution-build job and required-result gate to run for Python source changes as well as packaging/full changes; build verification is pending on the workflow-update commit.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [x] Cover mouse click and double-click, arrow-key movement, Tab, search, zoom, and viewport pan/clamping; Enter and Escape are covered.
 - [x] Test root → deployments → configuration context navigation and restoration.
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
-- [ ] Run extension tests and SDK tests.
-- [ ] Run the full pytest suite after the corrected CI classifier triggers it.
+- [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
 - [ ] Run extension validation.
 - [ ] Run `./bin/build.sh --target core` when SDK or packaging code changes.
 - [ ] Run `./bin/build.sh --target extensions` when extension code or metadata changes.
