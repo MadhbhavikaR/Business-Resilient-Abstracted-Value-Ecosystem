@@ -659,7 +659,9 @@ class WorkflowTaskExecutor:
                 "output": branch_scope.get("task", {}).get("output"),
             }
             restored_paths = saved_branch.get("completedTaskPaths", [])
-            if not isinstance(restored_paths, list) or not all(isinstance(item, str) for item in restored_paths):
+            if not isinstance(restored_paths, list) or not all(
+                isinstance(item, str) for item in restored_paths
+            ):
                 raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid completed paths")
 
             executor_holder: dict[str, WorkflowTaskExecutor] = {}
@@ -715,9 +717,13 @@ class WorkflowTaskExecutor:
                 self._on_checkpoint(branch_path, self._snapshot_scope(scope))
             return branch_scope, branch_executor.completed_paths
 
-        branch_indices = [saved_winner] if compete and saved_winner is not None else list(range(len(branches)))
+        branch_indices = (
+            [saved_winner] if compete and saved_winner is not None else list(range(len(branches)))
+        )
         results_by_index: dict[int, tuple[dict[str, Any], set[str]]] = {}
-        with ThreadPoolExecutor(max_workers=len(branch_indices), thread_name_prefix="brave-workflow-fork") as pool:
+        with ThreadPoolExecutor(
+            max_workers=len(branch_indices), thread_name_prefix="brave-workflow-fork"
+        ) as pool:
             futures: dict[Future[tuple[dict[str, Any], set[str]]], int] = {
                 pool.submit(run_branch, index): index for index in branch_indices
             }
