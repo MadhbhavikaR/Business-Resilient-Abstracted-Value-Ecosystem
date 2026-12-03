@@ -105,19 +105,19 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-**Implementation status:** Semantic role audit, theme coverage, selected contrast, and ASCII glyph enforcement are implemented for static and interactive sequence rendering. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, ASCII glyph enforcement, and configurable filled/open/chevron arrowheads are implemented across static and interactive rendering. The arrow-style implementation and SDK forwarding are awaiting the current CI run.
 
 - [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
 - [x] Keep semantic drawing roles independent from Rich colour names.
 - [x] Keep the existing default, monochrome, ASCII, and high-contrast themes; add tests for their role contracts.
 - [x] Ensure selected-node styling remains visible in every theme.
 - [x] Add theme contract tests and verify ASCII theme glyph output; add full snapshot coverage in the final regression phase.
-- [x] Add configurable filled, open, and chevron arrowhead styles to CLI, render options, static rendering, sequence rendering, and the viewer; direction remains independent of style.
+- [x] Add configurable filled, open, and chevron arrowhead styles to CLI, render options, static rendering, sequence rendering, viewer, and public SDK; direction remains independent of style.
 - [x] Verify Markdown/HTML label cleanup through CanvasText sanitization and line-break handling tests.
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
+**Implementation status:** Mindmap, architecture-beta, and block-beta are renderable and interactive through the shared graph model. Timeline, gantt, and kanban have dedicated render-only models and text rendering. Syntax support is deliberately scoped to tested subsets; the expanded parser/renderer fixture suite is awaiting CI validation.
 
 - [x] Build a fixture matrix for every currently supported Mermaid type, including architecture-beta and block-beta, and a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
 - [x] Compare parser behaviour against BRAVE's browser-CDP MermaidRenderer output (quoted edge labels and escaped line breaks) and component-playground diagram documentation.
@@ -177,6 +177,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
 - [x] Add `brave-core-sdk extension validate extensions/brave_tui` to the Python CI test job so extension validation is a required check for this PR.
 - [ ] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation.
+- [ ] Confirm the new extension-validation step and expanded parser/render-only/arrowhead tests pass in CI run `47054235036` or its successor.
 - [ ] Remove obsolete code only after a repository-wide usage audit.
 
 ## 6. Acceptance criteria
