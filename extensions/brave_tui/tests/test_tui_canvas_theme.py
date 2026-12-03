@@ -52,7 +52,6 @@ def test_ascii_theme_uses_ascii_glyphs_in_the_interactive_sequence_view() -> Non
     assert all(line.plain.isascii() for line in session.lines())
 
 
-
 @pytest.mark.parametrize(
     ("style", "expected"),
     (("filled", "▶"), ("open", "▷"), ("chevron", "›")),
