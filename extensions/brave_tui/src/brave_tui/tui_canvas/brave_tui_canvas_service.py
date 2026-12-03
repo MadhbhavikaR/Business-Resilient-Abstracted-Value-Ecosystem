@@ -218,7 +218,12 @@ class CanvasService:
         theme = CanvasTheme.named(options.theme)
         from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
 
-        rows = CanvasSequenceRenderer(CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only)).render(
+        rows = CanvasSequenceRenderer(
+            CanvasGlyphs(
+                ascii_only=options.ascii_only or theme.ascii_only,
+                arrow_style=CanvasArrowStyle(options.arrow_style),
+            )
+        ).render(
             diagram
         )
         result = CanvasRenderResult(rows, CanvasDetailLevel.NORMAL, tuple(diagram.warnings))
