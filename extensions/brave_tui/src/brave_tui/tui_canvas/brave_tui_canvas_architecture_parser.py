@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
+from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
 from brave_tui.tui_canvas.brave_tui_canvas_edge import CanvasEdge
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCategory
@@ -42,16 +43,20 @@ class CanvasArchitectureParser:
 
     def parse(self, source: str) -> CanvasDiagram:
         """Parse architecture-beta source into the shared graph model."""
-        diagram = CanvasDiagram(source=source)
+        diagram = CanvasDiagram(source=source, direction=CanvasDirection.LR)
         lines = source.splitlines()
-        if not lines or lines[0].strip() != _HEADER:
+        header_index = next(
+            (index for index, raw in enumerate(lines) if raw.strip() and not raw.strip().startswith("%%")),
+            None,
+        )
+        if header_index is None or lines[header_index].strip() != _HEADER:
             raise CanvasError(
                 CanvasErrorCategory.PARSE,
                 "expected an architecture-beta header",
-                line=1 if lines else None,
+                line=header_index + 1 if header_index is not None else None,
                 fix="Start the source with 'architecture-beta'.",
             )
-        for number, raw in enumerate(lines[1:], start=2):
+        for number, raw in enumerate(lines[header_index + 1 :], start=header_index + 2):
             text = raw.strip()
             if not text or text.startswith("%%"):
                 continue
