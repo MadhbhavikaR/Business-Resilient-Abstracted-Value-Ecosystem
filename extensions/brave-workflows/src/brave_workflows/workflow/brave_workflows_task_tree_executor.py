@@ -886,13 +886,13 @@ class WorkflowTaskExecutor:
         if isinstance(value, str):
             pattern = (
                 r"^P(?=.)"
-                r"(?:(?P<years>\d+(?:\\.\d+)?)Y)?"
-                r"(?:(?P<months>\d+(?:\\.\d+)?)M)?"
-                r"(?:(?P<weeks>\d+(?:\\.\d+)?)W)?"
-                r"(?:(?P<days>\d+(?:\\.\d+)?)D)?"
-                r"(?:T(?=\d)(?:(?P<hours>\d+(?:\\.\d+)?)H)?"
-                r"(?:(?P<minutes>\d+(?:\\.\d+)?)M)?"
-                r"(?:(?P<seconds>\d+(?:\\.\d+)?)S)?)?$"
+                r"(?:(?P<years>\d+(?:\.\d+)?)Y)?"
+                r"(?:(?P<months>\d+(?:\.\d+)?)M)?"
+                r"(?:(?P<weeks>\d+(?:\.\d+)?)W)?"
+                r"(?:(?P<days>\d+(?:\.\d+)?)D)?"
+                r"(?:T(?=\d)(?:(?P<hours>\d+(?:\.\d+)?)H)?"
+                r"(?:(?P<minutes>\d+(?:\.\d+)?)M)?"
+                r"(?:(?P<seconds>\d+(?:\.\d+)?)S)?)?$"
             )
             match = re.fullmatch(pattern, value)
             if match is None:
