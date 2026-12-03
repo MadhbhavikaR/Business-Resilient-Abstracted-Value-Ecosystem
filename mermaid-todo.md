@@ -100,7 +100,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Verify width limits against terminal-cell dimensions through CanvasRenderResult.width; add height and Unicode regression cases in the final test pass.
 - [x] Return a clear terminal-size error when no fit policy can satisfy the requested bounds.
 - [x] Add focused tests for spacing reduction, explicit zoom stability, and terminal-cell width bounds.
-- [ ] Extend adaptive-fit coverage to tall and dense diagrams.
+- [x] Extend adaptive-fit coverage to tall and dense diagrams.
 
 ### Phase 3 — Rendering quality and themes
 
@@ -146,7 +146,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
 - [x] Add a navigation stack with source model, selected item, viewport offsets, and parent context.
 - [x] Route mouse double-click and Enter activation through the same provider activation path.
-- [ ] Add Textual regression tests for Enter activation and Escape back navigation.
+- [x] Add Textual regression tests for Enter activation and Escape back navigation.
 - [x] Open a child diagram when the provider returns Mermaid source.
 - [x] Show structured fields in the inspector when the provider returns a detail payload.
 - [x] Add context breadcrumbs and Escape/back navigation.
@@ -160,9 +160,9 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 - [ ] Test hit regions after wrapping, resizing, zooming, and scrolling.
 - [ ] Test mouse click, double-click, Enter, arrow keys, Tab, search, zoom, pan, and back navigation.
-- [ ] Test nested drill-down at least three levels deep.
-- [ ] Test wide Unicode, combining marks, joined emoji, and terminal-control sanitization.
-- [ ] Test large and dense diagrams for render time, memory use, and readability.
+- [x] Test root → deployments → configuration context navigation and restoration.
+- [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
+- [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [ ] Run extension tests and SDK tests.
 - [ ] Run Ruff lint and format checks.
 - [ ] Run the full pytest suite.
