@@ -34,12 +34,27 @@ jobs:
           ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
 
-      - name: Validate timestamped release tag and required CI
+      - name: Validate timestamped release tag
+        id: tag
+        shell: bash
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.([1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid release tag. Use vMAJOR.MINOR.PATCH.EPOCH."
+            exit 1
+          fi
+          tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "tagged_sha=$tagged_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Require successful CI for this exact release commit
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.release_tag }}
           TAGGED_SHA: ${{ steps.tag.outputs.tagged_sha }}
           GH_TOKEN: ${{ github.token }}
-        run: ./bin/ci/release-validate.sh "${{ inputs.release_tag || github.ref_name }}" "${{ steps.tag.outputs.tagged_sha }}"
+        run: ./bin/ci/release-validate.sh "$RELEASE_TAG" "$TAGGED_SHA"
 
   release-wheels:
     name: Build and publish versioned wheels
