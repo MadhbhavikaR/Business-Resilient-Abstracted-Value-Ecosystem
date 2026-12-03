@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from brave_tui.tui_canvas.brave_tui_canvas_arrow_style import CanvasArrowStyle
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 
+ARROW_STYLES = CanvasArrowStyle.names()
 COLOR_MODES = ("auto", "always", "never")
 ZOOM_LEVELS = ("auto", "overview", "compact", "normal", "detailed")
 LAYOUTS = ("layered",)
