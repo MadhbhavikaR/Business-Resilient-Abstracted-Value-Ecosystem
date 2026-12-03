@@ -47,7 +47,7 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v3
         with:
-          predicate-quantifier: every
+          predicate-quantifier: some
           filters: |
             python:
               - '**/*.py'
@@ -151,7 +151,7 @@ jobs:
   security:
     name: Dependency and Python security scans
     needs: changes
-    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
