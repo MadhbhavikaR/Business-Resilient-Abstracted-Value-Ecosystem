@@ -11,6 +11,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCate
 _HEADER = "block-beta"
 _COLUMNS = re.compile(r"^columns\s+(\d+)$")
 _NODE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\s*\[.*\])?$")
+_SPACE = re.compile(r"^space(?::[1-9][0-9]*)?$")
 
 
 class CanvasBlockParser:
