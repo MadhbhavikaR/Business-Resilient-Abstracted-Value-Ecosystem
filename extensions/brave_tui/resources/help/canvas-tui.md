@@ -77,7 +77,6 @@ The settings `canvas_default_zoom` and `canvas_default_theme` in `config.yaml` s
 - A sequence diagram ignores `+`, `-`, and `r`. Its events are selected with `Tab` and the arrow keys, and the selected event is highlighted.
 - The viewer does not write a file. Use `canvas:render` for text output.
 - Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners.
-- Wide East Asian characters can misalign the diagram.
 
 ## See Also
 
