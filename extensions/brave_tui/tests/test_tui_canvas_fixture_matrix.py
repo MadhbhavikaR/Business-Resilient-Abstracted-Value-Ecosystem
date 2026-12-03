@@ -40,7 +40,9 @@ CASES = (
     ),
     (
         "architecture",
-        "architecture-beta\ngroup cloud(cloud)[Cloud]\nservice api(server)[API] in cloud\nservice db(database)[Database] in cloud\napi:R --> L:db\n",
+        "architecture-beta\ngroup cloud(cloud)[Cloud]\n"
+        "service api(server)[API] in cloud\nservice db(database)[Database] in cloud\n"
+        "api:R --> L:db\n",
         2,
     ),
     (
