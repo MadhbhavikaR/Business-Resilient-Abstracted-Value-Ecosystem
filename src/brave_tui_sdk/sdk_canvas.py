@@ -84,6 +84,7 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
         detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Draw a Mermaid diagram in a canvas-diagram element of an open workspace screen.
@@ -101,5 +102,6 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
             **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )
