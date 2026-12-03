@@ -112,15 +112,15 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Keep the existing default, monochrome, ASCII, and high-contrast themes; add tests for their role contracts.
 - [x] Ensure selected-node styling remains visible in every theme.
 - [x] Add theme contract tests and verify ASCII theme glyph output; add full snapshot coverage in the final regression phase.
-- [ ] Add configurable arrowhead styles only if they do not break existing direction or edge semantics.
+- [ ] Evaluate configurable arrowhead styles after render-only diagram types; retain current direction-correct arrowheads in the meantime.
 - [x] Verify Markdown/HTML label cleanup through CanvasText sanitization and line-break handling tests.
 
 ### Phase 4 — Parser and diagram coverage
 
 **Implementation status:** Mindmap is renderable and interactive. Node ID generation avoids collisions between duplicate and naturally suffixed labels; Mermaid's `root((label))` root syntax is normalized to its label. Python 3.11 tests and Ruff lint/format passed in CI run `47049930151`.
 
-- [ ] Build a fixture matrix for every currently supported Mermaid type.
-- [ ] Compare parser behaviour against the Mermaid syntax used by BRAVE's own examples.
+- [x] Build a fixture matrix for every currently supported Mermaid type, including a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
+- [x] Compare parser behaviour against BRAVE's browser-CDP MermaidRenderer output (quoted edge labels and escaped line breaks) and component-playground diagram documentation.
 - [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
 - [ ] Add architecture/block, timeline, gantt, and kanban support after fixture and semantic-model design.
 - [ ] Add render-only support before interactive selection when the type has no stable item model.
