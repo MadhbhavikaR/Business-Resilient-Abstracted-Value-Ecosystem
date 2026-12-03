@@ -94,10 +94,8 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - name: Ruff lint
-        run: uv run --system-certs ruff check src tests extensions examples
-      - name: Ruff format
-        run: uv run --system-certs ruff format --check src tests extensions examples
+      - name: Ruff lint and format
+        run: ./bin/ci/lint.sh
 
   tests:
     name: Tests (Python 3.11)
@@ -114,11 +112,13 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - name: Run primary test suite once
-        run: uv run --system-certs pytest -q
-      - name: Run MCP tests with their declared dependencies
-        if: needs.changes.outputs.mcp == 'true' || needs.changes.outputs.full == 'true'
-        run: uv run --system-certs --project extensions/brave-mcp --group test pytest -q extensions/brave-mcp/tests
+      - name: Run tests
+        run: |
+          if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
+            ./bin/ci/test.sh --mcp
+          else
+            ./bin/ci/test.sh
+          fi
 
   compatibility:
     name: Python 3.13 compatibility
@@ -135,7 +135,7 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: uv run --system-certs pytest -q
+      - run: ./bin/ci/compatibility.sh
 
   security:
     name: Dependency and Python security scans
@@ -152,8 +152,7 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: uv run --system-certs --with pip-audit pip-audit --strict
-      - run: uv run --system-certs --with bandit bandit -r src extensions -ll
+      - run: ./bin/ci/security.sh
 
   build:
     name: Build distributions
@@ -170,10 +169,8 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - name: Build core distributions
-        run: ./bin/build.sh --target core
-      - name: Build extension distributions
-        run: ./bin/build.sh --target extensions
+      - name: Build distributions
+        run: ./bin/ci/build.sh --target all
 
   ci-result:
     name: Required CI result
