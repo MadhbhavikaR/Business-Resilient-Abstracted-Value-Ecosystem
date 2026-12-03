@@ -17,7 +17,10 @@ class Canvas:
         ascii_only: bool = False,
         theme: str = "default",
         zoom: str = "auto",
+        width: int | None = None,
+        height: int | None = None,
         arrow_style: str = "filled",
+        detail_provider: object | None = None,
     ) -> None:
         call = {
             "screen_id": screen_id,
@@ -27,9 +30,13 @@ class Canvas:
             "ascii_only": ascii_only,
             "theme": theme,
             "zoom": zoom,
+            "width": width,
+            "height": height,
         }
         if arrow_style != "filled":
             call["arrow_style"] = arrow_style
+        if detail_provider is not None:
+            call["detail_provider"] = detail_provider
         self.attach_calls.append(call)
 
     def open_viewer(
