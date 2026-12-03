@@ -90,6 +90,7 @@ class WorkflowRunner:
             "eventProgress": dict(resume.workflow_context.get("eventProgress", {})) if resume else {},
             "waitProgress": dict(resume.workflow_context.get("waitProgress", {})) if resume else {},
             "forkProgress": dict(resume.workflow_context.get("forkProgress", {})) if resume else {},
+            "runProgress": dict(resume.workflow_context.get("runProgress", {})) if resume else {},
             "timeouts": (
                 dict((request.definition.raw_document.get("use") or {}).get("timeouts", {}))
                 if isinstance(request.definition.raw_document, dict)
@@ -183,6 +184,8 @@ class WorkflowRunner:
                     on_step_completed=on_step_completed,
                     completed_paths=completed_paths,
                 )
+                executor.cleanup_orphaned_runs(workflow_scope)
+                executor.reconcile_run_progress(workflow_scope)
                 executor.execute(tree_document["do"], workflow_scope)
                 for step_name, output in workflow_scope["steps"].items():
                     context.record_step(step_name, output)
@@ -207,6 +210,7 @@ class WorkflowRunner:
                 cursor = legacy_cursor
                 completed_paths = set()
         except WorkflowCancelledError as error:
+            self._cancel_run_processes(request.run_id, str(error))
             return self._finish(
                 request,
                 machine,
@@ -219,6 +223,7 @@ class WorkflowRunner:
                 workflow_scope if task_tree_enabled else None,
             )
         except WorkflowTimeoutError as error:
+            self._cancel_run_processes(request.run_id, str(error))
             return self._finish(
                 request,
                 machine,
@@ -231,6 +236,7 @@ class WorkflowRunner:
                 workflow_scope if task_tree_enabled else None,
             )
         except (WorkflowError, BudgetExceededError, GitError) as error:
+            self._cancel_run_processes(request.run_id, str(error))
             return self._finish(
                 request,
                 machine,
@@ -330,6 +336,15 @@ class WorkflowRunner:
             warnings=warnings,
         )
 
+    def _cancel_run_processes(self, run_id: str, reason: str) -> None:
+        """Stop host processes when the workflow cannot complete normally."""
+        if self._run_port is None:
+            return
+        try:
+            self._run_port.cancel_run(run_id, reason)
+        except Exception as error:
+            _LOG.error("host could not cancel processes for run '%s': %s", run_id, error)
+
     @staticmethod
     def _finish_git(
         request: WorkflowRunRequest, emitter: RunEventEmitter
@@ -389,6 +404,7 @@ class WorkflowRunner:
                 "eventProgress": workflow_scope.get("eventProgress", {}),
                 "waitProgress": workflow_scope.get("waitProgress", {}),
                 "forkProgress": workflow_scope.get("forkProgress", {}),
+                "runProgress": workflow_scope.get("runProgress", {}),
                 "runProgress": workflow_scope.get("runProgress", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)

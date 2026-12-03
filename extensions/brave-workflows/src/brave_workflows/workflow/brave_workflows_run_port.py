@@ -49,3 +49,26 @@ class RunPort(ABC):
         The host must resolve the handle after a workflow process restart.
         An unknown handle must raise an explicit error.
         """
+
+    @abstractmethod
+    def set_expiry(self, process_id: str, expires_at: str) -> None:
+        """Set an absolute UTC expiry and enforce it when the workflow stops.
+
+        The host must apply a configured maximum lifetime when start creates a
+        process. This method can only shorten that lifetime.
+        """
+
+    @abstractmethod
+    def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
+        """Terminate processes for this run whose keys are not in the checkpoint.
+
+        The operation must be idempotent. Preserve processes whose start call
+        succeeded before the workflow saved the process handle.
+        """
+
+    @abstractmethod
+    def cancel_run(self, run_id: str, reason: str) -> None:
+        """Cancel every process owned by this run, including uncheckpointed starts.
+
+        The operation must be idempotent and resolve processes by run id.
+        ""

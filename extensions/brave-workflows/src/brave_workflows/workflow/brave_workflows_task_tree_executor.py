@@ -333,6 +333,24 @@ class WorkflowTaskExecutor:
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
 
+    def cleanup_orphaned_runs(self, scope: dict[str, Any]) -> None:
+        """Ask the host to terminate processes that the checkpoint does not own."""
+        port = self._environment.run_port
+        if port is None:
+            if scope.get("runProgress"):
+                raise WorkflowError("checkpoint contains asynchronous run tasks but no host run port is configured")
+            return
+        progress_map = scope.setdefault("runProgress", {})
+        active_keys: set[str] = set()
+        for path, progress in progress_map.items():
+            if not isinstance(progress, dict):
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            key = progress.get("idempotencyKey")
+            if not isinstance(key, str) or not key:
+                raise WorkflowError(f"restored run progress for task '{path}' has no idempotencyKey")
+            active_keys.add(key)
+        port.cleanup_orphans(str(scope["runId"]), active_keys)
+
     def reconcile_run_progress(self, scope: dict[str, Any]) -> None:
         """Refresh host process state for asynchronous run tasks after restart."""
         progress_map = scope.setdefault("runProgress", {})
@@ -379,6 +397,11 @@ class WorkflowTaskExecutor:
                 handle = port.start(configuration, idempotency_key)
                 if not isinstance(handle, ProcessHandle) or not handle.process_id:
                     raise WorkflowError(f"run port for task '{name}' must return a ProcessHandle with a process_id")
+                deadline = scope.get("_deadline")
+                if deadline is not None:
+                    remaining = max(0.0, deadline - time.monotonic())
+                    expires_at = datetime.now(timezone.utc) + timedelta(seconds=remaining)
+                    port.set_expiry(handle.process_id, expires_at.isoformat())
                 progress["processId"] = handle.process_id
                 progress["status"] = "running"
                 self._on_checkpoint(path, self._snapshot_scope(scope))

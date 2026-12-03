@@ -2,6 +2,7 @@
 
 import json
 import logging
+import pytest
 import threading
 from dataclasses import replace
 from pathlib import Path
@@ -614,6 +615,18 @@ def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: 
         def get_result(self, process_id: str) -> ProcessResult | None:
             raise AssertionError("awaited run must not poll")
 
+        def set_expiry(self, process_id, expires_at):
+            raise AssertionError("awaited run must not set expiry")
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
@@ -653,6 +666,18 @@ def test_non_awaited_run_starts_and_checkpoints_handle(tmp_path: Path) -> None:
         def start(self, configuration, idempotency_key):
             return self.handles.setdefault(idempotency_key, ProcessHandle("process-1"))
 
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
         def get_result(self, process_id):
             return None
 
@@ -685,6 +710,7 @@ do:
     assert progress["status"] == "running"
     assert progress["processId"] == "process-1"
     assert progress["idempotencyKey"] == "run-test:0"
+    assert port.cleanup_calls == [("run-test", set())]
 
 
 def test_non_awaited_run_retries_start_with_same_key_after_interruption(tmp_path: Path) -> None:
@@ -702,8 +728,20 @@ def test_non_awaited_run_retries_start_with_same_key_after_interruption(tmp_path
             handle = self.launches.setdefault(idempotency_key, ProcessHandle("stable-process"))
             if self.interrupt:
                 self.interrupt = False
-                raise WorkflowCancelledError("interrupted after host accepted process")
+                raise KeyboardInterrupt("simulated process interruption after host accepted process")
             return handle
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
 
         def get_result(self, process_id):
             return None
@@ -724,9 +762,9 @@ do:
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-restart")
     port = IdempotentPort()
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
-    first = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    with pytest.raises(KeyboardInterrupt, match="simulated process interruption"):
+        _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
-    assert first.status is RunStatus.CANCELLED
     assert checkpoint is not None
     assert checkpoint["workflowContext"]["runProgress"]["0"]["status"] == "starting"
     resume_point = ResumePoint.from_checkpoint(checkpoint)
@@ -736,6 +774,7 @@ do:
     assert resumed.status is RunStatus.SUCCEEDED
     assert port.calls == 2
     assert len(port.launches) == 1
+    assert port.cleanup_calls == [("run-test", set()), ("run-test", {"run-test:0"})]
     final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert final_checkpoint is not None
     assert final_checkpoint["workflowContext"]["runProgress"]["0"]["processId"] == "stable-process"
@@ -753,6 +792,18 @@ def test_non_awaited_run_reconciles_process_completion_on_resume(tmp_path: Path)
         def start(self, configuration, idempotency_key):
             self.started += 1
             return ProcessHandle("process-done")
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries = getattr(self, "expiries", [])
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
 
         def get_result(self, process_id):
             self.lookups.append(process_id)
@@ -791,6 +842,107 @@ do:
     progress = final_checkpoint["workflowContext"]["runProgress"]["0"]
     assert progress["status"] == "completed"
     assert progress["result"] == {"stdout": "done", "stderr": "", "code": 0}
+    assert port.cleanup_calls == [("run-test", set()), ("run-test", {"run-test:0"})]
+
+
+
+def test_non_awaited_run_expiry_uses_task_deadline(tmp_path: Path) -> None:
+    class ExpiringPort(RunPort):
+        def __init__(self):
+            self.expiries = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            return ProcessHandle("expiring-process")
+
+        def get_result(self, process_id):
+            return None
+
+        def set_expiry(self, process_id, expires_at):
+            self.expiries.append((process_id, expires_at))
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            return None
+
+        def cancel_run(self, run_id, reason):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: expiring-run
+  version: "1.0.0"
+do:
+  - launch:
+      timeout: PT1M
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+"""
+    (tmp_path / "expiring-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("expiring-run")
+    port = ExpiringPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(port.expiries) == 1
+    assert port.expiries[0][0] == "expiring-process"
+    assert port.expiries[0][1].endswith("+00:00")
+
+
+def test_non_awaited_run_processes_cancel_when_workflow_is_cancelled(tmp_path: Path) -> None:
+    class CancellingPort(RunPort):
+        def __init__(self, token):
+            self.token = token
+            self.cancelled = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.token.cancel()
+            return ProcessHandle("cancel-me")
+
+        def get_result(self, process_id):
+            return None
+
+        def set_expiry(self, process_id, expires_at):
+            return None
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            return None
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled.append((run_id, reason))
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: cancel-async-run
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+  - next:
+      set:
+        done: true
+"""
+    (tmp_path / "cancel-async-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("cancel-async-run")
+    token = CancelToken()
+    port = CancellingPort(token)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), token)
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    assert result.status is RunStatus.CANCELLED
+    assert len(port.cancelled) == 1
+    assert port.cancelled[0][0] == "run-test"
+
 
 
 def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:
