@@ -874,7 +874,8 @@ do:
 
         def invoke(self, capability: str, arguments: dict) -> dict:
             if self.interrupt_next:
-                raise WorkflowCancelledError("simulated interruption")
+                self.interrupt_next = False
+                return outcome("cancelled")
             result = super().invoke(capability, arguments)
             self.interrupt_next = True
             return result
