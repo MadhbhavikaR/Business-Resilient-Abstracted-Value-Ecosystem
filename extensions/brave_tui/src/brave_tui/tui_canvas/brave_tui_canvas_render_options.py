@@ -31,6 +31,7 @@ class CanvasRenderOptions:
         encoding: Text encoding of the input file.
         direction: ``source`` keeps the header direction. Otherwise ``TB``, ``BT``,
             ``LR``, or ``RL`` replaces it.
+        arrow_style: ``filled``, ``open``, or ``chevron`` controls Unicode arrowheads.
 
     Raises:
         ValueError: A setting has a value outside its allowed set, or a size is below 1.
