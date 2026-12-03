@@ -17,6 +17,7 @@ class Canvas:
         ascii_only: bool = False,
         theme: str = "default",
         zoom: str = "auto",
+        arrow_style: str = "filled",
     ) -> None:
         self.attach_calls.append(
             {
@@ -27,6 +28,7 @@ class Canvas:
                 "ascii_only": ascii_only,
                 "theme": theme,
                 "zoom": zoom,
+                "arrow_style": arrow_style,
             }
         )
 
