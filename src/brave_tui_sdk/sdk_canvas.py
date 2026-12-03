@@ -87,6 +87,7 @@ class TuiSdkCanvas:
             zoom: ``auto`` or one of ``overview``, ``compact``, ``normal``, ``detailed``.
             width: Largest diagram width in cells. Zoom never exceeds it.
             height: Largest diagram height in cells. Zoom never exceeds it.
+            detail_provider: Optional provider for child diagrams and inspector fields.
 
         Raises:
             ValueError: An option is invalid, or the source cannot be parsed. The
