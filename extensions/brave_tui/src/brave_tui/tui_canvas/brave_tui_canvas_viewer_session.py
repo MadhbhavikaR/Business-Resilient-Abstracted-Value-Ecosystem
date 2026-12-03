@@ -313,6 +313,15 @@ class CanvasViewerSession:
         return f"{fields} | {description}" if fields else description
 
     @staticmethod
+    def _is_sensitive_key(key: str) -> bool:
+        """Return True when a detail field name identifies credential material."""
+        normalized = key.casefold().replace("-", "_").replace(" ", "_")
+        return any(
+            marker in normalized
+            for marker in ("password", "passphrase", "secret", "token", "api_key", "credential")
+        )
+
+    @staticmethod
     def _describe_event(diagram: CanvasSequenceDiagram, index: int) -> str:
         """Return the kind, participants, and text of one sequence event."""
         event = diagram.events[index]
