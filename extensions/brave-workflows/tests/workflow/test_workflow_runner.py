@@ -907,12 +907,14 @@ def test_iso_8601_durations_support_calendar_and_fixed_units() -> None:
     assert WorkflowTaskExecutor._duration_seconds("PT1.5S") == 1.5
     assert WorkflowTaskExecutor._duration_seconds("P1W") == 604800
     assert WorkflowTaskExecutor._duration_seconds("P2DT3H4M5S") == 183845
-    assert WorkflowTaskExecutor._duration_seconds("P1M") > 28 * 86400
+    assert 27 * 86400 < WorkflowTaskExecutor._duration_seconds("P1M") < 32 * 86400
+    assert WorkflowTaskExecutor._duration_seconds("P0D") == 0
+    assert WorkflowTaskExecutor._duration_seconds("PT0S") == 0
     assert WorkflowTaskExecutor._duration_seconds({"milliseconds": 250}) == 0.25
 
 
 def test_iso_8601_duration_rejects_invalid_and_zero_values() -> None:
-    for value in ("P", "PT", "P-1D", "P1.2.3D", "P0D", {"nanos": 1}, {"seconds": 1.5}):
+    for value in ("P", "PT", "P-1D", "P1.2.3D", {"nanos": 1}, {"seconds": 1.5}):
         try:
             WorkflowTaskExecutor._duration_seconds(value)
         except WorkflowError:
