@@ -22,7 +22,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
-from brave_workflows.workflow.brave_workflows_run_port import ProcessResult
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
@@ -232,7 +232,7 @@ class WorkflowTaskExecutor:
             return None, self._directive(task) or directive
 
         if kind == "run":
-            return self._execute_run(name, task, scope), self._directive(task)
+            return self._execute_run(name, task, scope, path), self._directive(task)
 
         if kind == "emit":
             return self._execute_emit(name, task, scope, path), self._directive(task)
@@ -333,7 +333,31 @@ class WorkflowTaskExecutor:
         # not silently treat them as successful no-ops.
         raise WorkflowError(f"task '{name}' uses '{kind}', which requires a configured runtime adapter")
 
-    def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any]) -> Any:
+    def reconcile_run_progress(self, scope: dict[str, Any]) -> None:
+        """Refresh host process state for asynchronous run tasks after restart."""
+        progress_map = scope.setdefault("runProgress", {})
+        port = self._environment.run_port
+        if progress_map and port is None:
+            raise WorkflowError("checkpoint contains asynchronous run tasks but no host run port is configured")
+        for path, progress in list(progress_map.items()):
+            if not isinstance(progress, dict) or progress.get("status") not in {"starting", "running", "completed"}:
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            if progress.get("status") != "running":
+                continue
+            process_id = progress.get("processId")
+            if not isinstance(process_id, str) or not process_id:
+                raise WorkflowError(f"restored run progress for task '{path}' has no processId")
+            result = port.get_result(process_id)
+            if result is not None:
+                if not isinstance(result, ProcessResult):
+                    raise WorkflowError(f"run port returned an invalid result for process '{process_id}'")
+                progress["status"] = "completed"
+                progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+
+    def _execute_run(
+        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
+    ) -> Any:
         """Delegate process execution to a host-controlled run adapter."""
         port = self._environment.run_port
         if port is None:
@@ -341,8 +365,26 @@ class WorkflowTaskExecutor:
         configuration = self._renderer.render(task.get("run", {}), scope)
         if not isinstance(configuration, dict):
             raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
-        if configuration.get("await", True) is not True:
-            raise WorkflowError(f"task '{name}' run.await=false requires an asynchronous process adapter")
+        if configuration.get("await", True) is False:
+            progress_map = scope.setdefault("runProgress", {})
+            progress = progress_map.get(path)
+            idempotency_key = f"{scope['runId']}:{path}"
+            if progress is None:
+                progress = {"status": "starting", "idempotencyKey": idempotency_key}
+                progress_map[path] = progress
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            elif progress.get("idempotencyKey") != idempotency_key:
+                raise WorkflowError(f"task '{name}' restored an invalid asynchronous run idempotency key")
+            if progress.get("status") == "starting":
+                handle = port.start(configuration, idempotency_key)
+                if not isinstance(handle, ProcessHandle) or not handle.process_id:
+                    raise WorkflowError(f"run port for task '{name}' must return a ProcessHandle with a process_id")
+                progress["processId"] = handle.process_id
+                progress["status"] = "running"
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            elif progress.get("status") not in {"running", "completed"}:
+                raise WorkflowError(f"task '{name}' restored an invalid asynchronous run state")
+            return None
         result = port.execute(configuration)
         if not isinstance(result, ProcessResult):
             raise WorkflowError(f"run port for task '{name}' must return ProcessResult")
@@ -965,6 +1007,7 @@ class WorkflowTaskExecutor:
             "eventProgress": copy.deepcopy(scope.get("eventProgress", {})),
             "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
             "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
+            "runProgress": copy.deepcopy(scope.get("runProgress", {})),
         }
 
     @staticmethod

@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `aa8eb1441b7ef78ec64599a5d9e40290f1bce042` — fork branch checkpoint/resume |
-| Latest inspected CI run | [47099161897](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47099161897), head `aa8eb14` |
-| Ruff lint + format | PENDING — run 47099161897 |
-| Dependency audit + Bandit | PENDING — run 47099161897 |
-| Python 3.13 tests | PENDING — run 47099161897 |
-| Python 3.14 tests | PENDING — run 47099161897 |
-| Core + extension distributions | PENDING — run 47099161897 |
+| PR branch head at review | `8a054e30ffb0737a9016717f6874a842a0318c3c` — fork branch checkpoint/resume |
+| Latest inspected CI run | [47100160850](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47100160850), head `8a054e3` |
+| Ruff lint + format | PASS — run 47100160850 |
+| Dependency audit + Bandit | PASS — run 47100160850 |
+| Python 3.13 tests | IN PROGRESS — run 47100160850 at last inspection |
+| Python 3.14 tests | PENDING — run 47100160850 |
+| Core + extension distributions | PENDING — run 47100160850 |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47099161897 targets head `aa8eb1441b7ef78ec64599a5d9e40290f1bce042` and was queued at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record the outcomes from the current head after the run completes.
+**CI evidence note:** Run 47100160850 targets head `8a054e30ffb0737a9016717f6874a842a0318c3c`. Ruff and security jobs passed. Python 3.13 tests were still running at last inspection. This implementation commit starts a new CI run. Do not treat the prior test job as evidence for this commit.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
@@ -53,7 +53,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - [ ] **Complete error and retry semantics.** Implement typed errors, catch filters, `try/finally`, retry matching/backoff and propagation.
 - [ ] **Complete durable duration-wait and timeout behavior.** Verify suspension/resumption, timeout cancellation, expiry, malformed checkpoint handling and nested waits. The pinned 1.0.0 schema defines `wait` as a duration; absolute timestamp waits are not part of this target.
 - [ ] **Complete fork semantics and recovery.** Branch-local scopes/completed paths and persisted competing-fork winners now resume across restart; still cover complete race/compete/join semantics, branch error policy, concurrency edge cases and CTK scenarios.
-- [ ] **Complete asynchronous run lifecycle.** Implement durable host-managed lifecycle and recovery for `run.await: false`.
+- [ ] **Complete asynchronous run lifecycle.** The engine now checkpoints a stable run/task idempotency key before host start, persists the returned process handle, and reconciles process completion after restart. The host must implement durable idempotent start and process lookup. Add cancellation/termination policy, process expiry and orphan cleanup, plus full CTK coverage.
 - [ ] **Implement concrete standard call adapters.** OpenAPI, gRPC, AsyncAPI, A2A and MCP adapters are not supplied merely by defining a standard call port.
 - [ ] **Complete event semantics.** Cover delivery guarantees, filters, correlation, read modes, broker reliability, retry/dead-letter behavior, checkpointing and idempotency.
 - [ ] **Complete remaining 1.0.0 features.** Include reusable functions, error definitions/filters, authentication, secrets, catalogs and other applicable features.
@@ -66,7 +66,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
 - Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Nested wait recovery and malformed/expired checkpoint handling are covered by regression tests; complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
-- Known gaps include full expression semantics, protocol-specific adapters, `run.await: false` lifecycle recovery, complete fork race/error/join edge cases, retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
+- Known gaps include full expression semantics, protocol-specific adapters, host-specific asynchronous process cancellation/expiry/orphan cleanup, complete fork race/error/join edge cases, retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
 ## P2 — Reliability, packaging and documentation

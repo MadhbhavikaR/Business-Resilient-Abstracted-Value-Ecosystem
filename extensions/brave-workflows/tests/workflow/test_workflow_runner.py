@@ -20,7 +20,7 @@ from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
 from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
-from brave_workflows.workflow.brave_workflows_run_port import ProcessResult, RunPort
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, RunPort
 from brave_workflows.workflow.brave_workflows_event_port import (
     EventDelivery,
     WorkflowEventPort,
@@ -608,6 +608,12 @@ def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: 
             self.configuration = configuration
             return ProcessResult(stdout="completed", stderr="", code=0)
 
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            raise AssertionError("awaited run must not call start")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            raise AssertionError("awaited run must not poll")
+
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
@@ -633,6 +639,158 @@ do:
     assert run_port.configuration is not None
     assert run_port.configuration["container"]["image"] == "example/worker:1"
     assert result.steps["execute"] == {"stdout": "completed", "stderr": "", "code": 0}
+
+
+
+def test_non_awaited_run_starts_and_checkpoints_handle(tmp_path: Path) -> None:
+    class AsyncPort(RunPort):
+        def __init__(self):
+            self.handles = {}
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            return self.handles.setdefault(idempotency_key, ProcessHandle("process-1"))
+
+        def get_result(self, process_id):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        script:
+          language: python
+          code: "print('hello')"
+  - finish:
+      set:
+        done: true
+"""
+    (tmp_path / "async-run.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run")
+    port = AsyncPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(port.handles) == 1
+    assert checkpoint is not None
+    progress = checkpoint["workflowContext"]["runProgress"]["0"]
+    assert progress["status"] == "running"
+    assert progress["processId"] == "process-1"
+    assert progress["idempotencyKey"] == "run-test:0"
+
+
+def test_non_awaited_run_retries_start_with_same_key_after_interruption(tmp_path: Path) -> None:
+    class IdempotentPort(RunPort):
+        def __init__(self):
+            self.launches = {}
+            self.calls = 0
+            self.interrupt = True
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.calls += 1
+            handle = self.launches.setdefault(idempotency_key, ProcessHandle("stable-process"))
+            if self.interrupt:
+                self.interrupt = False
+                raise WorkflowCancelledError("interrupted after host accepted process")
+            return handle
+
+        def get_result(self, process_id):
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-restart
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        shell:
+          command: "echo hello"
+"""
+    (tmp_path / "async-run-restart.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-restart")
+    port = IdempotentPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert first.status is RunStatus.CANCELLED
+    assert checkpoint is not None
+    assert checkpoint["workflowContext"]["runProgress"]["0"]["status"] == "starting"
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+    resumed = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert port.calls == 2
+    assert len(port.launches) == 1
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["runProgress"]["0"]["processId"] == "stable-process"
+
+
+def test_non_awaited_run_reconciles_process_completion_on_resume(tmp_path: Path) -> None:
+    class ReconcilingPort(RunPort):
+        def __init__(self):
+            self.started = 0
+            self.lookups = []
+
+        def execute(self, configuration):
+            raise AssertionError("non-awaited run must not block")
+
+        def start(self, configuration, idempotency_key):
+            self.started += 1
+            return ProcessHandle("process-done")
+
+        def get_result(self, process_id):
+            self.lookups.append(process_id)
+            return ProcessResult(stdout="done", stderr="", code=0)
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-reconcile
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        script:
+          language: python
+          code: "print('hello')"
+"""
+    (tmp_path / "async-run-reconcile.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-reconcile")
+    port = ReconcilingPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert first.status is RunStatus.SUCCEEDED
+    assert checkpoint is not None
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+    resumed = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert port.started == 1
+    assert port.lookups == ["process-done"]
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    progress = final_checkpoint["workflowContext"]["runProgress"]["0"]
+    assert progress["status"] == "completed"
+    assert progress["result"] == {"stdout": "done", "stderr": "", "code": 0}
 
 
 def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:

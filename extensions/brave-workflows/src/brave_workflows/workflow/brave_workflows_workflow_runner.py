@@ -152,7 +152,9 @@ class WorkflowRunner:
         def on_task_checkpoint(path: str, snapshot: dict[str, Any]) -> None:
             fork_progress = snapshot.get("forkProgress", {})
             is_branch_checkpoint = any(path.startswith(f"{fork_path}/fork/") for fork_path in fork_progress)
-            if path not in snapshot.get("waitProgress", {}) and not is_branch_checkpoint:
+            run_progress = snapshot.get("runProgress", {}).get(path, {})
+            is_starting_run = run_progress.get("status") == "starting"
+            if path not in snapshot.get("waitProgress", {}) and not is_branch_checkpoint and not is_starting_run:
                 completed_paths.add(path)
             workflow_scope.update(snapshot)
             workflow_scope["inputs"] = request.inputs
