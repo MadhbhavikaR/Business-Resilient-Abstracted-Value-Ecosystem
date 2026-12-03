@@ -10,6 +10,7 @@ from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provid
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_region import DiagramCanvasRegion
 
+from brave_tui.tui_canvas.brave_tui_canvas_arrow_style import CanvasArrowStyle
 from brave_tui.tui_canvas.brave_tui_canvas_detail_level import CanvasDetailLevel
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_glyphs import CanvasGlyphs
@@ -351,7 +352,10 @@ class CanvasViewerSession:
         if self._sequence_layout is None:
             theme = CanvasTheme.named(self._options.theme)
             renderer = CanvasSequenceRenderer(
-                CanvasGlyphs(ascii_only=self._options.ascii_only or theme.ascii_only)
+                CanvasGlyphs(
+                    ascii_only=self._options.ascii_only or theme.ascii_only,
+                    arrow_style=CanvasArrowStyle(self._options.arrow_style),
+                )
             )
             self._sequence_layout = renderer.render_with_spans(self._diagram)
         return self._sequence_layout
