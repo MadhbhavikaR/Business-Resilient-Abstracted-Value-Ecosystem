@@ -39,6 +39,16 @@ CASES = (
         2,
     ),
     (
+        "architecture",
+        "architecture-beta\ngroup cloud(cloud)[Cloud]\nservice api(server)[API] in cloud\nservice db(database)[Database] in cloud\napi:R --> L:db\n",
+        2,
+    ),
+    (
+        "block",
+        "block-beta\ncolumns 2\nA[API]\nB[Database]\nA --> B\n",
+        2,
+    ),
+    (
         "mindmap",
         "mindmap\n  root((Platform))\n    Services\n      API\n    Clients\n",
         4,
