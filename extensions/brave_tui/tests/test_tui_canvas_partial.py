@@ -1,5 +1,7 @@
 """Tests for rendering complete statements from partial Mermaid source."""
+
 from __future__ import annotations
+
 import pytest
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
