@@ -899,4 +899,3 @@ do:
 
     assert result.status is RunStatus.TIMED_OUT
     assert "task 'pause' exceeded its timeout" in result.error_message
-

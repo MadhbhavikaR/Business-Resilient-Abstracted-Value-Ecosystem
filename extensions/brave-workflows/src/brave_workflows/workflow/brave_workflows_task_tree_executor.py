@@ -794,9 +794,7 @@ class WorkflowTaskExecutor:
             )
             raise WorkflowError(f"{label} failed schema validation: {details}")
 
-    def _task_deadline(
-        self, name: str, task: dict[str, Any], parent_scope: dict[str, Any]
-    ) -> float | None:
+    def _task_deadline(self, name: str, task: dict[str, Any], parent_scope: dict[str, Any]) -> float | None:
         """Resolve an inline or named task timeout and inherit its parent deadline."""
         parent_deadline = parent_scope.get("_deadline")
         timeout = task.get("timeout")
