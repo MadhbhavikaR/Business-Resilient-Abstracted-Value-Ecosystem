@@ -897,7 +897,10 @@ class WorkflowTaskExecutor:
             match = re.fullmatch(pattern, value)
             if match is None:
                 raise WorkflowError(f"wait duration {value!r} must be a valid ISO 8601 duration")
-            parts = {key: float(amount) if amount is not None else 0.0 for key, amount in match.groupdict().items()}
+            parts = {
+                key: float(amount) if amount is not None else 0.0
+                for key, amount in match.groupdict().items()
+            }
             start = datetime.now(timezone.utc)
             target = start
             whole_years = int(parts["years"])
