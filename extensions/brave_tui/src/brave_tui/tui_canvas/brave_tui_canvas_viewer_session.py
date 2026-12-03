@@ -121,10 +121,20 @@ class CanvasViewerSession:
         if detail.source is not None:
             child_diagram = self._service.parse(detail.source, self._options)
             child_detail = self._service.render(detail.source, self._options).detail
-        self._navigation.append((
-            self._diagram, self._start, self._detail, self._selected, self._context_id,
-            self._title, self._detail_fields, self._scenes, self._sequence_layout, viewport,
-        ))
+        self._navigation.append(
+            (
+                self._diagram,
+                self._start,
+                self._detail,
+                self._selected,
+                self._context_id,
+                self._title,
+                self._detail_fields,
+                self._scenes,
+                self._sequence_layout,
+                viewport,
+            )
+        )
         if child_diagram is not None and child_detail is not None:
             self._diagram = child_diagram
             self._start = child_detail
@@ -137,9 +147,7 @@ class CanvasViewerSession:
         self._detail_fields = tuple(
             (
                 CanvasText.sanitize(key),
-                "[redacted]"
-                if CanvasViewerSession._is_sensitive_key(key)
-                else CanvasText.sanitize(value),
+                "[redacted]" if CanvasViewerSession._is_sensitive_key(key) else CanvasText.sanitize(value),
             )
             for key, value in detail.fields
         )
@@ -152,8 +160,15 @@ class CanvasViewerSession:
         if not self._navigation:
             return False
         (
-            self._diagram, self._start, self._detail, self._selected, self._context_id,
-            self._title, self._detail_fields, self._scenes, self._sequence_layout,
+            self._diagram,
+            self._start,
+            self._detail,
+            self._selected,
+            self._context_id,
+            self._title,
+            self._detail_fields,
+            self._scenes,
+            self._sequence_layout,
             self._restored_viewport,
         ) = self._navigation.pop()
         return True
