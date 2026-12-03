@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
-from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 
 
