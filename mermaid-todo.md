@@ -1,13 +1,13 @@
 # Mermaid Rendering Migration: Analysis and Handover
 
-**Status:** Comparative analysis complete; implementation not started  
+**Status:** Implementation started; first text-layout improvements added  
 **Target renderer:** [fasouto/termaid](https://github.com/fasouto/termaid)  
 **Observed upstream version:** `0.14.1` on `main` at the time of review  
 **Scope:** `extensions/brave_tui` and the public TUI SDK canvas namespace
 
 ## 1. Goal
 
-Replace BRAVE's custom Mermaid layout and drawing implementation with `termaid`. Preserve the current TUI interaction model and add hierarchical drill-down.
+Improve BRAVE's existing Mermaid implementation with selected rendering and text-layout ideas from `termaid`. Do not add `termaid` as a runtime or development dependency. Keep BRAVE's parser, layout engine, renderer, SDK boundary, and TUI interaction model. Add hierarchical drill-down as a separate BRAVE-owned feature.
 
 Required interaction:
 1. Show a high-level system diagram.
@@ -111,29 +111,25 @@ brave-core-sdk extension validate extensions/brave_tui
 
 The root contract also requires Ruff lint/format checks and the full test suite before reporting completion. Run the extension build target when extension code or metadata changes.
 
-## 3. termaid: current upstream capabilities
+## 3. Inspiration review: useful upstream techniques
 
 Upstream: https://github.com/fasouto/termaid  
 Reviewed source: `main`, package metadata reports version `0.14.1`. Pin a release or commit during implementation; do not depend on a moving branch.
 
 The README documents 18 diagram types: flowchart, sequence, class, ER, state, block, git, gantt, architecture, pie, treemap, mindmap, timeline, kanban, quadrant, XY chart, user journey, and packet.
 
-The Python package metadata states:
-- Python requirement `>=3.9`, compatible with BRAVE's Python 3.11 floor.
-- Core package has no runtime dependencies.
-- Optional extras: `rich` (`rich>=13.0`) and `textual` (`textual>=0.40`).
-- Upstream release status is Alpha. Pin and test rather than accepting upstream API movement automatically.
+Upstream package metadata and APIs were reviewed for design ideas. BRAVE does not install, import, vendor, or invoke termaid. The repository keeps its current dependency set.
 
-### 3.1 Rendering APIs
+### 3.1 Upstream techniques reviewed
 
-| API | Output / purpose | BRAVE use |
+| Technique | Output / purpose | BRAVE use |
 |---|---|---|
-| `termaid.render(source, ...)` | Plain Unicode or ASCII string. Exposes padding, gap, label width, arrow style, and partial-source options. | Headless rendering, output snapshots, CLI preview, and a plain-text fallback only when explicitly chosen by the caller. |
+| Plain text rendering | Unicode/ASCII output with explicit spacing and wrapping controls. | Improve BRAVE's own text layout and ASCII rendering. |
 | `termaid.render_styled(source, ...)` | Versioned dictionary: `{"version": 1, "lines": [[{"text": ..., "style": ...}]]}`. Joining chunks reproduces the corresponding plain render. | Preferred integration candidate because BRAVE can map style roles into Rich styles without using termaid's theme palette. |
-| `termaid.render_rich(source, theme=...)` | Rich `Text` renderable. Optional `rich` extra. Supports named termaid themes. | Useful reference implementation and optional direct path. Confirm style compatibility with BRAVE theme and selection highlighting. |
-| `termaid.MermaidWidget(source)` | Textual widget. Optional `textual` extra. | Evaluate lifecycle and sizing only. Do not replace BRAVE's widget until selection, activation, viewport, and key-binding contracts are proven equivalent. |
-| `termaid.parse(source)` | Public parse entry point returning termaid's graph model. | Evaluate only if a minimal semantic adapter is needed. Do not couple the SDK to internal termaid model classes. |
-| `termaid.type_problem(source)` | Reports unsupported/unknown diagram type at the start of source. | Use for explicit, actionable validation if its behaviour fits the SDK error contract. Test the empty/no-output case. |
+| Named themes | A small set of readable theme palettes. | Extend BRAVE's own theme definitions and preserve selection contrast. |
+| Textual widget | Renderer-owned display component. | Retain BRAVE's generic widget. Its selection and navigation contract already fits BRAVE. |
+| Semantic parse model | Structured node and edge data. | Keep BRAVE's own parser and semantic model. |
+| Explicit type diagnostics | Clear unsupported-type reporting. | Keep BRAVE's structured `CanvasError` contract and add missing diagnostics as needed. |
 
 Important API details from upstream:
 - `render_styled` returns line chunks with style-role strings; it does **not** document node rectangles or an explicit hit-test map.
@@ -141,9 +137,9 @@ Important API details from upstream:
 - `nodestyle:<id>` and `class:<name>` identify custom style runs for flowchart nodes. They do not prove that every cell inside a node has the node ID. The label role can remain generic when no node-level style is set.
 - `render_rich` can preserve termaid's style mapping. BRAVE must test if selection highlighting can be layered on without discarding those styles.
 
-### 3.2 Features worth adopting
+### 3.2 Features to implement in BRAVE
 
-These are the strongest reusable ideas from termaid. Treat them as desired behaviour, not as proof that every feature is already present in BRAVE.
+These are design ideas from the upstream review. Implement them with BRAVE-owned algorithms and tests. Do not import upstream modules or add a termaid dependency.
 
 | termaid feature | Why it is valuable | Migration requirement |
 |---|---|---|
@@ -171,7 +167,7 @@ Start with flowcharts, because the current BRAVE interaction contract is node-ce
 
 Do not mark a diagram type “interactive” based only on successful text rendering.
 
-### 3.4 Layout and renderer differences
+### 3.4 Existing BRAVE gaps and implementation opportunities
 
 | Dimension | Current BRAVE implementation | termaid | Consequence |
 |---|---|---|---|
@@ -186,7 +182,7 @@ Do not mark a diagram type “interactive” based only on successful text rende
 | Partial source | Not documented as a current BRAVE CanvasService capability | `partial=True` repairs unfinished source lines | Add as a separate opt-in enhancement after static rendering and validation are stable. |
 | Textual interaction | BRAVE's widget owns selection, navigation, pan, and zoom | Optional `MermaidWidget` | Keep BRAVE's widget unless equivalent behaviour is demonstrated. |
 
-### 3.5 Integration and safety risks
+### 3.5 Implementation and safety risks
 
 1. **Hit-region mapping:** `render_styled` returns a sequence of styled text chunks. Style keys do not provide node coordinates. A generic `node`/ `label` run can cover cells for multiple nodes. Do not infer identity from visible labels or string searches.
 2. **Semantic model ownership:** termaid's `parse()` currently documents a graph model, but that model is a third-party API dependency. Avoid exporting its classes across BRAVE's SDK. If required, isolate it within the adapter and pin the version.
@@ -205,7 +201,7 @@ If no reliable hit-region contract is possible from the public API, choose one o
 
 Do not silently fall back to the old renderer. The root repository contract prohibits silent fallback and unnecessary compatibility wrappers.
 
-## 4. Proposed BRAVE target architecture
+## 4. BRAVE implementation architecture
 
 Separate rendering, semantic identity, and navigation. The SDK remains the public integration boundary.
 
@@ -265,7 +261,7 @@ The detail contract must define:
 
 Do not infer configuration from a node label. Resolve details from an explicit provider or structured data source. Keep secrets out of diagram labels and inspector output.
 
-## 6. Migration TODOs
+## 6. Implementation TODOs
 
 ### Phase 0 — Baseline and API contract
 - [ ] Read root, extension, SDK, and component-playground agent contracts before code changes.
@@ -276,19 +272,24 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 - [ ] Pin termaid to an exact reviewed version. Do not depend on its moving `main` branch.
 - [ ] Create a migration ADR that supersedes or updates ADR-0026/0027 where renderer responsibilities change.
 
-### Phase 1 — Compatibility spike and baseline comparison
+### Phase 1 — Rendering quality improvements
+- [x] Implement identifier-aware wrapping at punctuation, camelCase, and acronym boundaries in `CanvasText`.
+- [x] Preserve combining marks and joined emoji as wrapping units.
+- [x] Place wide glyphs by terminal-cell width in `CanvasGrid`.
+- [x] Measure edge-label anchors and output extents with terminal-cell width.
+- [x] Add focused tests for identifier wrapping, Unicode labels, control sanitization, and wide-glyph placement.
 - [ ] Create representative Mermaid fixtures from current BRAVE tests: basic flow, branching, nested subgraphs, class/style directives, edge labels, sequence messages, ER, state, and long labels.
 - [ ] Render the same fixtures through the current CanvasService and termaid `render()`.
 - [ ] Compare node order, edge directions, edge labels, subgraph boundaries, shape support, visual density, and output dimensions. Record intentional differences.
 - [ ] Add golden snapshots for existing BRAVE output before changing the renderer.
-- [ ] Verify termaid version `0.14.1` against Python 3.11 and the repository's pinned Rich/Textual versions.
-- [ ] Prototype `render_styled()` and validate the returned schema version and chunk fields.
+- [ ] Review upstream algorithms as reference material only. Do not install or import termaid.
+- [ ] Define a BRAVE-owned styled-row representation only if current Rich `Text` roles cannot meet the rendering requirements.
 - [ ] Build a style-key coverage report for `node`, `label`, `class:<name>`, `nodestyle:<id>`, `linkstyle:<index>`, edge, arrow, and subgraph runs.
 - [ ] Determine whether any public termaid API provides node bounding boxes. Inspect supported public APIs; do not bind to private `Canvas` internals.
 - [ ] Prove an exact node-ID-to-cell-rectangle strategy for ordinary, styled, multiline, wrapped, overlapping-label, and subgraph flowcharts.
 - [ ] Test hit regions with wide characters, emoji, combining marks, tabs, and Rich style spans.
 - [ ] Verify the same source renders with the expected plain text when all styled chunks on each row are joined.
-- [ ] Prototype `render_rich()` and compare style preservation with `render_styled()` plus BRAVE's own palette mapping.
+- [ ] Improve BRAVE theme roles and style layering without adopting an upstream renderer API.
 - [ ] Test themes, ASCII mode, arrow styles, gap, padding, label width, and all flow directions.
 - [ ] Test width fitting: shrink gap/padding first, then wrap labels. Confirm no output or cell geometry exceeds the requested viewport where fitting is possible.
 - [ ] Measure parse/render time and memory on small, medium, large, and dense diagrams. Include repeated renders to assess caching needs.
@@ -297,10 +298,10 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 - [ ] Evaluate termaid's optional Textual widget, but compare focus, key bindings, clicks, scrolling, resizing, and lifecycle against BRAVE's existing widget.
 - [ ] Write a short decision record for hit-region ownership before deleting any BRAVE parser/layout module.
 
-### Phase 2 — Rendering replacement
-- [ ] Implement a termaid-backed renderer behind the existing SDK adapter boundary.
-- [ ] Use the Python API. Do not invoke the termaid CLI as a subprocess from the TUI runtime.
-- [ ] Prefer `render_styled()` as the boundary output if its versioned schema remains stable. Convert chunks into Rich `Text` and map termaid roles to BRAVE theme roles.
+### Phase 2 — Adaptive layout and output quality
+- [ ] Improve the existing BRAVE renderer behind the current SDK adapter boundary.
+- [ ] Keep rendering in-process. Do not add an external renderer subprocess.
+- [ ] Keep Rich `Text` as the renderer output and map semantic drawing roles to BRAVE theme roles.
 - [ ] Preserve custom node/class/link styling where possible. Keep style mapping theme-independent.
 - [ ] Implement adaptive fitting based on terminal cell width: reduce gap/padding, then wrap labels at word/identifier boundaries.
 - [ ] Reuse the existing BRAVE detail-level zoom only when its semantics remain valid. Keep semantic zoom separate from terminal width fitting.
@@ -308,7 +309,7 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 - [ ] Preserve actionable errors. Reject unsupported source types and unknown styled-document schema versions.
 - [ ] Keep optional Rich/Textual imports lazy unless the relevant feature is used.
 - [ ] Sanitize control characters and reject terminal escape sequences in rendered labels.
-- [ ] Replace the old layout/drawing path only after Phase 1 hit-region and parity gates pass.
+- [ ] Refactor the existing layout/drawing path only when tests prove a measurable improvement. Preserve stable node geometry.
 - [ ] Retain only the semantic identity, hit-testing, navigation, and sequence-event logic BRAVE still owns.
 - [ ] Remove obsolete parser/layout modules and dependencies after repository-wide usage checks.
 - [ ] Update CLI help, extension docs, SDK reference, component playground, and affected ADRs in the same change.
@@ -326,8 +327,8 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 - [ ] Support activation in inline diagrams, or document and test an explicit selection-only mode.
 - [ ] Keep secret values out of diagram source, inspector text, logs, and error messages.
 
-### Phase 4 — Broader termaid capabilities
-- [ ] Add render-only support for termaid's remaining diagram families: block, git, gantt, pie, treemap, mindmap, timeline, kanban, quadrant, XY, journey, packet, and architecture where not already supported.
+### Phase 4 — Broader Mermaid rendering coverage
+- [ ] Add render-only support for additional Mermaid diagram families: block, git, gantt, pie, treemap, mindmap, timeline, kanban, quadrant, XY, journey, packet, and architecture where not already supported.
 - [ ] Keep the renderable-type matrix separate from the interactive-type matrix.
 - [ ] Define stable semantic selection per type before enabling interaction. Examples: sequence event, gantt task, kanban card, treemap cell, chart series, or timeline event.
 - [ ] Add opt-in partial/streaming rendering for sources that are still arriving. Validate complete source before saving or executing it.
@@ -350,7 +351,7 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 
 ## 7. Acceptance criteria
 
-- BRAVE uses pinned termaid APIs for diagram layout/rendering; the old layout/drawing implementation is removed when no longer needed.
+- BRAVE retains its own parser, layout engine, renderer, and SDK contracts. No termaid dependency is added.
 - Existing SDK entry points remain coherent and documented. Public API changes have an ADR and updated SDK reference.
 - Existing diagrams retain documented behaviour or have explicit tested migration notes.
 - Every interactive item maps to a stable semantic ID and exact terminal-cell bounds. No label-based guessing.
@@ -365,18 +366,19 @@ Do not infer configuration from a node label. Resolve details from an explicit p
 
 ## 8. Handover notes
 
-1. Start with Phase 1. Do not begin by deleting the existing parser or layout engine.
+1. Continue with Phase 1. Improve the existing renderer in place. Do not add a termaid dependency or replace BRAVE's parser/layout engine.
 2. Read root `AGENTS.md`, `extensions/brave_tui/AGENTS.md`, and `src/brave_tui_sdk/AGENTS.md` again before editing.
 3. Preserve the SDK boundary. Extensions must not import `brave_tui` internals.
 4. Reuse BRAVE's `DiagramCanvasWidget` unless termaid's Textual widget proves a better fit and preserves the selection, activation, viewport, and navigation contracts.
 5. Do not mistake style chunks for geometry. Prove cell-bound mapping with tests.
 6. termaid's 18 types are not 18 interactive graph types. Define render-only and interactive support separately.
-7. Use the styled output schema as the likely integration surface. Keep BRAVE's theme mapping and selection styling in BRAVE.
+7. Reimplement useful output ideas in BRAVE-owned code. Keep theme mapping, selection styling, and geometry in BRAVE.
 8. Keep drill-down resolution separate from Mermaid labels and rendering.
 9. Do not commit unless the user asks.
 
 ## 9. References
 
+- Implementation principle: upstream is a source of ideas, not a runtime dependency.
 - termaid upstream repository: https://github.com/fasouto/termaid
 - termaid package metadata: https://github.com/fasouto/termaid/blob/main/pyproject.toml
 - termaid Python public API: https://github.com/fasouto/termaid/blob/main/src/termaid/__init__.py
