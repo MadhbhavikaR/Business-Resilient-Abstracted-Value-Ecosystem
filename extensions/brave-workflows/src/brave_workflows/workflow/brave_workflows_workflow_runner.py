@@ -389,6 +389,7 @@ class WorkflowRunner:
                 "eventProgress": workflow_scope.get("eventProgress", {}),
                 "waitProgress": workflow_scope.get("waitProgress", {}),
                 "forkProgress": workflow_scope.get("forkProgress", {}),
+                "runProgress": workflow_scope.get("runProgress", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 
