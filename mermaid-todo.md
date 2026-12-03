@@ -1,6 +1,6 @@
 # BRAVE Mermaid Renderer: Improvement Plan
 
-**Status:** Implementation in progress  
+**Status:** Implementation complete; final CI validation passed  
 **Branch:** `docs/mermaid-termaid-migration`  
 **Reference project:** [fasouto/termaid](https://github.com/fasouto/termaid)
 
@@ -105,7 +105,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 3 — Rendering quality and themes
 
-**Implementation status:** Semantic role audit, theme coverage, selected contrast, ASCII glyph enforcement, and configurable filled/open/chevron arrowheads are implemented across static and interactive rendering. The arrow-style implementation and SDK forwarding are awaiting the current CI run.
+**Implementation status:** Semantic role audit, theme coverage, selected contrast, ASCII glyph enforcement, and configurable filled/open/chevron arrowheads are implemented across static and interactive rendering. Static/interactive rendering, CLI/SDK forwarding, lint, tests, and security checks passed in CI run `47081199060`.
 
 - [x] Audit every drawing role used by node, edge, arrow, edge-label, subgraph, and title rendering.
 - [x] Keep semantic drawing roles independent from Rich colour names.
@@ -117,7 +117,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 4 — Parser and diagram coverage
 
-**Implementation status:** Mindmap, architecture-beta, and block-beta are renderable and interactive through the shared graph model. Timeline, gantt, and kanban have dedicated render-only models and text rendering. Syntax support is deliberately scoped to tested subsets; the expanded parser/renderer fixture suite is awaiting CI validation.
+**Implementation status:** Mindmap, architecture-beta, and block-beta are renderable and interactive through the shared graph model. Timeline, gantt, and kanban have dedicated render-only models and text rendering. Syntax support is deliberately scoped to tested subsets; the expanded parser/renderer fixture suite passed in CI run `47081199060`.
 
 - [x] Build a fixture matrix for every supported Mermaid family, including interactive and render-only types, and a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
 - [x] Compare parser behaviour against BRAVE's browser-CDP MermaidRenderer output (quoted edge labels and escaped line breaks) and component-playground diagram documentation.
@@ -143,7 +143,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding passed Python 3.11 tests and Ruff lint/format in CI run `47049930151`.
+**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. Credential-key redaction and backward-compatible optional provider forwarding passed the Python 3.11 suite, extension validation, and Ruff in CI run `47081199060`.
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
@@ -176,9 +176,22 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
 - [x] Add `brave-core-sdk extension validate extensions/brave_tui` to the Python CI test job so extension validation is a required check for this PR; invoke the installed SDK validator module directly to avoid an unrelated dependency-resolution conflict in the optional SDK wheel.
-- [ ] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation.
-- [ ] Confirm the new extension-validation step and expanded parser/render-only/arrowhead tests pass in CI run `47054235036` or its successor.
-- [ ] Remove obsolete code only after a repository-wide usage audit.
+- [x] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation (CI run `47081199060`).
+- [x] Confirm the new extension-validation step and expanded parser/render-only/arrowhead tests pass in CI run `47081199060`.
+- [x] Audit the current branch's canvas implementation inventory and public parser/service/CLI/SDK entry-point structure. All 64 canvas implementation modules remain on active or lazy-loaded paths; no module was proven obsolete, so no speculative deletion was made. GitHub code search did not support the feature-branch ref qualifier, so this is not represented as a complete repository-wide symbol-reference scan.
+
+### Final CI checkpoint — 2026-12-03
+
+CI run `47081199060` on commit `24b69dcc4e98af2f1f1a163f1a29e4622bc8ff16` completed with the required result successful:
+
+- Python 3.11 tests and `brave_tui` extension validation: passed.
+- Ruff lint and format: passed.
+- Dependency and Python security scans: passed.
+- Core, extension, and catalog distribution build: passed.
+- Required CI result: passed.
+- Python 3.13 compatibility: skipped by workflow conditions (not a failure).
+
+A branch-aware inventory covered all 64 canvas implementation modules and the SDK diagram-canvas boundary. No safe obsolete-code deletion was established. The GitHub code-search endpoint did not honor the feature-branch ref qualifier, so a complete cross-repository symbol-reference scan is not claimed. Keep modules unless a future branch-capable reference scan demonstrates they are unreachable.
 
 ## 6. Acceptance criteria
 
