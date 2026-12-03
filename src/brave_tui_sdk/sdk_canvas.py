@@ -65,7 +65,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
-            detail_provider=detail_provider,
+            **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )
 
     def attach_diagram(
@@ -97,5 +97,5 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
-            detail_provider=detail_provider,
+            **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )
