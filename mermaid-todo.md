@@ -89,7 +89,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. Formatting fixes have been applied; lint and tests are now triggered, but the first run failed before executing them because CI invoked non-executable shell scripts directly. The workflow now calls those scripts through `bash`; await the next run.
+**Implementation status:** Core adaptive fit is implemented. Formatting fixes have been applied; the classifier now triggers validation and shell scripts run through `bash`. Security scans pass. The first lint execution found two line-length violations, now fixed; test results and a clean rerun remain pending.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -161,7 +161,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
-- [ ] Verify the corrected classifier and script invocation with a fresh CI run; fix any lint, test, or security findings.
+- [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
+- [ ] Re-run lint and tests after the first diagnostics-driven fixes; confirm the full suite and remaining CI jobs pass.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
