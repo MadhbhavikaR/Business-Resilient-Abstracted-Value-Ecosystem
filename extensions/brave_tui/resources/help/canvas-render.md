@@ -78,7 +78,7 @@ The axes multiply. For example, 5 zoom values × 2 glyph sets × 3 color modes �
 - Supported types: ``flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, `mindmap`, `architecture-beta`, and `block-beta`.
 - A sequence diagram ignores `--zoom` and `--layout`. It rejects `--direction` other than `source`.
 - Only the `layered` layout exists.
-- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners. Mindmap, architecture, and block components use stable semantic IDs and the same graph renderer as flowcharts. Block columns and spacer directives are advisory and are not reproduced exactly.
+- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners. Mindmap, architecture, and block components use stable semantic IDs and the same graph renderer as flowcharts. Block columns and spacer directives are advisory and are not reproduced exactly. Timeline, gantt, and kanban use a render-only text layout; they do not have interactive graph geometry.
 - The command has no output file or search option.
 - The interactive viewer is in [canvas:tui](canvas-tui.md).
 
