@@ -236,7 +236,8 @@ class CanvasCliCommands:
             if isinstance(diagram, CanvasTextDiagram):
                 raise CanvasError(
                     CanvasErrorCategory.UNSUPPORTED,
-                    f"The {diagram.diagram_type} diagram is render-only and has no interactive node geometry.",
+                    f"The {diagram.diagram_type} diagram is render-only and has no "
+                    "interactive node geometry.",
                     fix="Use canvas:render to display this diagram as terminal text.",
                 )
             start = None if options.zoom == "auto" else CanvasDetailLevel(options.zoom)
