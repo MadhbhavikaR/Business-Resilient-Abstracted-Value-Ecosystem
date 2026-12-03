@@ -27,6 +27,7 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
     ) -> str:
         """Render a Mermaid diagram and return its rows joined by newlines."""
         return self._runtime.canvas.render_mermaid(
@@ -37,6 +38,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
         )
 
     def open_viewer(
@@ -49,6 +51,7 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
         detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Show a Mermaid diagram in the interactive viewer over the active workspace.
@@ -65,6 +68,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
             **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )
 
