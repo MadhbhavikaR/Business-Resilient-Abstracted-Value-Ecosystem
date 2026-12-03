@@ -12,7 +12,7 @@ import copy
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
@@ -300,16 +300,32 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"workflow task '{name}' raised: {message}")
 
         if kind == "wait":
-            seconds = self._duration_seconds(task["wait"])
-            deadline = time.monotonic() + seconds
+            progress_map = scope.setdefault("waitProgress", {})
+            progress = progress_map.get(path)
+            if progress is None:
+                deadline_at = datetime.now(timezone.utc) + timedelta(
+                    seconds=self._duration_seconds(task["wait"])
+                )
+                progress = {"deadlineAt": deadline_at.isoformat()}
+                progress_map[path] = progress
+                self._on_checkpoint(path, self._snapshot_scope(scope))
+            if not isinstance(progress, dict) or not isinstance(progress.get("deadlineAt"), str):
+                raise WorkflowError(f"task '{name}' restored wait progress is invalid")
+            try:
+                deadline_at = datetime.fromisoformat(progress["deadlineAt"])
+            except ValueError as error:
+                raise WorkflowError(f"task '{name}' restored wait deadline is invalid") from error
+            if deadline_at.tzinfo is None:
+                raise WorkflowError(f"task '{name}' restored wait deadline must include a timezone")
             while True:
                 if self._environment.cancel_token.is_cancelled:
                     raise WorkflowCancelledError("workflow run was cancelled")
                 self._check_deadline(name, scope)
-                remaining = deadline - time.monotonic()
+                remaining = (deadline_at - datetime.now(timezone.utc)).total_seconds()
                 if remaining <= 0:
                     break
                 time.sleep(min(remaining, 0.1))
+            del progress_map[path]
             return None, self._directive(task)
 
         # These tasks need external runtime ports and lifecycle contracts; do
@@ -860,6 +876,7 @@ class WorkflowTaskExecutor:
             "taskResults": copy.deepcopy(scope["taskResults"]),
             "taskTransitions": copy.deepcopy(scope["taskTransitions"]),
             "eventProgress": copy.deepcopy(scope.get("eventProgress", {})),
+            "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
         }
 
     @staticmethod
