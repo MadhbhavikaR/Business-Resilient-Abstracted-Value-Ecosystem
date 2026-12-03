@@ -1,6 +1,9 @@
 """Parser for the indented Mermaid mindmap syntax."""
+
 from __future__ import annotations
+
 import re
+
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_edge import CanvasEdge
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
@@ -20,6 +23,7 @@ _SLUG = re.compile(r"[^a-z0-9]+")
 
 class CanvasMindmapParser:
     """Parse Mermaid mindmap indentation into BRAVE's graph model."""
+
     @staticmethod
     def accepts(header: str) -> bool:
         """Return True when the header starts a mindmap."""
