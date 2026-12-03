@@ -1,4 +1,4 @@
-"""Headless CLI commands for the Mermaid flowchart canvas."""
+"""Headless CLI commands for BRAVE Mermaid canvas rendering and validation."""
 
 from __future__ import annotations
 
