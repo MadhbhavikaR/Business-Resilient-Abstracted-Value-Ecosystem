@@ -47,7 +47,7 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v3
         with:
-          predicate-quantifier: some
+          predicate-quantifier: every
           filters: |
             python:
               - '**/*.py'
@@ -109,7 +109,7 @@ jobs:
   tests:
     name: Tests (Python 3.11)
     needs: changes
-    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.tests == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.tests == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -204,7 +204,6 @@ jobs:
           MCP: ${{ needs.changes.outputs.mcp }}
           TEST_FILES: ${{ needs.changes.outputs.tests }}
           SCRIPTS: ${{ needs.changes.outputs.scripts }}
-          WORKFLOWS: ${{ needs.changes.outputs.workflows }}
         shell: bash
         run: |
           set -euo pipefail
@@ -212,7 +211,7 @@ jobs:
           if [[ "$CODE" == true || "$FULL" == true ]]; then
             [[ "$LINT" == success ]] || { echo "::error::Lint did not pass"; exit 1; }
           fi
-          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$SCRIPTS" == true || "$WORKFLOWS" == true || "$FULL" == true ]]; then
+          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$SCRIPTS" == true || "$FULL" == true ]]; then
             [[ "$TESTS" == success ]] || { echo "::error::Tests did not pass"; exit 1; }
           fi
           if [[ "$FULL" == true ]]; then

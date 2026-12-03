@@ -1,28 +1,35 @@
 # DOX: bin
 
 ## Purpose
-Launch, build, install, and test scripts for BRAVE.
+Launch, build, install, and run focused CI tasks for BRAVE.
 
 ## Local Contracts
-- Start every bash script with `set -euo pipefail`.
+- Start every Bash script with `set -euo pipefail`.
 - Give every script `-h` and `--help`. Exit with code 2 for an unknown argument.
-- `brave.sh` starts `brave-http-client`, `brave-terminal`, `brave-auth`, `brave_tui`, and `brave-workflows`. It adds `brave-harness-copilot` when the package imports. When `$BRAVE_HOME/.venv` exists, it runs the TUI with that Python (`python -m brave.run`). Otherwise it uses the repo environment through `uv run`. It asks for `BRAVE_MASTER_KEY` in a terminal when the variable is unset, and sets `BRAVE_MASTER_KEY_MODE=env`. `brave.sh serve` uses the same extension list and the repo environment. It passes `bin/brave-serve.yaml` first, which sets `brave_tui.interactive_non_tty: true`. Without it, the TUI skips start in the web session and the page reports "Application failed to start".
-- `build.sh` builds the core wheels in this order: `brave-core-sdk`, `brave-tui-sdk`, `brave-tui-devtools-sdk`, `brave-agents-sdk`, `brave-core`.
-- `build.sh` copies the root `AGENTS.md` and `docs/` (without `docs/sphinx/_build`) into the `brave-core` wheel as `agent_docs/`.
+- Keep one operational responsibility per script. Compose tasks from a higher-level script or workflow.
+- `bin/ci/lint.sh` runs Ruff lint and format checks. It does not run tests.
+- `bin/ci/test.sh` runs the main pytest suite once. It runs MCP tests only with `--mcp`.
+- `bin/ci/security.sh` runs pip-audit and Bandit. Run it for Python and dependency changes or full validation.
+- `bin/ci/compatibility.sh` runs the test suite under the selected Python runtime. CI selects Python 3.13 for this job.
+- `bin/ci/build.sh` composes distribution builds. Keep core and extension build targets sequential because their Sphinx and output paths are shared.
+- `bin/build.sh` builds core or extension distributions. It does not run lint, formatting, tests, or security checks.
+- `bin/build-catalog.sh` writes signed catalogs from the wheels in `output/`. Pass `--epoch` and `--base-url` for release catalogs.
+- `bin/ci/release-validate.sh` requires a timestamped release tag, verifies its commit is on main, and requires successful BRAVE CI with the Required CI result job for the exact SHA.
+- Keep workflow YAML as orchestration only. Call the task scripts for shell operations.
+- Use `uv` with `--system-certs` for every Python command.
+- `build.sh` builds core wheels in this order: `brave-core-sdk`, `brave-tui-sdk`, `brave-tui-devtools-sdk`, `brave-agents-sdk`, `brave-core`.
+- `build.sh` copies root `AGENTS.md` and `docs/` (without `docs/sphinx/_build`) into the core wheel as `agent_docs/`.
 - Each extension wheel carries its `AGENTS.md` and `docs/` in `brave_ext_meta_<name>/agent_docs/`.
-- `install.sh` asks the agentic and harness questions. It saves the answers in `$BRAVE_HOME/install-profile.json`. It accepts `--agentic`, `--harness` (value `copilot` only), and `--non-interactive`. It downloads the Copilot runtime only after a yes answer (ADR-0021). The pi harness is not installed by this script. It is installed from the BRAVE-Extensions repository.
-- `build.sh --target all` runs `build-catalog.py` on the output folder after the wheels build. It writes local catalogs with no base URL. The release workflow runs `build-catalog.py` again with release URLs.
-- `build-catalog.py` writes `brave-marketplace.json` and `brave-framework.json` for a folder of wheels. It fails when the folder holds two versions of one package. Delete the older wheel. It takes each extension `description` from that extension's `extension.yaml` in `extensions/` or `examples/extensions/`. It fails when an extension has no `extension.yaml` description. Its signing rules match `install.sh` and the marketplace verifier. Run it with `uv --system-certs run --no-project python bin/build-catalog.py`. Use `--base-url` for release URLs. Leave it empty for local files. Use `--extensions-dir` to change the folders it reads. Wheels named `brave-extension-*` go to the marketplace catalog. For other extension wheels, repeat `--extension-package NAME`.
-- `install.sh` finds the newest published GitHub Release that contains both `brave-framework.json` and `brave-marketplace.json`, then downloads them in that order. Set `BRAVE_RELEASE_TAG` to pin a specific release. Release tags use `vMAJOR.MINOR.PATCH.EPOCH`, where `EPOCH` is the Unix timestamp in seconds and is also written into both signed catalogs. Explicit `--pypi` and repeatable `--git <catalog-json-or-url>` flags select wheel sources in flag order. `--local <dir>` is exclusive. Each source fills only the missing packages. It checks each `--git` catalog's HMAC signature. The key is the sha256 of `brave/banner` in the catalog's `brave-core` wheel, so pass the framework catalog first. It reads a `git@github.com:` URL with the git binary and falls back to `gh` for GitHub releases. A local `.json` file reads its wheels from the same folder. It records each wheel source in `install-profile.json` under `wheel_sources`, and each local `.json` catalog under `catalogs`. The base install includes `brave-marketplace`.
+- `install.sh` asks the agentic and harness questions. It saves answers in `$BRAVE_HOME/install-profile.json`. It downloads the Copilot runtime only after consent (ADR-0021).
 - `local-test.sh` installs from the index for a new venv. It installs only missing wheels offline for an existing venv.
-- `local-test.sh --git <catalog>` (repeatable) skips its own install. It asks the agentic and harness questions, then runs `install.sh --non-interactive` with those answers and the catalogs.
-- `local-test.sh` clears `~/.brave`. It keeps `config.yaml` and `.venv`.
-- `local-test.sh` starts the TUI with the source paths of the base extensions. It adds `extensions/brave-harness-copilot` only when the user selects the Copilot harness. The TUI loads only the paths it receives, so a harness that is not on this list does not appear.
-- Do not run `build.sh` targets in parallel. A parallel Sphinx run gives a false failure.
+- Do not run build targets in parallel.
 
 ## Child DOX Index
+- [ci](./ci/AGENTS.md): focused CI and release-validation tasks.
+- [ci](./ci/AGENTS.md): focused CI and release-validation tasks.
 - [harness](./harness/AGENTS.md): consent-gated harness install scripts.
 
 ## Verification
-- `bash -n bin/*.sh bin/harness/*.sh`
+- `bash -n bin/*.sh bin/ci/*.sh bin/harness/*.sh`
+- Check each task script with `--help`.
 - `uv run --system-certs pytest -q tests/bin`
