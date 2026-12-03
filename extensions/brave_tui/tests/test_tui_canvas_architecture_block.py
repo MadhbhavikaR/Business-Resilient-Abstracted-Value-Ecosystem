@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
+from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
-from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
 from brave_tui.tui_canvas.brave_tui_canvas_shape import CanvasShape
 
 ARCHITECTURE = """architecture-beta
@@ -45,7 +45,7 @@ def test_architecture_beta_maps_components_groups_and_links_to_graph_semantics()
 
 
 def test_architecture_beta_rejects_links_to_undeclared_components() -> None:
-    source = "architecture-beta\\nservice api(server)[API]\\napi:R --> L:db\\n"
+    source = "architecture-beta\nservice api(server)[API]\napi:R --> L:db\n"
     with pytest.raises(CanvasError, match="undeclared component"):
         CanvasService().parse(source, CanvasRenderOptions())
 
@@ -63,6 +63,6 @@ def test_block_beta_uses_graph_selection_and_warns_about_unrepresented_layout() 
 
 
 def test_block_beta_rejects_multiple_declarations_on_one_line() -> None:
-    source = "block-beta\\ncolumns 2\\nA B C\\n"
+    source = "block-beta\ncolumns 2\nA B C\n"
     with pytest.raises(CanvasError, match="one node declaration per line"):
         CanvasService().parse(source, CanvasRenderOptions())
