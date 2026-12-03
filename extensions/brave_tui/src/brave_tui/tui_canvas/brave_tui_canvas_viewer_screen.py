@@ -10,6 +10,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.screen import Screen
 from textual.widgets import Footer, Input, Static
+from rich.text import Text
 
 from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 
@@ -152,4 +153,6 @@ class CanvasViewerScreen(Screen[None]):
 
     def _show_inspector(self) -> None:
         trail = " / ".join(self._session.breadcrumbs)
-        self.query_one("#brave-tui-canvas-inspector", Static).update(f"{trail} | {self._session.inspect()}")
+        self.query_one("#brave-tui-canvas-inspector", Static).update(
+            Text(f"{trail} | {self._session.inspect()}")
+        )

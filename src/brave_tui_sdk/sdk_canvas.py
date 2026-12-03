@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import (
+    DiagramCanvasDetailProvider,
+)
 
 
 class TuiSdkCanvas:

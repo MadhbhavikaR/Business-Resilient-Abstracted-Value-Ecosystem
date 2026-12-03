@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
-from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import (
+    DiagramCanvasDetailProvider,
+)
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_region import DiagramCanvasRegion
 from rich.text import Text
+
+from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 
 from brave_tui.tui_canvas.brave_tui_canvas_detail_level import CanvasDetailLevel
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
@@ -86,11 +90,6 @@ class CanvasViewerSession:
         return self._context_id
 
     @property
-    def context_id(self) -> str:
-        """Return the id of the current provider context."""
-        return self._context_id
-
-    @property
     def can_go_back(self) -> bool:
         """Return True when the navigation stack has a parent context."""
         return bool(self._navigation)
@@ -128,8 +127,10 @@ class CanvasViewerSession:
             self._scenes = {}
             self._sequence_layout = None
         self._context_id = detail.context_id
-        self._title = detail.title
-        self._detail_fields = detail.fields
+        self._title = CanvasText.sanitize(detail.title) or "Details"
+        self._detail_fields = tuple(
+            (CanvasText.sanitize(key), CanvasText.sanitize(value)) for key, value in detail.fields
+        )
         if detail.source is not None:
             self.next_node()
         return True

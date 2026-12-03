@@ -6,7 +6,9 @@ from collections.abc import Callable
 from typing import Any
 
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_widget import DiagramCanvasWidget
-from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import (
+    DiagramCanvasDetailProvider,
+)
 
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_inline_diagram import CanvasInlineDiagram
