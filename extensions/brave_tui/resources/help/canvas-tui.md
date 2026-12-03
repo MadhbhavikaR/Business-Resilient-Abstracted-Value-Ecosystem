@@ -6,7 +6,7 @@
 
 ## Description
 
-Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
+Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. Mindmaps expose their nodes to the same selection and drill-down controls as flowcharts. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
 
 Pass `--file <path>`. The viewer reads only from this file. The flag is required.
 
@@ -73,7 +73,7 @@ The settings `canvas_default_zoom` and `canvas_default_theme` in `config.yaml` s
 
 ## Limits
 
-- Supported types: `flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, and `sequenceDiagram`.
+- Supported types: ``flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, and `mindmap`.
 - A sequence diagram ignores `+`, `-`, and `r`. Its events are selected with `Tab` and the arrow keys, and the selected event is highlighted.
 - The viewer does not write a file. Use `canvas:render` for text output.
 - Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners.
