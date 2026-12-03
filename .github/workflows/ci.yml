@@ -121,7 +121,7 @@ jobs:
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Validate brave_tui extension
-        run: uv run --system-certs brave-core-sdk extension validate extensions/brave_tui
+        run: uv run --system-certs --with-editable packaging/brave-core-sdk brave-core-sdk extension validate extensions/brave_tui
       - name: Run tests
         run: |
           if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
