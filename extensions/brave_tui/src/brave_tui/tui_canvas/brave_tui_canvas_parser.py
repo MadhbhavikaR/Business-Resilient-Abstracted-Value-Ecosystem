@@ -1,4 +1,4 @@
-"""Parser for Mermaid flowchart source into a ``CanvasDiagram``."""
+"""Dispatch supported Mermaid source to BRAVE-owned diagram parsers."""
 
 from __future__ import annotations
 
@@ -53,9 +53,10 @@ _EDGE_FIX = (
 
 
 class CanvasParser:
-    """Parse Mermaid ``flowchart`` and ``graph`` source.
+    """Parse supported Mermaid source into graph, sequence, or text-only models.
 
-    Each instance builds its grammar once and can parse many sources.
+    Each instance builds the flowchart grammar once and imports specialized
+    parsers only when the corresponding diagram family is requested.
     """
 
     def __init__(self) -> None:
@@ -66,7 +67,7 @@ class CanvasParser:
         """Return the diagram that ``source`` describes.
 
         Args:
-            source: Mermaid flowchart text.
+            source: Mermaid diagram text.
 
         Raises:
             CanvasError: The source has a syntax error or an unsupported diagram type.
