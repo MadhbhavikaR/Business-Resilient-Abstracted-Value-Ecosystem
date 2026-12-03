@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `db49713764eef9d9159b9af74e2d937ce6ba8856` — asynchronous run lifecycle recovery |
-| Latest inspected CI run | [47102335243](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47102335243), head `db49713` |
-| Ruff lint + format | PENDING — run 47102335243 |
-| Dependency audit + Bandit | PENDING — run 47102335243 |
-| Python 3.13 tests | PENDING — run 47102335243 |
-| Python 3.14 tests | PENDING — run 47102335243 |
-| Core + extension distributions | PENDING — run 47102335243 |
+| Last implementation head reviewed | `9cd798e2b017c2c79cd33bf86a3a99f61510bbfd` — asynchronous run lifecycle and host cleanup contract |
+| Latest inspected CI run | [47110333656](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47110333656), head `9cd798e` |
+| Ruff lint + format | IN PROGRESS — run 47110333656 |
+| Dependency audit + Bandit | IN PROGRESS — run 47110333656 |
+| Python 3.13 tests | IN PROGRESS — run 47110333656 |
+| Python 3.14 tests | PENDING — workflow has not scheduled this job |
+| Core + extension distributions | PENDING — workflow has not scheduled these jobs |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47102335243 targets head `db49713764eef9d9159b9af74e2d937ce6ba8856` and was pending at last inspection. Do not treat results from earlier heads as evidence for this commit.
+**CI evidence note:** Run 47110333656 targets implementation head `9cd798e2b017c2c79cd33bf86a3a99f61510bbfd`. The changed code and tests are in that head. This status is the last inspection before the TODO-only delivery update. Do not treat cancelled runs on earlier heads as test results.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
