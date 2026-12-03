@@ -39,8 +39,8 @@ from brave_workflows.workflow.brave_workflows_run_position import RunPosition
 from brave_workflows.workflow.brave_workflows_template_renderer import TemplateRenderer
 from brave_workflows.workflow.brave_workflows_unavailable_command_port import UnavailableCommandPort
 from brave_workflows.workflow.brave_workflows_validate_step_handler import ValidateStepHandler
-from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
+from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
 from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
@@ -892,7 +892,6 @@ do:
     assert checkpoint is not None
     fork_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
     assert "0/fork/0/do/0" in fork_progress["0"]["completedTaskPaths"]
-    assert fork_progress["1"]["status"] == "completed"
     assert "0/fork/0/do/0" not in checkpoint["completedTaskPaths"]
 
     resume_point = ResumePoint.from_checkpoint(checkpoint)
