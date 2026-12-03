@@ -223,9 +223,7 @@ class CanvasService:
                 ascii_only=options.ascii_only or theme.ascii_only,
                 arrow_style=CanvasArrowStyle(options.arrow_style),
             )
-        ).render(
-            diagram
-        )
+        ).render(diagram)
         result = CanvasRenderResult(rows, CanvasDetailLevel.NORMAL, tuple(diagram.warnings))
         if not self.fits(result, options):
             raise CanvasError(
