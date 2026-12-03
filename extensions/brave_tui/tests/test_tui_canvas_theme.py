@@ -48,3 +48,28 @@ def test_ascii_theme_uses_ascii_glyphs_in_the_interactive_sequence_view() -> Non
     session = CanvasViewerSession(service, service.parse(source, options), options)
 
     assert all(line.plain.isascii() for line in session.lines())
+
+
+
+@pytest.mark.parametrize(
+    ("style", "expected"),
+    (("filled", "▶"), ("open", "▷"), ("chevron", "›")),
+)
+def test_configurable_arrowhead_style_is_used_by_flowchart_renderer(style: str, expected: str) -> None:
+    rendered = CanvasService().render(FLOW, CanvasRenderOptions(arrow_style=style))
+
+    assert expected in rendered.to_plain()
+
+
+def test_ascii_mode_keeps_directional_ascii_arrows_for_every_style() -> None:
+    for style in ("filled", "open", "chevron"):
+        rendered = CanvasService().render(FLOW, CanvasRenderOptions(ascii_only=True, arrow_style=style))
+        assert rendered.to_plain().isascii()
+        assert ">" in rendered.to_plain()
+
+
+def test_sequence_renderer_uses_configured_arrowhead_style() -> None:
+    source = "sequenceDiagram\nAlice->>Bob: Hello\n"
+    rendered = CanvasService().render(source, CanvasRenderOptions(arrow_style="open"))
+
+    assert "▷" in rendered.to_plain()
