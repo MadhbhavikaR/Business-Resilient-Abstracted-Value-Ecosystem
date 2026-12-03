@@ -263,9 +263,7 @@ do:
     assert "deadlineAt" in wait_progress["0"]
     assert "0" not in checkpoint["completedTaskPaths"]
 
-    wait_progress["0"]["deadlineAt"] = (
-        datetime.now(timezone.utc) + timedelta(milliseconds=150)
-    ).isoformat()
+    wait_progress["0"]["deadlineAt"] = (datetime.now(timezone.utc) + timedelta(milliseconds=150)).isoformat()
     store.save("run-resume", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
 
@@ -278,9 +276,7 @@ do:
 
     monkeypatch.setattr(task_tree_executor.time, "sleep", record_sleep)
     harness = ScriptedHarnessPort("fake", [_GOOD])
-    resumed = _runner(harness).run(
-        _request(tmp_path, definition, MemoryRunEventSink(), resume_point)
-    )
+    resumed = _runner(harness).run(_request(tmp_path, definition, MemoryRunEventSink(), resume_point))
 
     assert resumed.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 1
