@@ -626,7 +626,6 @@ def test_run_task_delegates_to_host_adapter_and_projects_return_value(tmp_path: 
             self.cancelled_runs = getattr(self, "cancelled_runs", [])
             self.cancelled_runs.append((run_id, reason))
 
-
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
@@ -652,7 +651,6 @@ do:
     assert run_port.configuration is not None
     assert run_port.configuration["container"]["image"] == "example/worker:1"
     assert result.steps["execute"] == {"stdout": "completed", "stderr": "", "code": 0}
-
 
 
 def test_non_awaited_run_starts_and_checkpoints_handle(tmp_path: Path) -> None:
@@ -845,7 +843,6 @@ do:
     assert port.cleanup_calls == [("run-test", set()), ("run-test", {"run-test:0"})]
 
 
-
 def test_non_awaited_run_expiry_uses_task_deadline(tmp_path: Path) -> None:
     class ExpiringPort(RunPort):
         def __init__(self):
@@ -943,7 +940,6 @@ do:
     assert result.status is RunStatus.CANCELLED
     assert len(port.cancelled) == 1
     assert port.cancelled[0][0] == "run-test"
-
 
 
 def test_emit_publishes_a_cloud_event_envelope(tmp_path: Path) -> None:

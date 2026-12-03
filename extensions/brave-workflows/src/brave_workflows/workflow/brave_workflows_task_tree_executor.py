@@ -381,9 +381,7 @@ class WorkflowTaskExecutor:
                 progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
                 self._on_checkpoint(path, self._snapshot_scope(scope))
 
-    def _execute_run(
-        self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
-    ) -> Any:
+    def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
         """Delegate process execution to a host-controlled run adapter."""
         port = self._environment.run_port
         if port is None:
