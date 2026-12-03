@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from brave_tui.tui_canvas.brave_tui_canvas_arrow_style import CanvasArrowStyle
 from brave_tui.tui_canvas.brave_tui_canvas_detail_level import CanvasDetailLevel
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
@@ -89,7 +90,10 @@ class CanvasService:
         layout = CanvasLayoutEngine().layout(diagram, sizes, horizontal_gap=horizontal_gap)
         theme = CanvasTheme.named(options.theme)
         renderer = CanvasRenderer(
-            CanvasGlyphs(ascii_only=options.ascii_only or theme.ascii_only),
+            CanvasGlyphs(
+                ascii_only=options.ascii_only or theme.ascii_only,
+                arrow_style=CanvasArrowStyle(options.arrow_style),
+            ),
             theme,
             metrics,
         )
