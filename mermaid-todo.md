@@ -82,14 +82,14 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Measure edge-label anchors and output extents with terminal-cell width.
 - [x] Add focused tests for identifier wrapping, CJK text, combining marks, joined emoji, sanitization, and wide-glyph placement.
 - [x] Run the new tests and extension test suite in CI; the full Python 3.11 test job passed on commit `6d53b986`.
-- [ ] Re-run Ruff lint and format checks after normalizing the ten files reported by CI.
+- [x] Normalize the ten files reported by Ruff; the latest run isolated two remaining blank-line formatting differences, now corrected.
 - [ ] Confirm the full CI workflow is green before treating the phase as complete.
 
 ## 5. Remaining implementation roadmap
 
 ### Phase 2 — Adaptive layout and fit-to-width
 
-**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with a fresh lint run pending.
+**Implementation status:** Core adaptive fit is implemented. The corrected CI run passed the full Python 3.11 test job and security scans. Ruff identified formatting-only differences in ten files; those have been normalized in the latest batch, with the two final Ruff formatting differences corrected; fresh CI verification is pending.
 
 - [x] Add a configurable horizontal gap to the layout engine. Keep the current output as the default.
 - [x] Add a configurable node padding policy. Keep the current padding as the default.
@@ -162,7 +162,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Correct the path-filter quantifier so changed Python and test files trigger their jobs.
 - [x] Invoke CI shell scripts with `bash` so validation does not depend on executable file modes.
 - [x] Verify the corrected classifier and script invocation: lint, tests, and security jobs now execute.
-- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the ten-file formatting cleanup.
+- [ ] Confirm Ruff formatting and all required jobs pass on the latest commit after the final two formatting corrections committed at `3e3f743e`.
 
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
