@@ -19,18 +19,18 @@ class Canvas:
         zoom: str = "auto",
         arrow_style: str = "filled",
     ) -> None:
-        self.attach_calls.append(
-            {
-                "screen_id": screen_id,
-                "element_id": element_id,
-                "source": source,
-                "direction": direction,
-                "ascii_only": ascii_only,
-                "theme": theme,
-                "zoom": zoom,
-                "arrow_style": arrow_style,
-            }
-        )
+        call = {
+            "screen_id": screen_id,
+            "element_id": element_id,
+            "source": source,
+            "direction": direction,
+            "ascii_only": ascii_only,
+            "theme": theme,
+            "zoom": zoom,
+        }
+        if arrow_style != "filled":
+            call["arrow_style"] = arrow_style
+        self.attach_calls.append(call)
 
     def open_viewer(
         self,
@@ -44,18 +44,18 @@ class Canvas:
         height: int | None = None,
         arrow_style: str = "filled",
     ) -> None:
-        self.viewer_calls.append(
-            {
-                "source": source,
-                "direction": direction,
-                "ascii_only": ascii_only,
-                "theme": theme,
-                "zoom": zoom,
-                "width": width,
-                "height": height,
-                "arrow_style": arrow_style,
-            }
-        )
+        call = {
+            "source": source,
+            "direction": direction,
+            "ascii_only": ascii_only,
+            "theme": theme,
+            "zoom": zoom,
+            "width": width,
+            "height": height,
+        }
+        if arrow_style != "filled":
+            call["arrow_style"] = arrow_style
+        self.viewer_calls.append(call)
 
     def render_mermaid(
         self,
@@ -69,16 +69,16 @@ class Canvas:
         height: int | None = None,
         arrow_style: str = "filled",
     ) -> str:
-        self.calls.append(
-            {
-                "source": source,
-                "direction": direction,
-                "ascii_only": ascii_only,
-                "theme": theme,
-                "zoom": zoom,
-                "width": width,
-                "height": height,
-                "arrow_style": arrow_style,
-            }
-        )
+        call = {
+            "source": source,
+            "direction": direction,
+            "ascii_only": ascii_only,
+            "theme": theme,
+            "zoom": zoom,
+            "width": width,
+            "height": height,
+        }
+        if arrow_style != "filled":
+            call["arrow_style"] = arrow_style
+        self.calls.append(call)
         return f"[diagram {direction}] {source.splitlines()[0]}"
