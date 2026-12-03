@@ -124,7 +124,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
 - [ ] Add architecture/block, timeline, gantt, and kanban support after fixture and semantic-model design.
 - [ ] Add render-only support before interactive selection when the type has no stable item model.
-- [ ] Document unsupported syntax and provide actionable errors.
+- [x] Document unsupported syntax families in parser diagnostics and provide actionable error guidance.
 - [x] Add mindmap parser, renderer, and selection tests; extend golden-output coverage for all types in the final regression phase.
 - [ ] Do not claim full Mermaid compatibility unless the parser and renderer tests prove it.
 

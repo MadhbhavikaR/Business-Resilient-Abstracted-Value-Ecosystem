@@ -37,6 +37,14 @@ _UNSUPPORTED_TYPES = frozenset(
         "timeline",
         "quadrantChart",
         "requirementDiagram",
+        "architecture-beta",
+        "block-beta",
+        "kanban",
+        "sankey",
+        "xychart-beta",
+        "packet-beta",
+        "radar-beta",
+        "treemap-beta",
     }
 )
 _EDGE_KINDS: dict[str, tuple[CanvasLineStyle, bool]] = {
