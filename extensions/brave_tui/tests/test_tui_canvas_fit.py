@@ -9,6 +9,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
 
+
 FLOW = """flowchart LR
 A[Application Gateway] --> B[Authentication Service]
 B --> C[Configuration Manager]
