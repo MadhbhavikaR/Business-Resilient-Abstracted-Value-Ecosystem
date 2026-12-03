@@ -76,6 +76,8 @@ jobs:
               - 'extensions/brave-mcp/**'
             workflows:
               - '.github/workflows/**'
+              - '.github/skills/**'
+              - '.github/dependabot.yml'
             docs:
               - '**/*.md'
               - 'docs/**'
