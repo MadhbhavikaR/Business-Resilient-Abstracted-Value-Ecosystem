@@ -8,24 +8,16 @@ from lark import Lark
 from lark.exceptions import UnexpectedInput
 
 from brave_tui.tui_canvas.brave_tui_canvas_grammar import STATEMENT_GRAMMAR
-from brave_tui.tui_canvas.brave_tui_canvas_architecture_parser import CanvasArchitectureParser
-from brave_tui.tui_canvas.brave_tui_canvas_block_parser import CanvasBlockParser
 from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
-from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_parser import CanvasTextDiagramParser
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
 from brave_tui.tui_canvas.brave_tui_canvas_edge import CanvasEdge
 from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCategory
 from brave_tui.tui_canvas.brave_tui_canvas_line_style import CanvasLineStyle
-from brave_tui.tui_canvas.brave_tui_canvas_mindmap_parser import CanvasMindmapParser
 from brave_tui.tui_canvas.brave_tui_canvas_node import CanvasNode
 from brave_tui.tui_canvas.brave_tui_canvas_node_ref import CanvasNodeRef
-from brave_tui.tui_canvas.brave_tui_canvas_class_parser import CanvasClassParser
-from brave_tui.tui_canvas.brave_tui_canvas_er_parser import CanvasErParser
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
-from brave_tui.tui_canvas.brave_tui_canvas_sequence_parser import CanvasSequenceParser
-from brave_tui.tui_canvas.brave_tui_canvas_state_parser import CanvasStateParser
 from brave_tui.tui_canvas.brave_tui_canvas_subgraph import CanvasSubgraph
 from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 from brave_tui.tui_canvas.brave_tui_canvas_transformer import CanvasChainTransformer
@@ -89,19 +81,33 @@ class CanvasParser:
                 fix="Start the source with 'flowchart TB' and add at least one edge.",
             )
         header_line, header_text, _ = statements[0]
+        from brave_tui.tui_canvas.brave_tui_canvas_state_parser import CanvasStateParser
+
         if CanvasStateParser.accepts(header_text):
             return CanvasStateParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_er_parser import CanvasErParser
+
         if CanvasErParser.accepts(header_text):
             return CanvasErParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_class_parser import CanvasClassParser
+
         if CanvasClassParser.accepts(header_text):
             return CanvasClassParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_sequence_parser import CanvasSequenceParser
+
         if CanvasSequenceParser.accepts(header_text):
             return CanvasSequenceParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_mindmap_parser import CanvasMindmapParser
+
         if CanvasMindmapParser.accepts(header_text):
             return CanvasMindmapParser().parse(source)
         if header_text == "architecture-beta":
+            from brave_tui.tui_canvas.brave_tui_canvas_architecture_parser import CanvasArchitectureParser
+
             return CanvasArchitectureParser().parse(source)
         if header_text == "block-beta":
+            from brave_tui.tui_canvas.brave_tui_canvas_block_parser import CanvasBlockParser
+
             return CanvasBlockParser().parse(source)
         if header_text.casefold() in {"timeline", "gantt", "kanban"}:
             return CanvasTextDiagramParser().parse(source)
