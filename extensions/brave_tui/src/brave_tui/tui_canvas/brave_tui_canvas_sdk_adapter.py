@@ -125,6 +125,7 @@ class CanvasSdkAdapter:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
         detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Draw a Mermaid diagram in a ``canvas-diagram`` element of an open workspace screen.
