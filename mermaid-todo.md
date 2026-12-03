@@ -140,18 +140,18 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 6 — Node activation and drill-down
 
-**Implementation status:** SDK provider protocol and session navigation state are implemented. Widget activation and CI validation are pending.
+**Implementation status:** SDK provider protocol, session stack, widget activation, breadcrumbs, and parent viewport restoration are implemented. CI validation is pending.
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
 - [ ] Add a navigation stack with source, selected item, viewport offsets, and parent context.
-- [ ] Make mouse activation, double-click, and Enter use the same activation path.
-- [ ] Open a child diagram when the provider returns one.
-- [ ] Show structured details when the provider returns a detail payload.
-- [ ] Add breadcrumbs and back navigation.
-- [ ] Restore parent selection and viewport when returning.
-- [ ] Define behaviour for items without registered details.
-- [ ] Implement server → deployments → deployment configuration as the reference example.
+- [x] Route mouse double-click and Enter activation through the same provider activation path.
+- [x] Open a child diagram when the provider returns Mermaid source.
+- [x] Show structured fields in the inspector when the provider returns a detail payload.
+- [x] Add context breadcrumbs and Escape/back navigation.
+- [x] Restore parent selection, detail level, and viewport when returning.
+- [x] Leave the current view unchanged when the provider returns no detail.
+- [x] Add a tested server → deployments → deployment configuration provider example.
 - [ ] Keep secret values out of diagram labels, inspector text, logs, and errors.
 
 ### Phase 7 — Regression, performance, and cleanup

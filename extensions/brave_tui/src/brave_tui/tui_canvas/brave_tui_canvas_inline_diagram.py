@@ -27,8 +27,10 @@ class CanvasInlineDiagram:
         self._session.next_node()
         self._redraw()
 
-    def _on_selected(self, key: str, _activated: bool) -> None:
+    def _on_selected(self, key: str, activated: bool) -> None:
         self._session.select(key)
+        if activated and self._session.activate(self._widget.offset):
+            self._widget.scroll_to(0, 0)
         self._redraw()
 
     def _on_zoom(self, delta: int) -> None:

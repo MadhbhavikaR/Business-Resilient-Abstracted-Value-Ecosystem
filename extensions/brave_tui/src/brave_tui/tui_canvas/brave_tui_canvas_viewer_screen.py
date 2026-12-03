@@ -78,9 +78,11 @@ class CanvasViewerScreen(Screen[None]):
     def on_diagram_canvas_node_changed(self, message: DiagramCanvasNodeChanged) -> None:
         """Select the node that the pointer or a key chose. Enter or a double click shows the inspector."""
         self._session.select(message.key)
-        self._redraw()
         if message.activated:
-            self._show_inspector()
+            canvas = self.query_one(DiagramCanvasWidget)
+            if self._session.activate(canvas.offset):
+                canvas.scroll_to(0, 0)
+        self._redraw()
 
     def on_input_submitted(self, message: Input.Submitted) -> None:
         """Search for the text that the user typed, then close the search box."""
@@ -99,6 +101,9 @@ class CanvasViewerScreen(Screen[None]):
         """Hide the search box when it is open. Otherwise close the viewer."""
         if self.query_one("#brave-tui-canvas-search", Input).has_class("-visible"):
             self.action_close_search()
+        elif self._session.back():
+            self._redraw()
+            self.query_one(DiagramCanvasWidget).scroll_to(*self._session.restored_viewport)
         else:
             self.action_close()
 
@@ -146,4 +151,5 @@ class CanvasViewerScreen(Screen[None]):
         self._show_inspector()
 
     def _show_inspector(self) -> None:
-        self.query_one("#brave-tui-canvas-inspector", Static).update(self._session.inspect())
+        trail = " / ".join(self._session.breadcrumbs)
+        self.query_one("#brave-tui-canvas-inspector", Static).update(f"{trail} | {self._session.inspect()}")

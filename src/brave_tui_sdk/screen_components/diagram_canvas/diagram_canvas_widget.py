@@ -146,6 +146,15 @@ class DiagramCanvasWidget(Widget):
         self._clamp()
         self.refresh()
 
+    def scroll_to(self, column: int, row: int) -> None:
+        """Set the viewport origin in terminal cells."""
+        if column < 0 or row < 0:
+            raise ValueError("viewport coordinates must be non-negative. fix: pass zero or greater.")
+        self._offset_x = column
+        self._offset_y = row
+        self._clamp()
+        self.refresh()
+
     def pan(self, columns: int, rows: int) -> None:
         """Move the viewport by a number of cells. The viewport stays inside the content.
 

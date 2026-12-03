@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
+
 
 class TuiSdkCanvas:
     """Canvas helper methods exposed to extensions."""
@@ -54,6 +56,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            detail_provider=detail_provider,
         )
 
     def open_viewer(
@@ -66,6 +69,7 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Show a Mermaid diagram in the interactive viewer over the active workspace.
 
@@ -95,6 +99,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            detail_provider=detail_provider,
         )
 
     def attach_diagram(
@@ -109,6 +114,7 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Draw a Mermaid diagram in a ``canvas-diagram`` element of an open workspace screen.
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
-from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail import DiagramCanvasDetail
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_region import DiagramCanvasRegion
 from rich.text import Text
@@ -80,6 +79,11 @@ class CanvasViewerSession:
         self._detail_fields: tuple[tuple[str, str], ...] = ()
         self._navigation: list[NavigationFrame] = []
         self._restored_viewport = (0, 0)
+
+    @property
+    def context_id(self) -> str:
+        """Return the id of the current provider context."""
+        return self._context_id
 
     @property
     def context_id(self) -> str:
