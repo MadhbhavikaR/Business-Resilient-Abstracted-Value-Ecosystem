@@ -302,7 +302,7 @@ class CanvasParser:
                 "unexpected text in statement",
                 line=line,
                 column=column,
-                excerpt=text,
+                excerpt=CanvasText.sanitize(text),
                 fix=_EDGE_FIX,
             ) from exc
         chain = CanvasChainTransformer().transform(tree)

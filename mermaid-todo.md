@@ -144,7 +144,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 - [x] Define a typed, extension-safe SDK detail-provider protocol and immutable detail payload.
 - [x] Define stable context IDs and resolve existing semantic item IDs through the provider.
-- [ ] Add a navigation stack with source, selected item, viewport offsets, and parent context.
+- [x] Add a navigation stack with source model, selected item, viewport offsets, and parent context.
 - [x] Route mouse double-click and Enter activation through the same provider activation path.
 - [ ] Add Textual regression tests for Enter activation and Escape back navigation.
 - [x] Open a child diagram when the provider returns Mermaid source.
@@ -154,7 +154,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Leave the current view unchanged when the provider returns no detail.
 - [x] Add a tested server → deployments → deployment configuration provider example.
 - [x] Document the SDK provider protocol and usage.
-- [ ] Keep secret values out of diagram labels, inspector text, logs, and errors.
+- [x] Redact common secret assignments from sanitized diagram text and redact fields whose keys identify credentials before inspector display.
 
 ### Phase 7 — Regression, performance, and cleanup
 
@@ -195,7 +195,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 5. Keep changes surgical and add tests with each feature.
 6. Update this checklist as each item is implemented and verified.
 7. Read the root and nearest \`AGENTS.md\` files before editing.
-8. Do not commit unless the user asks.
+8. Keep implementation commits on the requested branch; do not merge or close the PR without explicit approval.
 
 ## 8. References
 

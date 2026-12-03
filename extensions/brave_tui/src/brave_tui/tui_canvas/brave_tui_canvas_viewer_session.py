@@ -134,7 +134,13 @@ class CanvasViewerSession:
         self._context_id = detail.context_id
         self._title = CanvasText.sanitize(detail.title) or "Details"
         self._detail_fields = tuple(
-            (CanvasText.sanitize(key), CanvasText.sanitize(value)) for key, value in detail.fields
+            (
+                CanvasText.sanitize(key),
+                "[redacted]"
+                if CanvasViewerSession._is_sensitive_key(key)
+                else CanvasText.sanitize(value),
+            )
+            for key, value in detail.fields
         )
         if detail.source is not None:
             self.next_node()
