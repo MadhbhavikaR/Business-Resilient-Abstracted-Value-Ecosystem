@@ -903,6 +903,33 @@ do:
     assert "task 'pause' exceeded its timeout" in result.error_message
 
 
+def test_iso_duration_is_accepted_for_wait_and_named_timeout(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: iso-duration-timeout
+  version: "1.0.0"
+use:
+  timeouts:
+    quick:
+      after: PT0.001S
+do:
+  - bounded:
+      timeout: quick
+      do:
+        - pause:
+            wait: PT0.05S
+"""
+    (tmp_path / "iso-duration-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("iso-duration-timeout")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.TIMED_OUT
+    assert "task 'pause' exceeded its timeout" in result.error_message
+
+
 def test_iso_8601_durations_support_calendar_and_fixed_units() -> None:
     assert WorkflowTaskExecutor._duration_seconds("PT1.5S") == 1.5
     assert WorkflowTaskExecutor._duration_seconds("P1W") == 604800
