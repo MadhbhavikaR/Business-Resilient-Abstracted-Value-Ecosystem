@@ -6,7 +6,7 @@
 
 ## Description
 
-Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. Mindmaps, architecture components, and block nodes expose the same selection and drill-down controls as flowcharts. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
+Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. Mindmaps, architecture components, and block nodes expose the same selection and drill-down controls as flowcharts. Timeline, gantt, and kanban are render-only; use canvas:render for those types. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
 
 Pass `--file <path>`. The viewer reads only from this file. The flag is required.
 
