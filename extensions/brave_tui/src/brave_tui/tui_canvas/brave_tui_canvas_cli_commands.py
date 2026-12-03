@@ -21,6 +21,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_render_options import (
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_viewer_app import CanvasViewerApp
 from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
 
@@ -217,6 +218,12 @@ class CanvasCliCommands:
             )
             source = CanvasInputReader.read(args["file"], options.encoding)
             diagram = self._service.parse(source, options)
+            if isinstance(diagram, CanvasTextDiagram):
+                raise CanvasError(
+                    CanvasErrorCategory.UNSUPPORTED,
+                    f"The {diagram.diagram_type} diagram is render-only and has no interactive node geometry.",
+                    fix="Use canvas:render to display this diagram as terminal text.",
+                )
             start = None if options.zoom == "auto" else CanvasDetailLevel(options.zoom)
             session = CanvasViewerSession(self._service, diagram, options, start)
         except CanvasError as error:
@@ -230,7 +237,14 @@ class CanvasCliCommands:
             diagram = self._service.validate(source)
         except CanvasError as error:
             return CliResult(text=error.format(), exit_code=error.category.exit_code)
-        if isinstance(diagram, CanvasSequenceDiagram):
+        if isinstance(diagram, CanvasTextDiagram):
+            summary = f"Valid {diagram.diagram_type} diagram: {diagram.item_count} items."
+            data: dict[str, object] = {
+                "diagram_type": diagram.diagram_type,
+                "items": diagram.item_count,
+                "warnings": list(diagram.warnings),
+            }
+        elif isinstance(diagram, CanvasSequenceDiagram):
             summary = (
                 f"Valid sequence diagram: {len(diagram.participants)} participants, "
                 f"{diagram.message_count} messages."
