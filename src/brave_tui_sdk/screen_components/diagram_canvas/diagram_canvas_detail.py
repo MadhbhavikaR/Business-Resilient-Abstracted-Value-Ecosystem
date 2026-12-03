@@ -21,6 +21,5 @@ class DiagramCanvasDetail:
             raise ValueError("title must not be empty. fix: provide a breadcrumb title.")
         if self.source is None and not self.fields:
             raise ValueError(
-                "detail must include source or fields. "
-                "fix: return a child diagram or inspector fields."
+                "detail must include source or fields. fix: return a child diagram or inspector fields."
             )
