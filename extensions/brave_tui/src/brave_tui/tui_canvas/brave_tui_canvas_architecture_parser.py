@@ -22,7 +22,7 @@ _SERVICE = re.compile(
 )
 _JUNCTION = re.compile(r"^junction\s+([A-Za-z_][A-Za-z0-9_]*)$")
 _EDGE = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_]*)(?::[LRTB])?\s*(-->|-.->|---|-.-)\s*(?:[LRTB]:)?([A-Za-z_][A-Za-z0-9_]*)$"
+    r"^([A-Za-z_][A-Za-z0-9_]*)(?::[LRTB])?\s*(-->|-.->|---|--|-.-)\s*(?:[LRTB]:)?([A-Za-z_][A-Za-z0-9_]*)$"
 )
 _SHAPES = {
     "database": CanvasShape.DATABASE,
