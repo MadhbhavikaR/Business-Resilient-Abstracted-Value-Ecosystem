@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
