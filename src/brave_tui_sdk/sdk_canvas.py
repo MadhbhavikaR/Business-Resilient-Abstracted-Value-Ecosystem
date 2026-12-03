@@ -54,7 +54,8 @@ class TuiSdkCanvas:
         """Show a Mermaid diagram in the interactive viewer over the active workspace.
 
         The optional detail provider resolves selected semantic items into child
-        diagrams or structured inspector fields.
+        diagrams or structured inspector fields. It is called only after an
+        activation event; ordinary rendering does not invoke provider code.
         """
         self._runtime.canvas.open_viewer(
             source,
