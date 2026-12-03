@@ -46,11 +46,14 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v3
         with:
+          predicate-quantifier: every
           filters: |
             python:
               - '**/*.py'
               - 'pyproject.toml'
               - 'uv.lock'
+              - '.github/skills/**'
+              - '.github/dependabot.yml'
             tests:
               - '**/tests/**'
               - 'tests/**'
@@ -64,6 +67,10 @@ jobs:
               - 'packaging/**'
               - 'bin/build.sh'
               - 'bin/build-catalog.py'
+              - 'extensions/**/extension.yaml'
+              - 'examples/extensions/**/extension.yaml'
+              - 'extensions/**/resources/**'
+              - 'examples/extensions/**/resources/**'
             mcp:
               - 'extensions/brave-mcp/**'
             workflows:
@@ -151,7 +158,7 @@ jobs:
   build:
     name: Build distributions
     needs: [changes, lint, tests]
-    if: needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true'
+    if: (needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
