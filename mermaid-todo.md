@@ -77,7 +77,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 - [x] Add identifier-aware wrapping at punctuation, camelCase, and acronym boundaries in `CanvasText`.
 - [x] Keep combining marks, variation selectors, regional-indicator pairs, emoji modifiers, and joined emoji together while wrapping.
-- [x] Preserve the zero-width joiner while sanitizing labels. Continue removing terminal control characters.
+- [x] Preserve the zero-width joiner while sanitizing labels; strip complete CSI/OSC terminal escape sequences.
 - [x] Place wide glyphs by terminal-cell width in `CanvasGrid`.
 - [x] Measure edge-label anchors and output extents with terminal-cell width.
 - [x] Add focused tests for identifier wrapping, CJK text, combining marks, joined emoji, sanitization, and wide-glyph placement.

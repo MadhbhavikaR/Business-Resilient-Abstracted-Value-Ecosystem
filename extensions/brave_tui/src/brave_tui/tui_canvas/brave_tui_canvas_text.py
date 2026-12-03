@@ -9,8 +9,9 @@ from rich.cells import cell_len
 
 _BREAK_TAG = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 _HTML_TAG = re.compile(r"<[^>]*>")
+_ANSI_ESCAPE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\\\))")
 _SENSITIVE_ASSIGNMENT = re.compile(
-    r"(?i)\b(password|passphrase|secret|token|api[_-]?key|credential)\b(\s*[:=]\s*)([^\s,;]+)"
+    r"""(?i)\b(password|passphrase|secret|token|api[_-]?key|credential)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)"""
 )
 _IDENTIFIER_SEPARATORS = frozenset("._/:-")
 
@@ -29,6 +30,7 @@ class CanvasText:
         characters, including ESC, are removed. Tabs become spaces. Keep the
         zero-width joiner so joined emoji retain their terminal presentation.
         """
+        text = _ANSI_ESCAPE.sub("", text)
         text = _BREAK_TAG.sub("\n", text)
         text = _HTML_TAG.sub("", text)
         text = _SENSITIVE_ASSIGNMENT.sub(r"\1\2[redacted]", text)
