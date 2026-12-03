@@ -194,11 +194,17 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CHANGES" == success ]]
-          if [[ "$CODE" == true || "$FULL" == true ]]; then [[ "$LINT" == success ]]; fi
-          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$FULL" == true ]]; then [[ "$TESTS" == success ]]; fi
-          if [[ "$FULL" == true ]]; then
-            [[ "$COMPATIBILITY" == success ]]
-            [[ "$SECURITY" == success ]]
+          if [[ "$CODE" == true || "$FULL" == true ]]; then
+            [[ "$LINT" == success ]] || { echo "::error::Lint did not pass"; exit 1; }
           fi
-          if [[ "$PACKAGING" == true || "$FULL" == true ]]; then [[ "$BUILD" == success ]]; fi
+          if [[ "$PYTHON" == true || "$CONFIG" == true || "$MCP" == true || "$TEST_FILES" == true || "$PACKAGING" == true || "$FULL" == true ]]; then
+            [[ "$TESTS" == success ]] || { echo "::error::Tests did not pass"; exit 1; }
+          fi
+          if [[ "$FULL" == true ]]; then
+            [[ "$COMPATIBILITY" == success ]] || { echo "::error::Python compatibility checks did not pass"; exit 1; }
+            [[ "$SECURITY" == success ]] || { echo "::error::Security checks did not pass"; exit 1; }
+          fi
+          if [[ "$PACKAGING" == true || "$FULL" == true ]]; then
+            [[ "$BUILD" == success ]] || { echo "::error::Distribution build did not pass"; exit 1; }
+          fi
           echo "All applicable checks passed."
