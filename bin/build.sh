@@ -79,19 +79,6 @@ if [[ ! -f "$PYPROJECT_PATH" ]]; then
   exit 1
 fi
 
-regenerate_extension_authoring_docs() {
-  echo "Generating API documentation with Sphinx autodoc"
-  run_uv_run sphinx-build \
-    -b html \
-    "$ROOT_DIR/docs/sphinx" \
-    "$ROOT_DIR/docs/sphinx/_build/html"
-}
-
-validate_sdk_docstrings() {
-  echo "Checking SDK docstrings with Ruff pydocstyle rules"
-  run_uv_run ruff check src/brave_core_sdk src/brave_tui_sdk src/brave_tui_devtools_sdk --select D
-}
-
 build_extensions() {
   PYPROJECT_PATH="$PYPROJECT_PATH" \
   EXTENSIONS_DIR="$EXTENSIONS_DIR" \
