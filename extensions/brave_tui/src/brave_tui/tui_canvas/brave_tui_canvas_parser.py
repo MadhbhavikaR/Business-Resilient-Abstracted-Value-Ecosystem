@@ -111,6 +111,8 @@ class CanvasParser:
 
             return CanvasBlockParser().parse(source)
         if header_text.casefold() in {"timeline", "gantt", "kanban"}:
+            from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_parser import CanvasTextDiagramParser
+
             return CanvasTextDiagramParser().parse(source)
         self._read_header(diagram, header_text, header_line)
 
