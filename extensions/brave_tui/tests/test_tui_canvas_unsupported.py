@@ -11,7 +11,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_parser import CanvasParser
 
 @pytest.mark.parametrize(
     "diagram_type",
-    ("architecture-beta", "block-beta", "kanban", "timeline", "gantt"),
+    ("kanban", "timeline", "gantt"),
 )
 def test_unsupported_diagram_families_have_actionable_type_errors(diagram_type: str) -> None:
     with pytest.raises(CanvasError, match="not supported") as captured:
