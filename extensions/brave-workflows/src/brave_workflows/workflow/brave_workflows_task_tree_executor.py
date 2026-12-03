@@ -12,7 +12,7 @@ import copy
 import re
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
@@ -866,8 +866,6 @@ class WorkflowTaskExecutor:
     def _step_alias(expression: Any) -> str | None:
         if not isinstance(expression, str):
             return None
-        import re
-
         match = re.fullmatch(r"\$\{\s*\.steps\.([A-Za-z0-9_-]+)\s*\}", expression)
         return match.group(1) if match else None
 
