@@ -940,7 +940,7 @@ def test_iso_8601_durations_support_calendar_and_fixed_units() -> None:
     assert WorkflowTaskExecutor._duration_seconds({"milliseconds": 250}) == 0.25
 
 
-def test_iso_8601_duration_rejects_invalid_and_zero_values() -> None:
+def test_iso_8601_duration_rejects_invalid_values() -> None:
     for value in ("P", "PT", "P-1D", "P1.2.3D", {"nanos": 1}, {"seconds": 1.5}):
         try:
             WorkflowTaskExecutor._duration_seconds(value)
