@@ -7,7 +7,7 @@ import unicodedata
 
 from rich.cells import cell_len
 
-_BREAK_TAG = re.compile(r"<\\s*br\\s*/?\\s*>", re.IGNORECASE)
+_BREAK_TAG = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 _HTML_TAG = re.compile(r"<[^>]*>")
 _IDENTIFIER_SEPARATORS = frozenset("._/:-")
 
@@ -26,19 +26,19 @@ class CanvasText:
         characters, including ESC, are removed. Tabs become spaces. Keep the
         zero-width joiner so joined emoji retain their terminal presentation.
         """
-        text = _BREAK_TAG.sub("\\n", text)
+        text = _BREAK_TAG.sub("\n", text)
         text = _HTML_TAG.sub("", text)
-        text = text.replace("\\t", " ")
+        text = text.replace("\t", " ")
         kept: list[str] = []
         for char in text:
-            if char == "\\n" or char == "\\u200d":
+            if char == "\n" or char == "\u200d":
                 kept.append(char)
             elif unicodedata.category(char).startswith("C"):
                 continue
             else:
                 kept.append(char)
-        lines = [line.strip() for line in "".join(kept).split("\\n")]
-        return "\\n".join(line for line in lines if line)
+        lines = [line.strip() for line in "".join(kept).split("\n")]
+        return "\n".join(line for line in lines if line)
 
     @staticmethod
     def width(text: str) -> int:
@@ -69,7 +69,7 @@ class CanvasText:
         if max_cells < 1:
             raise ValueError("max_cells must be at least 1. fix: pass a width of 1 or more.")
         out: list[str] = []
-        for paragraph in text.split("\\n"):
+        for paragraph in text.split("\n"):
             current = ""
             for word in paragraph.split(" "):
                 pieces = CanvasText._split_long_word(word, max_cells)
@@ -145,7 +145,7 @@ class CanvasText:
                 unicodedata.combining(char)
                 or is_variation
                 or is_modifier
-                or char == "\\u200d"
+                or char == "\u200d"
                 or join_next
                 or (is_regional and regional_count == 1)
             ):
@@ -153,7 +153,7 @@ class CanvasText:
             else:
                 clusters.append(current)
                 current = char
-            join_next = char == "\\u200d"
+            join_next = char == "\u200d"
             regional_count = regional_count + 1 if is_regional else 0
         if current:
             clusters.append(current)
