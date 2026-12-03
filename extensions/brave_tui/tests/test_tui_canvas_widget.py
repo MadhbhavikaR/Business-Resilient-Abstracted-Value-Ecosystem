@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
+import pytest
 from rich.text import Text
 from textual.app import App
 
@@ -44,9 +45,13 @@ def test_viewport_pan_clamps_to_content_and_scroll_to_rejects_negative_coordinat
             first = widget.offset
             widget.pan(1000, 1000)
             maximum = widget.offset
+            with pytest.raises(ValueError, match="non-negative"):
+                widget.scroll_to(-1, 0)
             return first, maximum
 
     first, maximum = asyncio.run(scenario())
     assert first == (12, 7)
-    assert maximum[0] <= 160
-    assert maximum[1] <= 50
+    assert maximum[0] > 0
+    assert maximum[1] > 0
+    assert maximum[0] < 160
+    assert maximum[1] < 50
