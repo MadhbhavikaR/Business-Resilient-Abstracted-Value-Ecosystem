@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `159451e77b1fc02f5beec762a2cc854d55b89e67` — durable duration-wait checkpoint/resume |
-| Latest inspected CI run | [47056051999](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47056051999), head `159451e` |
-| Ruff lint + format | PENDING — run 47056051999 |
-| Dependency audit + Bandit | PENDING — run 47056051999 |
-| Python 3.13 tests | PENDING — run 47056051999 |
-| Python 3.14 tests | PENDING — run 47056051999 |
-| Core + extension distributions | PENDING — run 47056051999 |
+| PR branch head at review | `aa8eb1441b7ef78ec64599a5d9e40290f1bce042` — fork branch checkpoint/resume |
+| Latest inspected CI run | [47099161897](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47099161897), head `aa8eb14` |
+| Ruff lint + format | PENDING — run 47099161897 |
+| Dependency audit + Bandit | PENDING — run 47099161897 |
+| Python 3.13 tests | PENDING — run 47099161897 |
+| Python 3.14 tests | PENDING — run 47099161897 |
+| Core + extension distributions | PENDING — run 47099161897 |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47056051999 targets head `159451e77b1fc02f5beec762a2cc854d55b89e67`; Ruff lint/format and dependency/security scans passed, while Python 3.13 tests were still running at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record outcomes from the run on the next head after it completes.
+**CI evidence note:** Run 47099161897 targets head `aa8eb1441b7ef78ec64599a5d9e40290f1bce042` and was queued at last inspection. Earlier runs on intermediate commits were cancelled as newer commits arrived. Do not treat those cancellations as test results. Record the outcomes from the current head after the run completes.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 

@@ -909,6 +909,85 @@ do:
     assert final_checkpoint["workflowContext"]["forkProgress"] == {}
 
 
+
+def test_competing_fork_restores_persisted_winner(tmp_path: Path, monkeypatch) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: compete-resume
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - first:
+              call: brave://harness/invoke
+              with:
+                prompt: "first candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+          - second:
+              call: brave://harness/invoke
+              with:
+                prompt: "second candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+"""
+    (tmp_path / "compete-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("compete-resume")
+    original_save = FileCheckpointStore.save
+    interruption_lock = threading.Lock()
+    interrupted = False
+
+    def interrupt_after_winner(
+        store: FileCheckpointStore, run_id: str, checkpoint: dict
+    ) -> None:
+        nonlocal interrupted
+        original_save(store, run_id, checkpoint)
+        fork_state = checkpoint.get("workflowContext", {}).get("forkProgress", {}).get("0", {})
+        with interruption_lock:
+            should_interrupt = fork_state.get("winner") is not None and not interrupted
+            if should_interrupt:
+                interrupted = True
+        if should_interrupt:
+            raise WorkflowCancelledError("simulated interruption after winner checkpoint")
+
+    monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_winner)
+    first_harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    first_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(first_request)
+
+    assert first_result.status is RunStatus.CANCELLED
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    fork_state = checkpoint["workflowContext"]["forkProgress"]["0"]
+    winner = fork_state["winner"]
+    assert winner in {0, 1}
+    assert f"0/fork/{winner}" in fork_state[str(winner)]["completedTaskPaths"]
+
+    resume_point = ResumePoint.from_checkpoint(checkpoint)
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [])
+    resumed_request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    resumed_request = replace(resumed_request, resume_point=resume_point)
+
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert resumed_harness.requests == []
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["forkProgress"] == {}
+
+
 def test_resume_applies_persisted_named_task_transition(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
