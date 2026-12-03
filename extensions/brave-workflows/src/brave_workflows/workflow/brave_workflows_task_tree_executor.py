@@ -384,19 +384,7 @@ class WorkflowTaskExecutor:
             filters = [filters]
         if not isinstance(filters, list) or not filters:
             raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
-        timeout_config = task.get("timeout")
-        deadline: float | None = None
-        if isinstance(timeout_config, str):
-            timeout_config = scope.get("timeouts", {}).get(timeout_config)
-            if timeout_config is None:
-                raise WorkflowError(f"task '{name}' references unknown timeout '{task.get('timeout')}'")
-        if timeout_config is not None:
-            if not isinstance(timeout_config, dict) or not isinstance(timeout_config.get("after"), dict):
-                raise WorkflowError(f"task '{name}' listen timeout must define an after duration")
-            deadline = time.monotonic() + self._duration_seconds(timeout_config["after"])
-        inherited_deadline = scope.get("_deadline")
-        if inherited_deadline is not None:
-            deadline = inherited_deadline if deadline is None else min(deadline, inherited_deadline)
+        deadline = scope.get("_deadline")
         progress_map = scope.setdefault("eventProgress", {})
         progress = progress_map.setdefault(path, {"events": [], "matchedFilters": [], "correlation": {}})
         if not isinstance(progress, dict):
@@ -811,7 +799,7 @@ class WorkflowTaskExecutor:
                     "fix: define it under workflow use.timeouts"
                 )
             timeout = timeouts[timeout]
-        if not isinstance(timeout, dict) or not isinstance(timeout.get("after"), dict):
+        if not isinstance(timeout, dict) or "after" not in timeout:
             raise WorkflowError(
                 f"task '{name}' timeout must define an after duration. "
                 "fix: set timeout.after or reference a name under workflow use.timeouts"
