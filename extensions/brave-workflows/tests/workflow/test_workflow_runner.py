@@ -876,7 +876,8 @@ def test_non_awaited_run_expiry_uses_task_deadline(tmp_path: Path) -> None:
   version: "1.0.0"
 do:
   - launch:
-      timeout: PT1M
+      timeout:
+        after: PT1M
       run:
         await: false
         shell:

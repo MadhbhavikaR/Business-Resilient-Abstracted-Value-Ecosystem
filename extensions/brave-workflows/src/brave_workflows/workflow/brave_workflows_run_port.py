@@ -40,6 +40,7 @@ class RunPort(ABC):
 
         The host must persist the key-to-process mapping before it reports
         success. Repeated calls with one key must never launch another process.
+        The host must also enforce its configured maximum process lifetime.
         """
 
     @abstractmethod
@@ -71,4 +72,4 @@ class RunPort(ABC):
         """Cancel every process owned by this run, including uncheckpointed starts.
 
         The operation must be idempotent and resolve processes by run id.
-        ""
+        """
