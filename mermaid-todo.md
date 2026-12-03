@@ -119,7 +119,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 **Implementation status:** Mindmap, architecture-beta, and block-beta are renderable and interactive through the shared graph model. Timeline, gantt, and kanban have dedicated render-only models and text rendering. Syntax support is deliberately scoped to tested subsets; the expanded parser/renderer fixture suite is awaiting CI validation.
 
-- [x] Build a fixture matrix for every currently supported Mermaid type, including architecture-beta and block-beta, and a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
+- [x] Build a fixture matrix for every supported Mermaid family, including interactive and render-only types, and a flowchart fixture generated with BRAVE's browser-CDP renderer syntax.
 - [x] Compare parser behaviour against BRAVE's browser-CDP MermaidRenderer output (quoted edge labels and escaped line breaks) and component-playground diagram documentation.
 - [x] Add renderable and interactive support for Mermaid mindmap trees using deterministic label-derived node IDs and the existing graph renderer. Prevent ID collisions between duplicate labels and naturally suffixed labels.
 - [x] Add interactive architecture-beta support for groups, services, junctions, and directional links using the shared graph model.
@@ -175,7 +175,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Test wide Unicode, combining marks, joined emoji, terminal-control sanitization, and secret-assignment redaction.
 - [x] Add a 120-node graph regression and dense fan-out fit test. Record benchmark timing separately before optimizing.
 - [x] Run extension tests, SDK tests, and the full Python 3.11 test suite through CI run `47049930151`.
-- [x] Add `brave-core-sdk extension validate extensions/brave_tui` to the Python CI test job so extension validation is a required check for this PR.
+- [x] Add `brave-core-sdk extension validate extensions/brave_tui` to the Python CI test job so extension validation is a required check for this PR; install the local SDK CLI with `uv --with-editable` in CI.
 - [ ] Confirm the full core, extension, and catalog distribution build succeeds in CI after the permission-independent script invocation.
 - [ ] Confirm the new extension-validation step and expanded parser/render-only/arrowhead tests pass in CI run `47054235036` or its successor.
 - [ ] Remove obsolete code only after a repository-wide usage audit.
