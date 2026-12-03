@@ -29,7 +29,10 @@ def test_dense_fanout_uses_overview_to_fit_a_narrow_width() -> None:
 
 def test_large_graph_keeps_all_nodes_and_edges() -> None:
     statements = ["flowchart LR"]
-    statements.extend(f"N{index}[Service {index}] --> N{index + 1}[Service {index + 1}]" for index in range(119))
+    statements.extend(
+        f"N{index}[Service {index}] --> N{index + 1}[Service {index + 1}]"
+        for index in range(119)
+    )
     diagram = CanvasService().validate("\n".join(statements))
 
     assert len(diagram.nodes) == 120
