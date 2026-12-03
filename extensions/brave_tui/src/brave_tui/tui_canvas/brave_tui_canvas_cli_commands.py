@@ -12,6 +12,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_error import CanvasError
 from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCategory
 from brave_tui.tui_canvas.brave_tui_canvas_input_reader import CanvasInputReader
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import (
+    ARROW_STYLES,
     COLOR_MODES,
     DIRECTIONS,
     LAYOUTS,
@@ -104,6 +105,12 @@ class CanvasCliCommands:
                         choices=LAYOUTS,
                     ),
                     CliParameter(
+                        name="arrow_style",
+                        description="Arrowhead shape",
+                        default="filled",
+                        choices=ARROW_STYLES,
+                    ),
+                    CliParameter(
                         name="direction",
                         description="Flow direction. source keeps the direction in the Mermaid header",
                         default="source",
@@ -149,6 +156,12 @@ class CanvasCliCommands:
                         choices=LAYOUTS,
                     ),
                     CliParameter(
+                        name="arrow_style",
+                        description="Arrowhead shape",
+                        default="filled",
+                        choices=ARROW_STYLES,
+                    ),
+                    CliParameter(
                         name="direction",
                         description="Flow direction. source keeps the direction in the Mermaid header",
                         default="source",
@@ -179,6 +192,7 @@ class CanvasCliCommands:
                 layout=args["layout"],
                 encoding=args["encoding"],
                 direction=args["direction"],
+                arrow_style=args["arrow_style"],
             )
             source = CanvasInputReader.read(args["file"], options.encoding)
             result = self._service.render(source, options)
