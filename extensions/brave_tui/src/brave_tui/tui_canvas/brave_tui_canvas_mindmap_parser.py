@@ -93,7 +93,7 @@ class CanvasMindmapParser:
     @staticmethod
     def _label(value: str) -> str:
         """Remove one supported Mermaid mindmap shape wrapper and sanitize the label."""
-        label = value
+        label = re.sub(r"^root(?=\\s*[([{])", "", value, flags=re.IGNORECASE).strip()
         for pattern in _LABEL_SHAPES:
             match = pattern.fullmatch(label)
             if match:
