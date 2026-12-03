@@ -97,6 +97,7 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 - [x] Make automatic fit wrap long labels at identifier boundaries.
 - [x] Keep explicit zoom levels deterministic. Do not silently change an explicitly requested zoom.
 - [x] Preserve node IDs and node bounding boxes after every fit attempt; fit profiles retain the semantic graph.
+- [x] Reuse the same adaptive fit profile in viewer scenes so hit regions match the static render.
 - [x] Verify width limits against terminal-cell dimensions through CanvasRenderResult.width; add height and Unicode regression cases in the final test pass.
 - [x] Return a clear terminal-size error when no fit policy can satisfy the requested bounds.
 - [x] Add focused tests for spacing reduction, explicit zoom stability, and terminal-cell width bounds.
