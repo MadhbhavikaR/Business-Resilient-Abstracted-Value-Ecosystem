@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| PR branch head at review | `1c16cf1476c465593b38ccf5a8141ed7df7b7d71` |
-| Latest inspected CI run | [46856931575](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/46856931575), attempt 2 |
-| Ruff lint + format | PASS |
-| Dependency audit + Bandit | PASS |
-| Python 3.13 tests | CANCELLED — result unknown |
-| Python 3.14 tests | CANCELLED — result unknown |
-| Core + extension distributions | BUILD IN PROGRESS at last inspection; no build result |
+| PR branch head at review | `1237169c3ecca25687b759436a0e4760f6594b36` |
+| Latest inspected CI run | [47051635016](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47051635016) |
+| Ruff lint + format | PASS (run 47051635016) |
+| Dependency audit + Bandit | PASS (run 47051635016; excludes the GitHub-release `serverlessworkflow-sdk` package from PyPI audit) |
+| Python 3.13 tests | IN PROGRESS — run 47051635016 |
+| Python 3.14 tests | NOT SCHEDULED in this targeted run |
+| Core + extension distributions | NOT SCHEDULED in this targeted run |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 46856931575 was created for head `f7f07e2ea56c630ed87ac83d393bbf2fa869a265`; the PR head subsequently advanced to `1c16cf1476c465593b38ccf5a8141ed7df7b7d71`. Do not treat that run as verification of the later head. Cancelled jobs are neither passes nor failures. The current build job was still running at the last poll. A fresh full CI run is required after the tracker cleanup commit.
+**CI evidence note:** Run 47051635016 targets head `1237169c3ecca25687b759436a0e4760f6594b36`. Path classification, Ruff and the dependency/security scan (pip-audit plus Bandit) passed. The Python 3.13 test job is still running. Python 3.14 and distribution-build jobs were not scheduled by this targeted workflow run, so a full validation run is still required before merge.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
