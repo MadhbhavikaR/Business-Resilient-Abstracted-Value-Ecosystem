@@ -159,6 +159,8 @@ Do not enable interaction based only on successful text rendering. Flowcharts re
 
 ### Phase 7 — Regression, performance, and cleanup
 
+- [x] Fix the CI path filter so Python and test changes are detected, and require tests for workflow changes.
+
 - [x] Keep viewer and inline hit regions tied to the same adaptive scene used for rendering; add Escape back handling to the reusable widget.
 - [ ] Expand UI coverage to mouse click, double-click, arrow keys, Tab, search, zoom, and pan; Enter and Escape are covered.
 - [x] Test root → deployments → configuration context navigation and restoration.
