@@ -101,8 +101,8 @@ Import path: `brave_tui_sdk`
 | Method | Purpose |
 |---|---|
 | `render_mermaid(source, *, direction="source", ascii_only=False, theme="default", zoom="auto", width=None, height=None)` | Render a Mermaid diagram as plain text. Returns a `str` of rows joined by newlines. Raises `ValueError` with a `fix:` line when the source or an option is invalid. Supports flowchart, graph, state, ER, class, and sequence diagrams. Zoom and direction do not change sequence diagrams. |
-| `open_viewer(source, *, direction="source", ascii_only=False, theme="default", zoom="auto", width=None, height=None)` | Show a Mermaid diagram in the interactive viewer over the active workspace. The viewer closes with `q` or `Escape`. `width` and `height` set the largest size in cells. Zoom never exceeds them. Raises `ValueError` with a `fix:` line when the source or an option is invalid, before the viewer opens. In a sequence diagram, each message or note is a selectable event. Zoom does not change sequence diagrams. |
-| `attach_diagram(screen_id, element_id, source, *, direction="source", ascii_only=False, theme="default", zoom="auto", width=None, height=None)` | Draw a Mermaid diagram in a `canvas-diagram` element of an open workspace screen. Arrow keys, `h`, `j`, `k`, `l`, and `Tab` move the selection. `+` zooms in, `-` zooms out, and `r` resets the zoom. `Ctrl` with the mouse wheel zooms, and the plain wheel pans. Zoom never enters a detail level that exceeds `width` or `height` in cells. Set `width` or `height` to limit the diagram size. A diagram that does not fit at the smallest level raises `ValueError`. Call it in the `ready` event of the screen. Raises `ValueError` with a `fix:` line when the screen, the element, or the source is invalid. In a sequence diagram, the arrow keys step through the events in order and the selected event is highlighted. |
+| `open_viewer(source, *, direction="source", ascii_only=False, theme="default", zoom="auto", width=None, height=None, detail_provider=None)` | Show a Mermaid diagram in the interactive viewer over the active workspace. The optional `detail_provider` resolves selected semantic items into child diagrams or structured inspector fields. The viewer shows breadcrumbs and restores the parent selection and viewport on Escape. The viewer closes with `q` or `Escape`. `width` and `height` set the largest size in cells. Zoom never exceeds them. Raises `ValueError` with a `fix:` line when the source or an option is invalid, before the viewer opens. In a sequence diagram, each message or note is a selectable event. Zoom does not change sequence diagrams. |
+| `attach_diagram(screen_id, element_id, source, *, direction="source", ascii_only=False, theme="default", zoom="auto", width=None, height=None, detail_provider=None)` | Draw a Mermaid diagram in a `canvas-diagram` element of an open workspace screen. Arrow keys, `h`, `j`, `k`, `l`, and `Tab` move the selection. `+` zooms in, `-` zooms out, and `r` resets the zoom. `Ctrl` with the mouse wheel zooms, and the plain wheel pans. Zoom never enters a detail level that exceeds `width` or `height` in cells. Set `width` or `height` to limit the diagram size. A diagram that does not fit at the smallest level raises `ValueError`. Pass an optional `detail_provider` to open child diagrams or structured inspector fields. Call it in the `ready` event of the screen. Raises `ValueError` with a `fix:` line when the screen, the element, or the source is invalid. In a sequence diagram, the arrow keys step through the events in order and the selected event is highlighted. |
 
 ### `sdk.state`: `TuiSdkState`
 
@@ -224,3 +224,15 @@ Import path: `brave_tui_sdk`
 | `ContainerNode(children, direction="vertical")` | `container` | Children in a `vertical` or `horizontal` layout. |
 | `ScrollNode(child)` | `scroll` | A scrollable child. |
 | `CollapsibleNode(title, child, collapsed=False)` | `collapsible` | A titled section that folds. |
+
+
+#### Canvas detail provider
+
+Import the provider protocol and immutable result from their component modules:
+
+```python
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail import DiagramCanvasDetail
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import DiagramCanvasDetailProvider
+```
+
+Implement `resolve(context_id, item_id, label)` and return `DiagramCanvasDetail(context_id, title, source=...)` for a child diagram, or `DiagramCanvasDetail(context_id, title, fields=((key, value), ...))` for inspector details. Return `None` when the selected item has no registered detail. Keep context ids stable and use the semantic item ids supplied by the renderer.

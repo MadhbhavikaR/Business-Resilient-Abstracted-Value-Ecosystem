@@ -115,14 +115,19 @@ class CanvasViewerSession:
         detail = self._detail_provider.resolve(self._context_id, self._selected, label)
         if detail is None:
             return False
+        child_diagram = None
+        child_detail = None
+        if detail.source is not None:
+            child_diagram = self._service.parse(detail.source, self._options)
+            child_detail = self._service.render(detail.source, self._options).detail
         self._navigation.append((
             self._diagram, self._start, self._detail, self._selected, self._context_id,
             self._title, self._detail_fields, self._scenes, self._sequence_layout, viewport,
         ))
-        if detail.source is not None:
-            self._diagram = self._service.parse(detail.source, self._options)
-            self._start = self._service.render(detail.source, self._options).detail
-            self._detail = self._start
+        if child_diagram is not None and child_detail is not None:
+            self._diagram = child_diagram
+            self._start = child_detail
+            self._detail = child_detail
             self._selected = None
             self._scenes = {}
             self._sequence_layout = None

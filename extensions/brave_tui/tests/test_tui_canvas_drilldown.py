@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from brave_tui.tui_canvas.brave_tui_canvas_render_options import CanvasRenderOptions
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
 from brave_tui.tui_canvas.brave_tui_canvas_viewer_session import CanvasViewerSession
+from brave_tui.tui_canvas.brave_tui_canvas_viewer_app import CanvasViewerApp
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail import DiagramCanvasDetail
 
 ROOT = "flowchart LR\nserver[Server] --> deployments[Deployments]\n"
@@ -22,6 +25,28 @@ class _Provider:
                 fields=(("replicas", "3"), ("region", "primary")),
             )
         return None
+
+
+def test_enter_and_escape_use_the_provider_activation_and_back_paths() -> None:
+    async def scenario() -> tuple[str, str | None]:
+        service = CanvasService()
+        options = CanvasRenderOptions()
+        session = CanvasViewerSession(
+            service,
+            service.parse(ROOT, options),
+            options,
+            detail_provider=_Provider(),
+        )
+        async with CanvasViewerApp(session, animate=False).run_test() as pilot:
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            child_context = session.context_id
+            await pilot.press("escape")
+            await pilot.pause()
+        return child_context, session.selected
+
+    assert asyncio.run(scenario()) == ("deployments", "server")
 
 
 def test_drilldown_uses_stable_ids_and_restores_parent_selection_and_viewport() -> None:
