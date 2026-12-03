@@ -7,9 +7,12 @@ checkpointed after each task so a restarted run can skip completed work.
 
 from __future__ import annotations
 
+import calendar
 import copy
+import re
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
@@ -881,20 +884,75 @@ class WorkflowTaskExecutor:
         return match.group(1) if match else None
 
     @staticmethod
-    def _duration_seconds(value: Any) -> float:
-        if not isinstance(value, dict):
-            raise WorkflowError("wait duration must be an object")
+    def _add_calendar_months(value: datetime, months: int) -> datetime:
+        """Add whole calendar months and clamp the day to the target month."""
+        month_index = value.month - 1 + months
+        year = value.year + month_index // 12
+        month = month_index % 12 + 1
+        day = min(value.day, calendar.monthrange(year, month)[1])
+        return value.replace(year=year, month=month, day=day)
+
+    @classmethod
+    def _duration_seconds(cls, value: Any) -> float:
+        """Convert an inline or ISO 8601 duration to seconds."""
+        if isinstance(value, str):
+            pattern = (
+                r"^P(?=.)"
+                r"(?:(?P<years>\\d+(?:\\.\\d+)?)Y)?"
+                r"(?:(?P<months>\\d+(?:\\.\\d+)?)M)?"
+                r"(?:(?P<weeks>\\d+(?:\\.\\d+)?)W)?"
+                r"(?:(?P<days>\\d+(?:\\.\\d+)?)D)?"
+                r"(?:T(?=\\d)(?:(?P<hours>\\d+(?:\\.\\d+)?)H)?"
+                r"(?:(?P<minutes>\\d+(?:\\.\\d+)?)M)?"
+                r"(?:(?P<seconds>\\d+(?:\\.\\d+)?)S)?)?$"
+            )
+            match = re.fullmatch(pattern, value)
+            if match is None:
+                raise WorkflowError(f"wait duration {value!r} must be a valid ISO 8601 duration")
+            parts = {key: float(amount) if amount is not None else 0.0 for key, amount in match.groupdict().items()}
+            if not any(parts.values()):
+                raise WorkflowError("wait duration must be greater than zero")
+
+            start = datetime.now(timezone.utc)
+            target = start
+            whole_years = int(parts["years"])
+            target = cls._add_calendar_months(target, whole_years * 12)
+            fractional_year = parts["years"] - whole_years
+            if fractional_year:
+                next_year = cls._add_calendar_months(target, 12)
+                target += (next_year - target) * fractional_year
+
+            whole_months = int(parts["months"])
+            target = cls._add_calendar_months(target, whole_months)
+            fractional_month = parts["months"] - whole_months
+            if fractional_month:
+                next_month = cls._add_calendar_months(target, 1)
+                target += (next_month - target) * fractional_month
+
+            fixed_seconds = (
+                parts["weeks"] * 604800
+                + parts["days"] * 86400
+                + parts["hours"] * 3600
+                + parts["minutes"] * 60
+                + parts["seconds"]
+            )
+            return (target - start).total_seconds() + fixed_seconds
+
+        if not isinstance(value, dict) or not value:
+            raise WorkflowError("wait duration must be a non-empty object or ISO 8601 duration string")
         units = {
             "days": 86400,
             "hours": 3600,
             "minutes": 60,
             "seconds": 1,
-            "nanos": 1e-9,
+            "milliseconds": 0.001,
         }
+        unknown = set(value) - set(units)
+        if unknown:
+            raise WorkflowError(f"wait duration contains unsupported fields: {sorted(unknown)!r}")
         seconds = 0.0
-        for unit, multiplier in units.items():
-            amount = value.get(unit, 0)
-            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:
-                raise WorkflowError(f"wait duration '{unit}' must be a non-negative number")
-            seconds += amount * multiplier
+        for unit, amount in value.items():
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+                raise WorkflowError(f"wait duration '{unit}' must be a non-negative integer")
+            seconds += amount * units[unit]
         return seconds
