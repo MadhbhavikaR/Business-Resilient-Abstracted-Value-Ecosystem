@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
+from rich.text import Text
+
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import (
     DiagramCanvasDetailProvider,
 )
+from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_navigator import DiagramCanvasNavigator
 from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_region import DiagramCanvasRegion
-from rich.text import Text
-
-from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 
 from brave_tui.tui_canvas.brave_tui_canvas_detail_level import CanvasDetailLevel
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
@@ -19,6 +18,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_scene import CanvasScene
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_renderer import CanvasSequenceRenderer
 from brave_tui.tui_canvas.brave_tui_canvas_service import CanvasService
+from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 
 _START_DETAIL = CanvasDetailLevel.NORMAL
