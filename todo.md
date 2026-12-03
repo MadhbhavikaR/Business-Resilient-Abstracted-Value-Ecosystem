@@ -65,7 +65,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
-- Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Blocking adapters still need their own interruptible deadlines.
+- Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Timestamp waits and complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
 - Known gaps include full expression semantics, protocol-specific adapters, timestamp wait, `run.await: false` lifecycle recovery, fork branch recovery, complete retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
