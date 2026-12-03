@@ -37,7 +37,7 @@ jobs:
       scripts: ${{ steps.filter.outputs.scripts }}
       mcp: ${{ steps.filter.outputs.mcp }}
       code: ${{ steps.filter.outputs.python == 'true' || steps.filter.outputs.tests == 'true' || steps.filter.outputs.config == 'true' || steps.filter.outputs.packaging == 'true' || steps.filter.outputs.mcp == 'true' || steps.filter.outputs.workflows == 'true' || steps.filter.outputs.scripts == 'true' }}
-      full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+      full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'pull_request' && steps.filter.outputs.workflows == 'true') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,7 +67,9 @@ jobs:
             packaging:
               - 'packaging/**'
               - 'bin/build.sh'
+              - 'bin/build-catalog.sh'
               - 'bin/build-catalog.py'
+              - 'bin/ci/build.sh'
               - 'extensions/**/extension.yaml'
               - 'examples/extensions/**/extension.yaml'
               - 'extensions/**/resources/**'
