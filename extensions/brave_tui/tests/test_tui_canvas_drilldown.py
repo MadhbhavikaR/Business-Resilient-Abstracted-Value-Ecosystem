@@ -27,7 +27,6 @@ class _Provider:
         return None
 
 
-
 def test_enter_and_escape_use_the_provider_activation_and_back_paths() -> None:
     async def scenario() -> tuple[str, str | None]:
         service = CanvasService()
