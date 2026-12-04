@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from brave_tui_sdk.screen_components.diagram_canvas.diagram_canvas_detail_provider import (
+        DiagramCanvasDetailProvider,
+    )
+
 
 class TuiSdkCanvas:
     """Canvas helper methods exposed to extensions."""
 
     def __init__(self, runtime: object) -> None:
-        """Store runtime adapter.
-
-        Args:
-            runtime: Active TUI runtime instance.
-
-        """
+        """Store runtime adapter."""
         self._runtime = runtime
 
     def render_mermaid(
@@ -25,27 +27,9 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
     ) -> str:
-        """Render a Mermaid diagram and return its rows joined by newlines.
-
-        Args:
-            source: Mermaid diagram text.
-            direction: ``source`` keeps the header direction. ``TB``, ``BT``, ``LR``,
-                or ``RL`` replaces it.
-            ascii_only: True draws with ASCII characters only.
-            theme: Theme name, for example ``default``.
-            zoom: ``auto`` or one of ``overview``, ``compact``, ``normal``, ``detailed``.
-            width: Largest allowed width in cells. None means no limit.
-            height: Largest allowed height in rows. None means no limit.
-
-        Returns:
-            str: The rendered diagram as plain text.
-
-        Raises:
-            ValueError: An option is invalid, or the source cannot be drawn. The
-                message ends with a ``fix:`` line.
-
-        """
+        """Render a Mermaid diagram and return its rows joined by newlines."""
         return self._runtime.canvas.render_mermaid(
             source,
             direction=direction,
@@ -54,6 +38,7 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
         )
 
     def open_viewer(
@@ -66,26 +51,14 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
+        detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
         """Show a Mermaid diagram in the interactive viewer over the active workspace.
 
-        The viewer closes with ``q`` or Escape. Keys select nodes, zoom, search,
-        and show node details.
-
-        Args:
-            source: Mermaid diagram text.
-            direction: ``source`` keeps the header direction. ``TB``, ``BT``, ``LR``,
-                or ``RL`` replaces it.
-            ascii_only: True draws with ASCII characters only.
-            theme: Theme name, for example ``default``.
-            zoom: ``auto`` or one of ``overview``, ``compact``, ``normal``, ``detailed``.
-            width: Largest diagram width in cells. Zoom never exceeds it.
-            height: Largest diagram height in cells. Zoom never exceeds it.
-
-        Raises:
-            ValueError: An option is invalid, or the source cannot be parsed. The
-                message ends with a ``fix:`` line.
-
+        The optional detail provider resolves selected semantic items into child
+        diagrams or structured inspector fields. It is called only after an
+        activation event; ordinary rendering does not invoke provider code.
         """
         self._runtime.canvas.open_viewer(
             source,
@@ -95,6 +68,8 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
+            **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )
 
     def attach_diagram(
@@ -109,29 +84,13 @@ class TuiSdkCanvas:
         zoom: str = "auto",
         width: int | None = None,
         height: int | None = None,
+        arrow_style: str = "filled",
+        detail_provider: DiagramCanvasDetailProvider | None = None,
     ) -> None:
-        """Draw a Mermaid diagram in a ``canvas-diagram`` element of an open workspace screen.
+        """Draw a Mermaid diagram in a canvas-diagram element of an open workspace screen.
 
-        Keys move the selection in the element. The element redraws on each move.
-        Open the full viewer with ``open_viewer``.
-
-        Args:
-            screen_id: Id of the open workspace screen, from ``open_workspace_screen``.
-            element_id: Id of a ``canvas-diagram`` element in that screen.
-            source: Mermaid diagram text.
-            direction: ``source`` keeps the header direction. ``TB``, ``BT``, ``LR``,
-                or ``RL`` replaces it.
-            ascii_only: True draws with ASCII characters only.
-            theme: Theme name, for example ``default``.
-            zoom: ``auto`` or one of ``overview``, ``compact``, ``normal``, ``detailed``.
-            width: Largest allowed width in cells. None means no limit.
-            height: Largest allowed height in rows. None means no limit.
-
-        Raises:
-            ValueError: An option is invalid, the source cannot be parsed, the diagram
-                does not fit the width or height, or the element is not on the open
-                screen. The message ends with a ``fix:`` line.
-
+        The optional detail provider resolves selected semantic items into child
+        diagrams or structured inspector fields.
         """
         self._runtime.canvas.attach_diagram(
             screen_id,
@@ -143,4 +102,6 @@ class TuiSdkCanvas:
             zoom=zoom,
             width=width,
             height=height,
+            **({"arrow_style": arrow_style} if arrow_style != "filled" else {}),
+            **({"detail_provider": detail_provider} if detail_provider is not None else {}),
         )

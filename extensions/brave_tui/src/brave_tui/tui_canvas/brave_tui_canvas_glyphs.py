@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from brave_tui.tui_canvas.brave_tui_canvas_arrow_style import CanvasArrowStyle
 from brave_tui.tui_canvas.brave_tui_canvas_line_style import CanvasLineStyle
 
 UP = 1
@@ -57,7 +58,11 @@ _UNICODE_LINES: dict[CanvasLineStyle, dict[int, str]] = {
     CanvasLineStyle.DOTTED: _DOTTED_UNICODE,
     CanvasLineStyle.THICK: _HEAVY_UNICODE,
 }
-_UNICODE_ARROWS = {"down": "▼", "up": "▲", "right": "▶", "left": "◀"}
+_UNICODE_ARROWS: dict[CanvasArrowStyle, dict[str, str]] = {
+    CanvasArrowStyle.FILLED: {"down": "▼", "up": "▲", "right": "▶", "left": "◀"},
+    CanvasArrowStyle.OPEN: {"down": "▽", "up": "△", "right": "▷", "left": "◁"},
+    CanvasArrowStyle.CHEVRON: {"down": "∨", "up": "∧", "right": "›", "left": "‹"},
+}
 _ASCII_ARROWS = {"down": "v", "up": "^", "right": ">", "left": "<"}
 _UNICODE_BOX = ("─", "│", "┌", "┐", "└", "┘")
 _UNICODE_ROUNDED = ("─", "│", "╭", "╮", "╰", "╯")
@@ -73,13 +78,20 @@ class CanvasGlyphs:
     ASCII set uses only 7-bit characters.
     """
 
-    def __init__(self, *, ascii_only: bool) -> None:
+    def __init__(
+        self,
+        *,
+        ascii_only: bool,
+        arrow_style: CanvasArrowStyle = CanvasArrowStyle.FILLED,
+    ) -> None:
         """Choose the Unicode or the ASCII character set.
 
         Args:
             ascii_only: True selects the ASCII set.
+            arrow_style: Shape of Unicode arrowheads. ASCII uses directional ASCII equivalents.
         """
         self.ascii_only = ascii_only
+        self.arrow_style = arrow_style
 
     def line(self, flags: int, style: CanvasLineStyle) -> str:
         """Return the character for a cell with the given connection flags.
@@ -107,7 +119,8 @@ class CanvasGlyphs:
         Args:
             direction: One of ``down``, ``up``, ``right``, or ``left``.
         """
-        return (_ASCII_ARROWS if self.ascii_only else _UNICODE_ARROWS)[direction]
+        arrows = _ASCII_ARROWS if self.ascii_only else _UNICODE_ARROWS[self.arrow_style]
+        return arrows[direction]
 
     def box(self, *, rounded: bool, heavy: bool) -> tuple[str, str, str, str, str, str]:
         """Return the border characters as ``(h, v, tl, tr, bl, br)``.

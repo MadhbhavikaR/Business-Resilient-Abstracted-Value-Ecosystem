@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from brave_tui.tui_canvas.brave_tui_canvas_arrow_style import CanvasArrowStyle
 from brave_tui.tui_canvas.brave_tui_canvas_theme import CanvasTheme
 
+ARROW_STYLES = CanvasArrowStyle.names()
 COLOR_MODES = ("auto", "always", "never")
 ZOOM_LEVELS = ("auto", "overview", "compact", "normal", "detailed")
 LAYOUTS = ("layered",)
@@ -29,6 +31,7 @@ class CanvasRenderOptions:
         encoding: Text encoding of the input file.
         direction: ``source`` keeps the header direction. Otherwise ``TB``, ``BT``,
             ``LR``, or ``RL`` replaces it.
+        arrow_style: ``filled``, ``open``, or ``chevron`` controls Unicode arrowheads.
 
     Raises:
         ValueError: A setting has a value outside its allowed set, or a size is below 1.
@@ -45,8 +48,14 @@ class CanvasRenderOptions:
     layout: str = "layered"
     encoding: str = "utf-8"
     direction: str = "source"
+    arrow_style: str = "filled"
 
     def __post_init__(self) -> None:
+        if self.arrow_style not in CanvasArrowStyle.names():
+            raise ValueError(
+                f"arrow_style must be one of {CanvasArrowStyle.names()}, got {self.arrow_style!r}. "
+                f"fix: pass one of {', '.join(CanvasArrowStyle.names())}."
+            )
         if self.direction not in DIRECTIONS:
             raise ValueError(
                 f"direction must be one of {DIRECTIONS}, got {self.direction!r}. "

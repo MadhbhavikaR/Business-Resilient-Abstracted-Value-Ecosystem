@@ -1,4 +1,4 @@
-"""Parser for Mermaid flowchart source into a ``CanvasDiagram``."""
+"""Dispatch supported Mermaid source to BRAVE-owned diagram parsers."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from lark import Lark
 from lark.exceptions import UnexpectedInput
 
 from brave_tui.tui_canvas.brave_tui_canvas_grammar import STATEMENT_GRAMMAR
+from brave_tui.tui_canvas.brave_tui_canvas_text_diagram import CanvasTextDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_diagram import CanvasDiagram
 from brave_tui.tui_canvas.brave_tui_canvas_direction import CanvasDirection
 from brave_tui.tui_canvas.brave_tui_canvas_edge import CanvasEdge
@@ -16,11 +17,7 @@ from brave_tui.tui_canvas.brave_tui_canvas_error_category import CanvasErrorCate
 from brave_tui.tui_canvas.brave_tui_canvas_line_style import CanvasLineStyle
 from brave_tui.tui_canvas.brave_tui_canvas_node import CanvasNode
 from brave_tui.tui_canvas.brave_tui_canvas_node_ref import CanvasNodeRef
-from brave_tui.tui_canvas.brave_tui_canvas_class_parser import CanvasClassParser
-from brave_tui.tui_canvas.brave_tui_canvas_er_parser import CanvasErParser
 from brave_tui.tui_canvas.brave_tui_canvas_sequence_diagram import CanvasSequenceDiagram
-from brave_tui.tui_canvas.brave_tui_canvas_sequence_parser import CanvasSequenceParser
-from brave_tui.tui_canvas.brave_tui_canvas_state_parser import CanvasStateParser
 from brave_tui.tui_canvas.brave_tui_canvas_subgraph import CanvasSubgraph
 from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 from brave_tui.tui_canvas.brave_tui_canvas_transformer import CanvasChainTransformer
@@ -29,14 +26,16 @@ _HEADER = re.compile(r"^(flowchart|graph)(?:\s+(\S+))?$")
 _SUBGRAPH_BRACKETS = re.compile(r'^(\S+?)\s*\[\s*"?(.*?)"?\s*\]$')
 _UNSUPPORTED_TYPES = frozenset(
     {
-        "gantt",
         "pie",
         "journey",
         "gitGraph",
-        "mindmap",
-        "timeline",
         "quadrantChart",
         "requirementDiagram",
+        "sankey",
+        "xychart-beta",
+        "packet-beta",
+        "radar-beta",
+        "treemap-beta",
     }
 )
 _EDGE_KINDS: dict[str, tuple[CanvasLineStyle, bool]] = {
@@ -54,20 +53,21 @@ _EDGE_FIX = (
 
 
 class CanvasParser:
-    """Parse Mermaid ``flowchart`` and ``graph`` source.
+    """Parse supported Mermaid source into graph, sequence, or text-only models.
 
-    Each instance builds its grammar once and can parse many sources.
+    Each instance builds the flowchart grammar once and imports specialized
+    parsers only when the corresponding diagram family is requested.
     """
 
     def __init__(self) -> None:
         """Build the statement grammar."""
         self._grammar = Lark(STATEMENT_GRAMMAR, parser="lalr", lexer="contextual", start="start")
 
-    def parse(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram:
+    def parse(self, source: str) -> CanvasDiagram | CanvasSequenceDiagram | CanvasTextDiagram:
         """Return the diagram that ``source`` describes.
 
         Args:
-            source: Mermaid flowchart text.
+            source: Mermaid diagram text.
 
         Raises:
             CanvasError: The source has a syntax error or an unsupported diagram type.
@@ -82,14 +82,38 @@ class CanvasParser:
                 fix="Start the source with 'flowchart TB' and add at least one edge.",
             )
         header_line, header_text, _ = statements[0]
+        from brave_tui.tui_canvas.brave_tui_canvas_state_parser import CanvasStateParser
+
         if CanvasStateParser.accepts(header_text):
             return CanvasStateParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_er_parser import CanvasErParser
+
         if CanvasErParser.accepts(header_text):
             return CanvasErParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_class_parser import CanvasClassParser
+
         if CanvasClassParser.accepts(header_text):
             return CanvasClassParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_sequence_parser import CanvasSequenceParser
+
         if CanvasSequenceParser.accepts(header_text):
             return CanvasSequenceParser().parse(source)
+        from brave_tui.tui_canvas.brave_tui_canvas_mindmap_parser import CanvasMindmapParser
+
+        if CanvasMindmapParser.accepts(header_text):
+            return CanvasMindmapParser().parse(source)
+        if header_text == "architecture-beta":
+            from brave_tui.tui_canvas.brave_tui_canvas_architecture_parser import CanvasArchitectureParser
+
+            return CanvasArchitectureParser().parse(source)
+        if header_text == "block-beta":
+            from brave_tui.tui_canvas.brave_tui_canvas_block_parser import CanvasBlockParser
+
+            return CanvasBlockParser().parse(source)
+        if header_text.casefold() in {"timeline", "gantt", "kanban"}:
+            from brave_tui.tui_canvas.brave_tui_canvas_text_diagram_parser import CanvasTextDiagramParser
+
+            return CanvasTextDiagramParser().parse(source)
         self._read_header(diagram, header_text, header_line)
 
         open_subgraphs: list[tuple[str, int]] = []
@@ -300,7 +324,7 @@ class CanvasParser:
                 "unexpected text in statement",
                 line=line,
                 column=column,
-                excerpt=text,
+                excerpt=CanvasText.sanitize(text),
                 fix=_EDGE_FIX,
             ) from exc
         chain = CanvasChainTransformer().transform(tree)

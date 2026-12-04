@@ -2,11 +2,11 @@
 
 ## Synopsis
 
-`brave exec --extension extensions/brave_tui canvas:tui --file <path> [--zoom auto|overview|compact|normal|detailed] [--theme default|monochrome|ascii|high-contrast] [--ascii true|false] [--layout layered] [--direction source|TB|BT|LR|RL] [--reduced-motion true|false] [--encoding <codec>]`
+`brave exec --extension extensions/brave_tui canvas:tui --file <path> [--zoom auto|overview|compact|normal|detailed] [--theme default|monochrome|ascii|high-contrast] [--ascii true|false] [--arrow-style filled|open|chevron] [--layout layered] [--direction source|TB|BT|LR|RL] [--reduced-motion true|false] [--encoding <codec>]`
 
 ## Description
 
-Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
+Open an interactive viewer for a Mermaid diagram in a terminal. Move a selection between nodes, zoom, search, and inspect a node. In a sequence diagram, move through the messages and notes in order. Mindmaps, architecture components, and block nodes expose the same selection and drill-down controls as flowcharts. Timeline, gantt, and kanban are render-only; use canvas:render for those types. The viewer needs a terminal. It exits with code 6 when standard output is not a terminal.
 
 Pass `--file <path>`. The viewer reads only from this file. The flag is required.
 
@@ -18,6 +18,7 @@ Pass `--file <path>`. The viewer reads only from this file. The flag is required
 | `--zoom` | choice | `canvas_default_zoom` setting, `auto` | `auto`, `overview`, `compact`, `normal`, `detailed` | no |
 | `--theme` | choice | `canvas_default_theme` setting, `default` | `default`, `monochrome`, `ascii`, `high-contrast` | no |
 | `--ascii` | choice | `false` | `true`, `false` | no |
+| `--arrow-style` | choice | `filled` | `filled`, `open`, `chevron` | no |
 | `--layout` | choice | `layered` | `layered` | no |
 | `--direction` | choice | `source` | `source`, `TB`, `BT`, `LR`, `RL` | no |
 | `--reduced-motion` | choice | `false` | `true`, `false` | no |
@@ -51,6 +52,7 @@ The settings `canvas_default_zoom` and `canvas_default_theme` in `config.yaml` s
 | Reduced motion | `true` or `false` | `true` starts with the selection blink off. The `a` key still toggles it. |
 | Direction | 5 values | Sets the flow direction. `source` keeps the direction in the Mermaid header. |
 | Glyphs | `--ascii false` or `true` | Unicode or ASCII characters. |
+| Arrowhead | `filled`, `open`, `chevron` | Changes arrowhead shape without changing direction. |
 
 ## Examples
 
@@ -73,11 +75,10 @@ The settings `canvas_default_zoom` and `canvas_default_theme` in `config.yaml` s
 
 ## Limits
 
-- Supported types: `flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, and `sequenceDiagram`.
+- Supported types: ``flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, `mindmap`, `architecture-beta`, and `block-beta`.
 - A sequence diagram ignores `+`, `-`, and `r`. Its events are selected with `Tab` and the arrow keys, and the selected event is highlighted.
 - The viewer does not write a file. Use `canvas:render` for text output.
 - Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners.
-- Wide East Asian characters can misalign the diagram.
 
 ## See Also
 

@@ -253,10 +253,10 @@ def test_render_ascii_output_has_no_box_drawing_characters(flow_file: str) -> No
     assert result.text.isascii()
 
 
-def test_auto_zoom_steps_down_when_width_is_tight() -> None:
+def test_auto_fit_reduces_spacing_before_changing_detail_level() -> None:
     normal = CanvasService().render(FLOW, CanvasRenderOptions(zoom="normal"))
     result = CanvasService().render(FLOW, CanvasRenderOptions(width=normal.width - 1))
-    assert result.detail != CanvasDetailLevel.NORMAL
+    assert result.detail is CanvasDetailLevel.NORMAL
     assert result.width <= normal.width - 1
 
 
@@ -296,6 +296,7 @@ def test_cli_defaults_match_config_yaml() -> None:
     defaults = {p.name: p.default for p in render.parameters}
     assert defaults["theme"] == _settings()["canvas_default_theme"]
     assert defaults["zoom"] == _settings()["canvas_default_zoom"]
+    assert defaults["arrow_style"] == "filled"
 
 
 def test_extension_exposes_canvas_and_tui_control_commands() -> None:

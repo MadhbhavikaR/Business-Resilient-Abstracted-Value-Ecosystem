@@ -47,7 +47,6 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v3
         with:
-          predicate-quantifier: every
           filters: |
             python:
               - '**/*.py'
@@ -104,7 +103,7 @@ jobs:
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Ruff lint and format
-        run: ./bin/ci/lint.sh
+        run: bash ./bin/ci/lint.sh
 
   tests:
     name: Tests (Python 3.11)
@@ -121,12 +120,14 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
+      - name: Validate brave_tui extension
+        run: uv run --system-certs python -c "from brave_core_sdk.extension_cli.extension_command_router import main; raise SystemExit(main(['extension', 'validate', 'extensions/brave_tui']))"
       - name: Run tests
         run: |
           if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
-            ./bin/ci/test.sh --mcp
+            bash ./bin/ci/test.sh --mcp
           else
-            ./bin/ci/test.sh
+            bash ./bin/ci/test.sh
           fi
 
   compatibility:
@@ -144,7 +145,7 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: ./bin/ci/compatibility.sh
+      - run: bash ./bin/ci/compatibility.sh
 
   security:
     name: Dependency and Python security scans
@@ -161,12 +162,12 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
-      - run: ./bin/ci/security.sh
+      - run: bash ./bin/ci/security.sh
 
   build:
     name: Build distributions
     needs: [changes, lint, tests]
-    if: (needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
+    if: (needs.changes.outputs.python == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -179,7 +180,7 @@ jobs:
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Build distributions
-        run: ./bin/ci/build.sh --target all
+        run: bash ./bin/ci/build.sh --target all
 
   ci-result:
     name: Required CI result
@@ -218,7 +219,7 @@ jobs:
             [[ "$COMPATIBILITY" == success ]] || { echo "::error::Python compatibility checks did not pass"; exit 1; }
             [[ "$SECURITY" == success ]] || { echo "::error::Security checks did not pass"; exit 1; }
           fi
-          if [[ "$PACKAGING" == true || "$FULL" == true ]]; then
+          if [[ "$PYTHON" == true || "$PACKAGING" == true || "$FULL" == true ]]; then
             [[ "$BUILD" == success ]] || { echo "::error::Distribution build did not pass"; exit 1; }
           fi
           echo "All applicable checks passed."
