@@ -100,6 +100,12 @@ def test_from_dict_dependency_requires_exact_version_pin():
         ExtensionManifest.from_dict({"name": "lineage", "dependencies": ["catalog"]})
 
 
+@pytest.mark.parametrize("dependency", ["==1.0", "   ==1.0"])
+def test_from_dict_dependency_string_requires_name(dependency):
+    with pytest.raises(InvalidManifestError, match="must not be empty"):
+        ExtensionManifest.from_dict({"name": "lineage", "dependencies": [dependency]})
+
+
 def test_from_dict_dependency_requires_valid_source_scheme():
     with pytest.raises(InvalidManifestError, match="dependency source"):
         ExtensionManifest.from_dict(
