@@ -9,7 +9,7 @@ Adds the GitHub Copilot CLI harness. It exports the `agents.invoke.copilot` capa
 - Do not import `brave_tui_sdk` or TUI internals. Do not import other extensions' internals, such as `brave_auth`.
 - Keep the adapter in `brave_harness_copilot_acp_adapter.py`. Keep the JSON-RPC client in `brave_harness_copilot_acp_client.py`. Keep the entry point in `brave_harness_copilot_extension.py`.
 - Run Copilot only through `copilot --acp`. The adapter speaks ACP (JSON-RPC over stdio). Do not add a `-p` or argv-per-prompt path.
-- Keep one `copilot --acp` process and one ACP session for each adapter instance. The adapter lives for one TUI session, so memory carries across prompts. A new working directory starts a new session.
+- Keep one `copilot --acp` process and one ACP session for each adapter instance. The adapter lives for one TUI session, so memory carries across prompts. A new working directory starts a new session. Stop the process and join its reader thread from `on_stop`.
 - Keep the capability name `agents.invoke.copilot`. The base class `HarnessExtension` builds it from the harness name `copilot`.
 - Keep the capability list in `extension.yaml` equal to `agents.invoke.copilot`. Do not add unknown fields to `extension.yaml`.
 - The `copilot:check` command and the `/copilot` TUI command come from the SDK base classes (`HarnessExtension` and `HarnessAskController`). Do not declare them in `extension.yaml` or add a second controller.
