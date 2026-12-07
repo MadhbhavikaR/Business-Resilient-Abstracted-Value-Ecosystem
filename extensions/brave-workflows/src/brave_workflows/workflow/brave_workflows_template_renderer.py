@@ -46,23 +46,39 @@ class TemplateRenderer:
         except ValueError as error:
             raise WorkflowError(str(error)) from error
 
-    def render(self, value: Any, scope: dict[str, Any]) -> Any:
-        """Return a recursively rendered copy of a JSON-compatible value."""
+    def render(
+        self,
+        value: Any,
+        scope: dict[str, Any],
+        *,
+        root: Any = None,
+        available_variables: tuple[str, ...] | None = None,
+    ) -> Any:
+        """Render values with an optional spec-defined root and variable allow-list."""
         if isinstance(value, str):
-            return self._render_string(value, scope)
+            return self._render_string(value, scope, root, available_variables)
         if isinstance(value, dict):
-            return {str(key): self.render(item, scope) for key, item in value.items()}
+            return {
+                str(key): self.render(item, scope, root=root, available_variables=available_variables)
+                for key, item in value.items()
+            }
         if isinstance(value, list):
-            return [self.render(item, scope) for item in value]
+            return [self.render(item, scope, root=root, available_variables=available_variables) for item in value]
         return value
 
-    def _render_string(self, text: str, scope: dict[str, Any]) -> Any:
+    def _render_string(
+        self,
+        text: str,
+        scope: dict[str, Any],
+        root: Any,
+        available_variables: tuple[str, ...] | None,
+    ) -> Any:
         spans = self._expression_spans(text)
         if not spans:
             if self._mode == "strict":
                 return text
             try:
-                return self._evaluate(text, scope)
+                return self._evaluate(text, scope, root, available_variables)
             except WorkflowError:
                 return text
         if len(spans) == 1 and spans[0] == (0, len(text)):
@@ -73,17 +89,27 @@ class TemplateRenderer:
         for start, end in spans:
             pieces.append(text[cursor:start])
             expression = text[start + 2 : end - 1].strip()
-            pieces.append(self._as_text(self._evaluate(expression, scope)))
+            pieces.append(self._as_text(self._evaluate(expression, scope, root, available_variables)))
             cursor = end
         pieces.append(text[cursor:])
         return "".join(pieces)
 
-    def _evaluate(self, expression: str, scope: dict[str, Any]) -> Any:
+    def _evaluate(
+        self,
+        expression: str,
+        scope: dict[str, Any],
+        root: Any,
+        available_variables: tuple[str, ...] | None,
+    ) -> Any:
+        allowed = set(available_variables) if available_variables is not None else None
         variables = {
-            name: value for name, value in scope.items() if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
+            name: value
+            for name, value in scope.items()
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
+            and (allowed is None or name in allowed)
         }
         try:
-            results = jq.compile(expression, args=variables).input_value(scope).all()
+            results = jq.compile(expression, args=variables).input_value(scope if root is None else root).all()
         except Exception as error:
             raise WorkflowExpressionError(f"invalid runtime expression '{expression}': {error}") from error
 

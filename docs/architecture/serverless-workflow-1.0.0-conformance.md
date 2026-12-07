@@ -55,7 +55,7 @@ Every task kind below must be executable at top level and when nested wherever t
 
 ### Cross-cutting runtime semantics
 
-- [ ] Complete runtime-expression conformance. The required jq language and workflow-level strict/loose mode selection are implemented and tested. Still enforce the expression-availability matrix, restrict `$secrets` to permitted input expressions, complete runtime descriptors, and raise the normative expression error type with status 400.
+- [ ] Complete runtime-expression conformance. jq strict/loose modes, typed status-400 expression failures, configurable expression roots, and allow-listed variable arguments are implemented in the renderer. Executor call sites still need to apply the full expression-availability matrix, expose `$secrets` only to workflow/task input mappings, and provide complete runtime descriptors before this requirement can be closed.
 - [ ] Complete workflow/task input, output and export transformations and their schemas across every task kind and runtime-expression mode (the core mappings and JSON Schema 2020-12 validation paths are present).
 - [ ] Implement workflow context, task input, task output, and iteration/branch scopes.
 - [ ] Implement task-level `if`, `timeout`, and `then` directives. Inline and named task deadlines now propagate through nested execution and are checked at executor boundaries; interruptible adapter deadlines, complete workflow-level timeout semantics, and durable timeout recovery remain open.

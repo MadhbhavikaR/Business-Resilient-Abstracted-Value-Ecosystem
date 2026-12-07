@@ -128,3 +128,34 @@ def test_expression_failures_expose_specification_http_status() -> None:
         TemplateRenderer().render("${ empty }", _SCOPE)
 
     assert error.value.status_code == 400
+
+ 
+def test_context_restricts_root_and_runtime_variables() -> None:
+    scope = {
+        "input": {"allowed": "task-input"},
+        "context": {"visible": True},
+        "task": {"name": "visible-task"},
+        "workflow": {"name": "visible-workflow"},
+        "runtime": {"name": "visible-runtime"},
+        "secrets": {"token": "must-not-leak"},
+        "authorization": {"token": "must-not-leak"},
+    }
+    renderer = TemplateRenderer()
+    allowed = ("context", "input", "task", "workflow", "runtime")
+
+    assert renderer.render(
+        "${ .allowed }", scope, root=scope["input"], available_variables=allowed
+    ) == "task-input"
+    assert renderer.render(
+        "${ $context.visible }", scope, root={}, available_variables=allowed
+    ) is True
+    assert renderer.render(
+        "${ $task.name }", scope, root={}, available_variables=allowed
+    ) == "visible-task"
+
+    from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
+
+    with pytest.raises(WorkflowExpressionError):
+        renderer.render("${ $secrets.token }", scope, root={}, available_variables=allowed)
+    with pytest.raises(WorkflowExpressionError):
+        renderer.render("${ $authorization.token }", scope, root={}, available_variables=allowed)
