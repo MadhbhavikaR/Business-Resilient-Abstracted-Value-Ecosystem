@@ -476,8 +476,6 @@ def test_missing_executable_fails_with_a_fix_line(tmp_path: Path) -> None:
     assert outcome.status is HarnessStatus.FAILED
     assert "harness executable not found" in outcome.error_message
 
-
-
 def test_close_stops_the_persistent_acp_process(fake_copilot) -> None:
     adapter = CopilotAcpAdapter(CommandResolver(), executable=fake_copilot("ok"))
 
