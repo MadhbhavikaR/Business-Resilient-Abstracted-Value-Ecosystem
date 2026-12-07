@@ -1,236 +1,166 @@
-# BRAVE Repository Review — Prioritized TODO
+# BRAVE Repository Engineering TODO
 
-**Review date:** 2026-11-30  
-**Reviewed ref:** `main`  
+**Last verified:** 2026-12-07  
+**Default branch:** `main`  
 **Repository:** [MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem)
 
-## Review scope and confidence
+This is the active repository-level engineering checklist. Completed work is grouped by its implementing pull request so unrelated PRs are not conflated. An item is checked only when the cited PR is merged or, for an open PR, its relevant CI result has been verified. Open PR work is separated from merged work.
 
-This is a static architecture, application-security, maintainability, and documentation review of the repository tree and selected source files on `main`. The review covered the README and contributor contract, project/build metadata, GitHub release workflow, architecture and marketplace documentation, extension discovery/loading, secrets and session storage, marketplace installation, HTTP/proxy policy, browser CDP startup, and harness MCP configuration.
+## Current status
 
-The repository contains a large codebase (hundreds of Python source files across the core and extensions) and a substantial documentation set. Findings below distinguish directly observed implementation gaps from hardening recommendations. **No local build, pytest run, live deployment test, dependency vulnerability scan, or independent penetration test was performed.** Re-run the repository's required gates and validate deployment-specific behavior before treating this as a release sign-off.
-
-### Priority definitions
-
-- **P0 — Release/security blocker:** Address before accepting catalogs or installing third-party extensions in a security-sensitive environment.
-- **P1 — High:** Address before broad adoption or before exposing the affected capability to untrusted inputs.
-- **P2 — Medium:** Important reliability, operational, or documentation work; schedule in the next engineering cycle.
-- **P3 — Low:** Cleanup and quality-of-life improvements.
+- **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
+- Latest BRAVE CI run for PR #13 head `5fd0260b1391537e294ec3fb68e95e553c1861e9`: [run 47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47813679799) completed successfully. All seven jobs passed: changed-path classification, security scans, Ruff, Python 3.13 tests, distribution builds, Python 3.14 compatibility, and required aggregate result.
+- Green CI is not equivalent to full specification conformance. The conformance matrix and PR description still identify outstanding runtime semantics, host adapters, and official CTK execution. Keep PR #13 Draft; do not mark it complete until those gates are satisfied.
+- PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
 
 ---
 
-## P0 — Critical security and trust-boundary work
+## Completed work by pull request
 
-- [ ] **Replace the public-keyed HMAC catalog scheme with publisher-authenticated signatures.**
-  - **Observed:** `bin/build-catalog.py` derives its HMAC key from the SHA-256 digest of `src/brave/banner`. The marketplace verifier derives the same key from the installed public `brave/banner`. Anyone with the public BRAVE distribution can calculate this key and create a catalog that passes verification. The marketplace docs and ADR-0023 explicitly acknowledge that the HMAC proves neither publisher identity nor provenance.
-  - **Additional trust bootstrap issue:** `bin/install.sh` can obtain the HMAC key from the `brave-core` wheel listed in the same catalog being verified. A catalog must not be allowed to supply the trust anchor used to authenticate itself.
-  - **Required change:** Adopt a real asymmetric signing trust model. Suitable designs include Sigstore with a strict trusted-identity policy, or detached Ed25519/GPG signatures verified against a public key shipped through an independently trusted BRAVE release. Pin the expected signer identity. Define key rotation, revocation, emergency replacement, and recovery before rollout. Never bootstrap trust from an artifact whose authenticity depends on that same catalog.
-  - **Acceptance criteria:** A forged catalog signed with the old public HMAC key is rejected. A catalog signed by an unknown key or identity is rejected. A valid catalog is accepted only when its signer chains to the independently trusted trust root. Release and marketplace verification use the same documented format and policy.
-  - **Files:** `bin/build-catalog.py`, `bin/install.sh`, `extensions/brave-marketplace/src/brave_marketplace_services/brave_marketplace_service.py`, `extensions/brave-marketplace/docs/README.md`, `docs/adr/adr-0023-*`, `docs/adr/adr-0024-*`, `.github/workflows/tag-release-wheels.yml`.
+### [PR #3 — harness test formatting](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/3)
+- [x] Correct harness test formatting.
 
-- [ ] **Establish and document the extension execution threat model before treating marketplace packages as safe.**
-  - **Observed:** `src/brave/core/extensions/resolution.py` can install dependencies and extensions from PyPI, Git, local paths, and ZIP archives. `src/brave/core/extensions/loader.py` imports extension entry points into the BRAVE process. This is code execution with the privileges of the BRAVE process; it is not a sandbox. An extension running in-process can potentially access the user's files, environment, network, and any secrets or services exposed to that process.
-  - **Required change:** Define trusted publisher and source policy. Require immutable Git commit references and artifact digests for remote dependencies. Require an explicit trust/consent step before executing a newly sourced extension. Separate extension capabilities from ambient process authority. Design a process-isolated execution mode with a narrow IPC contract, per-extension identity, restricted filesystem access, controlled environment variables, network policy, and resource limits. Until isolation exists, state clearly that installed extensions are fully trusted code and must not be installed from untrusted catalogs.
-  - **Acceptance criteria:** User-facing installation flows clearly identify publisher, source, version, digest, requested capabilities, and execution trust. Mutable Git refs are rejected for production installs. Tests prove that an extension cannot gain another extension's identity merely by supplying a name. Documentation contains a concrete threat model and residual-risk statement.
-  - **Files:** `src/brave/core/extensions/resolution.py`, `src/brave/core/extensions/loader.py`, marketplace install flow, `docs/architecture/core-extensions.md`, `docs/architecture/extension-guide.md`, `docs/architecture/foundational-extensions.md`, new security documentation.
+### [PR #4 — MIT license](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/4)
+- [x] Add the repository MIT license.
 
----
+### [PR #5 — semantic-tag wheel release](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/5)
+- [x] Publish core, SDK, and extension wheels from semantic-version tags.
+- [x] Validate that release tags point to commits on `main`.
+- [x] Generate release catalogs and attach release artifacts.
 
-## P1 — High-priority security and reliability changes
+### [PR #6 — TUI radio submission test](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/6)
+- [x] Select the radio option through Textual user interaction rather than direct widget-state mutation.
 
-- [ ] **Verify marketplace artifact digests before saving or installing any downloaded extension.**
-  - **Observed:** Catalog wheel rows contain `sha256` values, and `bin/install.sh` checks them. In contrast, the marketplace service's `_normalize_entry()` does not retain the catalog row's `sha256`, and `_download_artifact()` writes the downloaded bytes without comparing a digest. This creates inconsistent integrity controls between the bootstrap installer and marketplace extension installation.
-  - **Required change:** Require a correctly formatted SHA-256 digest for every downloadable artifact. Preserve it in the normalized entry. Hash the received bytes and compare in constant time before writing or passing the artifact to the extension resolver. Reject absent or malformed digests. Write to a restrictive temporary file and atomically promote only after verification.
-  - **Acceptance criteria:** Missing digest, malformed digest, and one-byte tampering all fail closed. No artifact becomes visible to the extension loader before digest verification. Tests cover both wheel and ZIP artifacts.
-  - **Files:** `extensions/brave-marketplace/src/brave_marketplace_services/brave_marketplace_service.py`, marketplace tests, `extensions/brave-marketplace/docs/README.md`.
+### [PR #7 — MCP build/test dependency](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/7)
+- [x] Install the pinned MCP test dependency in the MCP test environment.
+- [x] Align repository verification commands with the build script.
 
-- [ ] **Harden catalog and artifact URL handling against SSRF, downgrade, and redirect abuse.**
-  - **Observed:** Marketplace source and artifact URLs flow through the shared HTTP client. The HTTP client accepts absolute HTTP(S) URLs and follows redirects by default, with a configurable redirect limit. Catalog source configuration does not show an enforced HTTPS-only or destination policy.
-  - **Required change:** Require HTTPS for remote catalog and artifact sources. Reject URL user-info, unexpected ports, loopback, link-local, private, multicast, and cloud metadata destinations unless an explicit trusted-local-source policy permits them. Revalidate every redirect target, prevent HTTPS-to-HTTP downgrade, cap response size and download time, and do not forward credentials across origins. Keep local file sources on a separate explicit path.
-  - **Acceptance criteria:** Unit and integration tests cover localhost/private addresses, IPv4 and IPv6, DNS rebinding considerations, redirects to private hosts, redirects to HTTP, cross-origin auth, oversized responses, and timeouts.
-  - **Files:** `extensions/brave-marketplace/src/brave_marketplace_services/brave_marketplace_service.py`, `extensions/brave-http-client/src/brave_http_client/brave_http_client_http_client.py`, URL/source settings and tests.
+### [PR #8 — restore green test and distribution build workflows](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/8)
+- [x] Correct horizontal radio-group keyboard navigation in the form integration test.
+- [x] Restore the test and distribution-build pipeline.
 
-- [ ] **Make HTTP caller identity non-spoofable so proxy policy cannot be bypassed by caller-name selection.**
-  - **Observed:** `HttpClient.request()` accepts a caller-supplied `caller` string. The implementation checks only that it is non-empty and uses it to select per-caller pool settings and proxy routing. The proxy lists trust the caller name. The HTTP client does not establish that the caller string matches the extension that is actually invoking it.
-  - **Required change:** Derive caller identity from a host-controlled runtime context or an unforgeable service binding. Do not accept a caller name as an authorization claim from extension payloads. Enforce the proxy decision at the point the transport is created, and reject unknown or mismatched identities.
-  - **Acceptance criteria:** A non-whitelisted extension cannot obtain the routing policy of a whitelisted extension by passing its name. Tests cover direct API calls, capability calls, and redirects.
-  - **Files:** `extensions/brave-http-client/src/brave_http_client/brave_http_client_http_client.py`, `brave_http_client_runtime_binding.py`, `extensions/brave-proxy/src/brave_proxy/`, service-binding contracts and tests.
+### [PR #9 — upload assets to existing release](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/9)
+- [x] Upload wheels and framework/marketplace catalogs to an existing GitHub Release.
+- [x] Make retries replace same-named assets safely and verify expected release assets.
 
-- [ ] **Make ZIP extension extraction safe for hostile or malformed archives.**
-  - **Observed:** `src/brave/core/extensions/zip_extractor.py` checks resolved member paths against the extraction root, which is a useful traversal defense. It extracts into a deterministic directory under the system temporary directory, deletes an existing destination with `shutil.rmtree()`, and does not impose visible limits on compressed size, total uncompressed size, entry count, individual file size, or compression ratio.
-  - **Required change:** Extract under a private BRAVE-owned directory with restrictive permissions and unpredictable per-extraction names. Avoid deleting a shared deterministic path. Reject symlinks, special files, duplicate/colliding paths, absolute paths, traversal, and malformed names. Enforce archive, entry-count, per-file, total-uncompressed-size, and compression-ratio limits before extraction. Handle concurrent extraction and cleanup safely.
-  - **Acceptance criteria:** Tests cover traversal, symlink entries, duplicate paths, zip bombs, excessive file counts, concurrent extraction, pre-created destination paths, and cleanup after failure.
-  - **Files:** `src/brave/core/extensions/zip_extractor.py`, extension-resolution tests, extension package documentation.
+### [PR #10 — installer release-catalog defaults](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/10)
+- [x] Resolve the newest release containing both catalogs by default.
+- [x] Support pinning a release tag and standardize timestamped release-tag handling.
+- [x] Preserve explicit PyPI, Git, and local installation source selection.
 
-- [ ] **Constrain and protect the Chrome DevTools Protocol endpoint.**
-  - **Observed:** `BrowserLauncher.start()` launches a browser with a configured remote-debugging port and then probes `http://127.0.0.1:<port>/json/version`. CDP grants powerful control over the browser and its authenticated sessions. The launch arguments do not explicitly set the remote-debugging bind address.
-  - **Required change:** Explicitly bind CDP to loopback. Prefer an OS-selected ephemeral port and verify the bound endpoint. Use an isolated profile with restrictive permissions. Prevent untrusted local users/processes from connecting where the platform supports it. Ensure shutdown terminates the complete browser process tree. Document that CDP must never be exposed on a network interface.
-  - **Acceptance criteria:** Tests assert loopback-only binding, exclusive profile ownership, endpoint lifecycle, and process-tree cleanup. Configuration rejects wildcard/non-loopback bind addresses.
-  - **Files:** `extensions/brave-browser-cdp/src/brave_browser_cdp_services/brave_browser_cdp_browser_launcher.py`, browser CDP settings, tests, browser CDP security documentation.
+### [PR #11 — documentation reorganization](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/11)
+- [x] Reorganize human-facing guides and task-oriented documentation navigation.
+- [x] Split the BSML and Agents SDK guides into focused references and guides.
+- [x] Align extension documentation and catalogue with current extension structure.
+- [x] Review ADR status and correct documentation claims against implementation.
 
-- [ ] **Treat configured MCP server commands as privileged process execution.**
-  - **Observed:** `parse_mcp_servers()` accepts a caller-provided executable name, arguments, environment variables, and resolved secret references. These entries are intended to be launched by a harness. They can execute arbitrary local programs with the process's available privileges.
-  - **Required change:** Require explicit trust approval for each MCP server definition. Resolve executables to known absolute paths, support command allowlists or signed server definitions, restrict working directories and environment inheritance, and apply timeout/resource limits. Do not expose unrelated secrets to child processes. Make secret injection scoped to the specific server and invocation.
-  - **Acceptance criteria:** Untrusted workflow content cannot start an arbitrary local executable or inherit host secrets without an explicit approval decision. Tests cover executable substitution, environment leakage, secret scoping, and cancellation.
-  - **Files:** `src/brave_agents_sdk/harness_mcp_server.py`, subprocess harness and MCP launch code, `docs/architecture/agents-sdk.md`, tests.
+### [PR #12 — installer PyYAML resolution](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/12)
+- [x] Apply the repository PyYAML version override to both installer dependency-resolution paths.
 
-- [ ] **Stop logging full request URLs where they can contain credentials or sensitive identifiers.**
-  - **Observed:** The shared HTTP client logs the full URL and writes it to the TUI footer. Authorization header values are masked, but query strings and path segments can still contain access tokens, signed URLs, personal identifiers, or secrets.
-  - **Required change:** Log a sanitized origin and route template. Remove query values and redact sensitive path segments before logging or displaying status. Apply the same policy to exception text and transport errors.
-  - **Acceptance criteria:** Canary credentials in URL paths, query strings, fragments, and exception details never appear in logs, TUI status, or test output.
-  - **Files:** `extensions/brave-http-client/src/brave_http_client/brave_http_client_http_client.py`, HTTP response/error types, logging tests.
+### [PR #14 — Mermaid renderer improvements](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/14)
+- [x] Improve terminal-cell text measurement, Unicode grapheme handling, identifier-aware wrapping, and wide-glyph placement.
+- [x] Add adaptive fit-to-width and semantic rendering themes.
+- [x] Add configurable arrowhead styles and ASCII glyph handling.
+- [x] Add interactive mindmap, architecture-beta, and block-beta subsets.
+- [x] Add documented render-only timeline, gantt, and kanban subsets.
+- [x] Add opt-in partial flowchart rendering for incomplete streamed input.
+- [x] Add SDK detail-provider contract, activation, breadcrumbs, drill-down, and parent viewport restoration.
+- [x] Expand parser, rendering, Unicode, and widget regression coverage.
+- [x] Verify CI run [47081199060](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47081199060): applicable tests, Ruff, security scans, distribution builds, and required result passed. Python 3.13 compatibility was skipped by that workflow's conditions, not failed.
 
-- [ ] **Make the browser capture redactor fail closed for sensitive content.**
-  - **Observed:** The CDP redactor masks values under key names containing common secret terms and removes query values from the query-key summary. It retains path segments that do not match its identifier regular expression. Secrets embedded in free text, unfamiliar field names, or path segments are not guaranteed to be removed.
-  - **Required change:** Prefer an allowlist of fields and structural metadata over heuristic key matching. Never retain raw request/response bodies or free-text values by default. Expand path redaction and define an explicit opt-in capture mode for any sensitive content.
-  - **Acceptance criteria:** Tests include secrets in headers, cookies, path segments, query strings, nested objects, arrays, free-text values, and unknown field names. Default capture contains no original secret values.
-  - **Files:** `extensions/brave-browser-cdp/src/brave_browser_cdp_services/brave_browser_cdp_redactor.py`, capture service/store, tests, capture docs.
-
-- [ ] **Pin GitHub Actions to immutable commit SHAs and reduce release-job permissions.**
-  - **Observed:** The release workflow uses third-party actions through mutable version tags and declares `contents: write` at workflow scope.
-  - **Required change:** Pin every action to a verified full commit SHA and retain a version comment. Set `permissions: {}` at workflow scope and grant only the required permission to the release job. Separate build/test from publishing. Add protected-environment approval, tag/release concurrency controls, and provenance/attestation for published wheels and catalogs.
-  - **Acceptance criteria:** Static workflow checks reject unpinned actions and excessive permissions. Release publishing runs only for a verified protected release ref and produces provenance that consumers can validate.
-  - **Files:** `.github/workflows/tag-release-wheels.yml`, release documentation.
-
-- [ ] **Validate downloaded catalog schemas and prevent rollback/replay.**
-  - **Observed:** Marketplace parsing checks that the top-level payload is an object, has an integer `epoch`, has an extensions list, and each row is an object. The visible code does not show a strict versioned schema or persisted highest accepted epoch per source.
-  - **Required change:** Define a strict JSON Schema with an explicit schema version, required fields, formats, bounds, and unknown-field policy. Persist the last accepted epoch/release identity per source. Reject older catalogs unless an explicit recovery flow authorizes rollback. Bind release identity and artifact digests into the signature.
-  - **Acceptance criteria:** Tests reject malformed rows, duplicate names/versions, invalid digest formats, unsupported schema versions, negative or stale epochs, and replayed old catalogs.
-  - **Files:** marketplace service, catalog builder, marketplace docs, schema and tests.
+### [PR #15 — change-aware CI and release gates](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/15)
+- [x] Classify changed paths and run only relevant validation jobs.
+- [x] Add a required aggregate CI result that reflects the applicable validation scope.
+- [x] Gate release publishing on successful CI for the exact tagged commit.
+- [x] Move release publishing behind the protected release environment.
+- [x] Remove validation work from the build-only script and keep CI responsible for tests/lint/security checks.
 
 ---
 
-## P2 — Medium-priority engineering and operational work
+## Active work — [PR #13 — Serverless Workflow 1.0.0 runtime migration](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13)
 
-- [ ] **Make managed master-key creation race-safe and review secret-store concurrency.**
-  - **Observed:** `SecretStore._write_managed_key()` opens the final key path with normal write mode and changes permissions after writing. It does not use exclusive creation or a cross-process creation lock. Concurrent first starts can race while creating or replacing the managed key. Secret-store writes use atomic replacement for the encrypted file, but there is no visible inter-process lock around read-modify-write operations.
-  - **Required change:** Create the key with exclusive creation and mode `0600` at open time, flush and fsync it, and fsync the containing directory. Handle an existing key without overwriting it. Add an inter-process lock or transactional storage strategy for concurrent secret updates. Validate the managed key length and reject unsafe file types.
-  - **Acceptance criteria:** Multi-process first-start tests always retain one valid key and readable secrets. Concurrent writers do not lose updates. Permission tests run on supported platforms.
-  - **Files:** `src/brave/core/secrets/secret_store.py`, secrets tests, `docs/architecture/core-secrets.md`.
+**Branch:** `feat/serverless-workflow-v1-migration`  
+**Head verified:** `5fd0260b1391537e294ec3fb68e95e553c1861e9`  
+**State:** Open · Draft · not merged
 
-- [ ] **Use atomic, permission-restricted persistence for marketplace state.**
-  - **Observed:** Marketplace cache, installed-extension registry, and extension-source registry write JSON/text directly to their final paths. The source registry has a lock file, but installed registry and cache updates do not show equivalent atomic read-modify-write protection.
-  - **Required change:** Use a shared atomic-write helper with restrictive file permissions, flush/fsync, and atomic replace. Lock concurrent registry updates and handle stale lock recovery. Validate that downloaded artifact paths remain beneath the marketplace download root after canonical resolution.
-  - **Acceptance criteria:** Crash-injection and concurrent-update tests show no truncated JSON, lost registry entries, or writes outside the configured state directory.
-  - **Files:** `extensions/brave-marketplace/src/brave_marketplace_services/brave_marketplace_service.py`, marketplace persistence tests.
+### Completed implementation and CI fixes on PR #13
+- [x] Replace the legacy workflow SDK dependency with SDK v2 and migrate workflow documents to the pinned 1.0.0 schema.
+- [x] Raise the supported Python floor to 3.13 and add Python 3.14 compatibility validation.
+- [x] Validate raw YAML against the vendored JSON Schema before SDK model construction; apply YAML 1.2 boolean resolution and reject duplicate keys.
+- [x] Add recursive task-tree execution paths for all twelve task kinds.
+- [x] Add explicit host ports for events, process execution, and non-HTTP standard call protocols.
+- [x] Add jq runtime-variable bindings, core task/workflow input-output-export mappings, JSON Schema 2020-12 validation, workflow outputs, and basic flow directives.
+- [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, and persisted competing-fork winners.
+- [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues.
+- [x] Verify latest CI run [47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47813679799): all seven jobs succeeded — changed-path classification, dependency/Python security scans, Ruff lint/format, Python 3.13 tests, distribution builds, Python 3.14 compatibility, and required CI result.
 
-- [ ] **Make build metadata derive from each extension's declared dependencies.**
-  - **Observed:** `bin/build.sh` contains an embedded `DEPENDENCIES_BY_EXTENSION` mapping for a small set of extensions while generating extension wheel metadata. Maintaining a second dependency list risks publishing wheels whose metadata omits or drifts from the extension's own `pyproject.toml`.
-  - **Required change:** Generate wheel dependencies from the extension's canonical packaging metadata or validate the generated list against it. Fail the build on mismatch. Remove duplicate dependency declarations where one source of truth can own them.
-  - **Acceptance criteria:** A test changes an extension dependency and proves the generated wheel metadata changes accordingly. Every built wheel's `Requires-Dist` is checked against its source manifest.
-  - **Files:** `bin/build.sh`, extension `pyproject.toml` files, packaging tests.
+### Still TODO — PR #13 merge blockers
+The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
 
-- [ ] **Add a supported security and dependency-maintenance pipeline.**
-  - **Required change:** Add automated dependency vulnerability scanning for the lockfile and built wheels, static analysis for Python, secret scanning, and a periodic update process. Generate an SBOM for each release. Track exceptions with owner, rationale, and expiry.
-  - **Acceptance criteria:** CI publishes machine-readable scan and SBOM artifacts. High/critical findings fail release or require an explicit, reviewed exception.
-  - **Files:** `.github/workflows/`, dependency policy documentation, release process.
+- [ ] Implement full Serverless Workflow 1.0.0 runtime-expression contexts, modes, and expression semantics.
+- [ ] Complete semantics and cross-product coverage for all task kinds: nested/data-flow combinations, try/catch/finally/retry, timeout behavior, cancellation, and failure propagation.
+- [ ] Complete normative schema corpus, reusable component/reference validation, semantic constraints, and deterministic validation diagnostics.
+- [ ] Implement concrete OpenAPI, gRPC, AsyncAPI, A2A, and MCP protocol adapters; the host StandardCallPort contract alone is not an adapter implementation.
+- [ ] Provide a durable event-broker integration and verify checkpoint-before-ack, delivery, retry, and idempotency semantics against it.
+- [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation.
+- [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases.
+- [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
+- [ ] Complete suspend/resume and idempotency guarantees for every suspendable task and side-effecting recovery path.
+- [ ] Import and run every applicable official 1.0.0 Conformance Test Kit (CTK) scenario.
+- [ ] Add cross-product, deterministic concurrency, persistence/restart, and fuzz/property tests required by the conformance matrix.
+- [ ] Publish a generated Serverless Workflow 1.0.0 conformance report in CI.
+- [ ] Re-run the full required Python 3.13/3.14 test, security, lint/format, and distribution-build matrix after final conformance changes.
 
-- [ ] **Define backup, restore, and disaster-recovery procedures for user state.**
-  - **Required change:** Document backup and restore for `BRAVE_HOME`, secret/key files, sessions, marketplace state, and configuration. State that encrypted secrets are not recoverable without the relevant master key. Define safe backup handling and recovery tests.
-  - **Acceptance criteria:** A documented restore exercise recreates a test installation and verifies session and secret integrity without exposing secrets in logs.
-  - **Files:** new operations documentation, `docs/architecture/core-secrets.md`, `docs/architecture/sessions.md`.
-
-- [ ] **Add concurrency, failure-injection, and platform coverage for storage and process lifecycle.**
-  - **Required change:** Test simultaneous secret writes, marketplace installs, source-registry updates, ZIP extraction, browser startup/shutdown, cancellation, child-process failure, and corrupt persisted state. Run the supported Python range and operating systems in CI.
-  - **Acceptance criteria:** CI covers Python 3.11 and the newest supported Python version, plus the supported operating systems. Document platform-specific permission and process limitations.
-  - **Files:** tests across `src/` and `extensions/`, `.github/workflows/`, test documentation.
-
-- [ ] **Add a security disclosure policy and a clear license.**
-  - **Observed:** Root-level `SECURITY.md` and `LICENSE` were not present in the reviewed tree.
-  - **Required change:** Publish a private vulnerability-reporting path, response expectations, supported release/security-fix policy, and safe-harbor wording reviewed by the project owner. Add the intended project license after confirming ownership and distribution rights. Do not copy a license without confirming the correct grant.
-  - **Acceptance criteria:** GitHub displays the selected license and the repository has a security policy that tells researchers how to report vulnerabilities privately.
-  - **Files:** new `SECURITY.md`, new `LICENSE`, README links.
-
----
-
-## P2 — Documentation corrections and additions
-
-- [ ] **Correct the root README build and distribution descriptions.**
-  - **Observed:** The README says there are three monorepo distribution wheels but lists four SDK/core distributions. It omits `brave-agents-sdk`, although `bin/build.sh` builds that wheel alongside the other SDKs and core. The README's `--target core` inline comment also omits the agents SDK.
-  - **Required change:** State the correct number and list every distribution produced by the build. Update the command comments and explain which wheels are installed by the installer versus produced for extension developers.
-  - **Acceptance criteria:** README package lists match the current build output and package manifests.
-  - **Files:** `README.md`, `bin/build.sh`, `packaging/`.
-
-- [ ] **Fix the malformed and stale repository tree in README.md.**
-  - **Observed:** The `bin/` and `packaging/` entries are accidentally joined on one line. The tree also omits several current extension directories and does not accurately represent the current source and documentation layout.
-  - **Required change:** Regenerate or manually correct the tree. Include all first-party extensions and distinguish generated `output/` artifacts from maintained source.
-  - **Acceptance criteria:** Every listed path exists and all first-party extension directories are represented.
-  - **Files:** `README.md`.
-
-- [ ] **Bring repository architecture and foundational-extension inventory in sync with manifests.**
-  - **Observed:** `docs/architecture/repository-architecture.md` and `docs/architecture/foundational-extensions.md` describe a smaller extension set than the current repository tree. The package inventory is manually maintained and can drift.
-  - **Required change:** Inventory every shipped extension, its current version, capabilities, dependencies, configuration ownership, and documentation entry point from `extension.yaml` and `pyproject.toml`. Add the browser CDP, MCP, site-extender, and any other currently shipped extensions missing from the inventory. Prefer a generated table with a CI consistency check.
-  - **Acceptance criteria:** A CI test compares the documented extension inventory with discovered manifests and fails when a shipped extension is missing or a documented capability/version is stale.
-  - **Files:** `docs/architecture/repository-architecture.md`, `docs/architecture/foundational-extensions.md`, `docs/README.md`, extension manifests.
-
-- [ ] **Document the real catalog trust guarantees and marketplace install controls.**
-  - **Observed:** The marketplace documentation correctly says the public HMAC key does not prove who published a catalog. The separate proposed GPG ADR has not yet been implemented. The docs also describe wheel SHA-256 values, but the marketplace install path currently does not enforce them.
-  - **Required change:** Put the limitation prominently in the install guide, state that HMAC verification is not publisher authentication, and do not describe a catalog as trusted or publisher-verified until the asymmetric signing design ships. After implementation, document signer identity, trust-root provisioning, key rotation/revocation, artifact digest verification, rollback protection, and failure behavior.
-  - **Acceptance criteria:** The instructions do not overstate the security guarantee. Examples match the actual verifier and installation behavior.
-  - **Files:** `extensions/brave-marketplace/docs/README.md`, `README.md`, `docs/adr/adr-0023-*`, `docs/adr/adr-0024-*`.
-
-- [ ] **Update secrets documentation with the managed-key threat boundary and lifecycle guarantees.**
-  - **Required change:** Explain that a managed key stored next to the encrypted secrets file protects against casual disclosure of the encrypted file alone, not compromise of the same user account or host. Document backup/recovery, first-run race handling after it is fixed, file permission guarantees on each platform, and the fact that an unset timeout leaves the store unlocked until explicitly locked or process exit.
-  - **Acceptance criteria:** Users can distinguish encryption at rest from protection against local account compromise and can perform a tested recovery.
-  - **Files:** `docs/architecture/core-secrets.md`, `docs/architecture/sessions.md`.
-
-- [ ] **Document the privileged nature of extensions, harnesses, MCP servers, and browser automation.**
-  - **Required change:** Add trust prompts, privilege boundaries, secret exposure, executable approval, browser-profile access, network access, and residual risks to the extension and agents SDK guides. Clearly label which configuration values trigger local process execution.
-  - **Acceptance criteria:** A developer can identify which actions execute external code or expose browser/session data before enabling the capability.
-  - **Files:** `docs/architecture/core-extensions.md`, `docs/architecture/extension-guide.md`, `docs/architecture/agents-sdk.md`, browser CDP docs, `docs/README.md`.
-
-- [ ] **Add human-facing contributor, security, and operations navigation.**
-  - **Required change:** Add clear links from README/docs index to contribution workflow, security disclosure, supported Python/platform matrix, release policy, backup/restore, and threat model. Keep `AGENTS.md` as the agent-specific contract, not the only contributor entry point.
-  - **Acceptance criteria:** A new contributor can find setup, test commands, code review expectations, vulnerability reporting, license terms, and operational guidance from the top-level README.
-  - **Files:** `README.md`, `docs/README.md`, new contributor/security/operations pages.
-
-- [ ] **Reconcile ADR-0024 status after the signature implementation decision.**
-  - **Observed:** ADR-0024 is marked Proposed and describes a future GPG implementation. The running code still uses the public banner-keyed HMAC approach.
-  - **Required change:** Keep it Proposed while evaluating the implementation. Once a production signature design is implemented and verified, record the actual decision, mark ADR-0024 Accepted (or replace it with a more suitable ADR), mark ADR-0023 Superseded, and align implementation notes and marketplace docs. Do not mark it accepted before code, release workflow, migration, and tests ship together.
-  - **Acceptance criteria:** ADR status accurately describes production behavior and references the exact implementation and migration release.
-  - **Files:** `docs/adr/adr-0023-*`, `docs/adr/adr-0024-*`, marketplace and release docs.
+### PR #13 acceptance rule
+- [ ] Every applicable item in `docs/architecture/serverless-workflow-1.0.0-conformance.md` is complete or documented with a normative justification for being inapplicable/implementation-defined.
+- [ ] Official CTK is green and the conformance report is published.
+- [ ] All required CI/security/build gates pass on the final PR head SHA.
+- [ ] Only then convert PR #13 from Draft to Ready for Review; merge only with explicit project approval.
 
 ---
 
-## P3 — Repository hygiene and developer experience
+## Repository-wide TODO — pending revalidation
 
-- [ ] **Remove generated artifacts from version control and add ignore rules.**
-  - **Observed:** The tree contains a root `.coverage` file and a large tracked `docs/sphinx/_build/` output tree, including HTML, doctrees, indexes, and generated assets. A root `.gitignore` was not found in the reviewed tree.
-  - **Required change:** Remove generated coverage and Sphinx output from Git. Add ignore rules for `.coverage`, coverage reports, bytecode, virtual environments, build outputs, generated wheels/catalogs where appropriate, and Sphinx build directories. Preserve only intentionally versioned artifacts.
-  - **Acceptance criteria:** A clean build and test run leave no generated files in `git status` except explicitly documented outputs.
-  - **Files:** new `.gitignore`, remove tracked generated artifacts, build documentation.
+These findings are carried forward from an earlier static security and architecture review. They are not marked complete merely because PR #13 CI is green. Re-validate each against current `main` before implementation because the original review was performed against an earlier repository snapshot.
 
-- [ ] **Add automated documentation link and example validation.**
-  - **Required change:** Validate local Markdown links, command examples, manifest references, Sphinx warnings, and README package/version claims in CI. Where practical, generate command references from CLI metadata.
-  - **Acceptance criteria:** Broken local links and stale generated references fail CI. Documentation examples run in a clean environment.
-  - **Files:** documentation CI workflow, `docs/`, `README.md`.
+### P0 — trust boundaries
+- [ ] Replace the public banner-derived HMAC catalog scheme with publisher-authenticated signatures and an independently provisioned trust root; define identity policy, rotation, revocation, and recovery.
+- [ ] Establish and document the extension execution threat model. In-process extensions are privileged code, not a sandbox. Define trust/consent policy and a process-isolation roadmap.
 
-- [ ] **Add release reproducibility and artifact inventory checks.**
-  - **Required change:** Ensure the release build starts from a clean checkout, records exact toolchain/dependency versions, verifies wheel contents and metadata, and creates a machine-readable artifact inventory. Document how to reproduce a release locally.
-  - **Acceptance criteria:** Two clean builds from the same source and locked toolchain produce equivalent artifact contents, or any expected non-reproducible fields are documented.
-  - **Files:** `.github/workflows/tag-release-wheels.yml`, `bin/build.sh`, `bin/build-catalog.py`, release docs.
+### P1 — security and reliability
+- [ ] Preserve and verify marketplace artifact SHA-256 digests before downloaded artifacts are written or installed.
+- [ ] Harden catalog/artifact URL policy against SSRF, redirects to private destinations, HTTPS downgrade, cross-origin credential forwarding, and oversized responses.
+- [ ] Make HTTP caller identity host-controlled and non-spoofable; do not use caller-supplied names as authorization claims.
+- [ ] Harden ZIP extraction against traversal, symlinks, duplicate paths, zip bombs, concurrent extraction, and unsafe temporary paths.
+- [ ] Explicitly bind Chrome CDP to loopback, use an isolated profile, and reliably terminate the browser process tree.
+- [ ] Treat configured MCP server commands as privileged process execution; require trust approval, executable policy, scoped secrets, and resource limits.
+- [ ] Redact sensitive URL paths/query values from logs, TUI status, and exception output.
+- [ ] Make browser capture redaction fail closed for unknown/free-text values and sensitive path segments.
+- [ ] Pin GitHub Actions to immutable commit SHAs, minimize workflow/job permissions, and publish verifiable release provenance.
+- [ ] Validate catalog schemas strictly and prevent rollback/replay of stale catalog epochs.
+
+### P2 — operations and maintainability
+- [ ] Make managed master-key creation race-safe and protect secret-store read-modify-write operations across processes.
+- [ ] Use atomic, permission-restricted persistence for marketplace cache and registries; test crash recovery and concurrent updates.
+- [ ] Generate distribution dependency metadata from canonical package manifests or enforce a consistency check.
+- [ ] Add SBOM generation and a dependency/security maintenance policy with reviewed, expiring exceptions.
+- [ ] Document and test backup, restore, and disaster recovery for user state and secret keys.
+- [ ] Add failure-injection and concurrency coverage for storage, marketplace installation, ZIP extraction, browser lifecycle, process cancellation, and corrupt persisted state.
+- [ ] Reconcile README and architecture inventories with shipped distributions/extensions and add CI consistency checks.
+- [ ] Re-validate marketplace, secret-store, extension, harness, MCP, and browser security documentation against current code.
+- [ ] Add contributor, vulnerability disclosure, supported-platform, release, and operations navigation where still missing.
+
+### P3 — repository hygiene
+- [ ] Remove generated coverage/Sphinx/build artifacts from version control where they are not intentionally maintained; add appropriate ignore rules.
+- [ ] Add automated Markdown-link, documentation-example, manifest-reference, and Sphinx warning validation.
+- [ ] Add release reproducibility checks and a machine-readable artifact inventory.
 
 ---
 
-## Suggested execution order
+## Maintenance rules
 
-1. Complete the independent signature trust root and extension execution threat model (**P0**).
-2. Enforce artifact digests, URL/redirect policy, and non-spoofable caller identity (**P1**).
-3. Harden ZIP extraction, CDP exposure, MCP process execution, and sensitive logging/redaction (**P1**).
-4. Harden release workflow permissions, action pinning, and provenance (**P1**).
-5. Fix persistence concurrency, generated wheel metadata, security scanning, recovery, and test matrix (**P2**).
-6. Correct README and architecture inventories; align marketplace, secrets, agents, and ADR documentation with shipped behavior (**P2**).
-7. Remove generated artifacts and add documentation/release quality gates (**P3**).
-
-## Verification required before closing this review
-
-- [ ] Run the repository-mandated gates from `AGENTS.md`:
-  - `uv run --system-certs ruff check src tests extensions examples`
-  - `uv run --system-certs ruff format --check src tests extensions examples`
-  - `uv run --system-certs pytest -q`
-  - `./bin/build.sh --target core` and/or `./bin/build.sh --target extensions` for changes to the corresponding packaging/code paths.
-- [ ] Run security-focused tests for forged catalog signatures, artifact tampering, redirect/SSRF attempts, caller identity spoofing, malicious ZIPs, CDP binding, MCP command approval, secret-store races, and log redaction.
-- [ ] Inspect a real release and installed environment. Confirm signer identity, wheel digest enforcement, least-privilege workflow permissions, and the effective network/process isolation.
-- [ ] Update this file as items are completed. Link the implementing PR or commit beside each completed item.
-
-**Review disposition:** Do not treat the current public HMAC catalog verification as publisher authentication. Do not treat in-process extensions, harnesses, MCP servers, or CDP browser control as sandboxed capabilities. Complete the P0 trust-boundary work before positioning marketplace-installed code as trusted.
+1. Keep completed work grouped under its actual PR number. Never attribute one PR's work to another.
+2. For open PRs, distinguish implemented/CI-verified work from remaining requirements; CI green alone does not imply feature or specification completeness.
+3. Link each completed item to its implementing PR. Add commit or workflow-run links where useful.
+4. Re-check old repository-wide findings against current `main` before closing them; retain historical context if they no longer apply.
+5. Update this file in the same PR as the work it tracks whenever practical.
