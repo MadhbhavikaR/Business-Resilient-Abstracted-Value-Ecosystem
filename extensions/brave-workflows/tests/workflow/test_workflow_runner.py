@@ -1086,7 +1086,7 @@ def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_pa
             with self.lock:
                 self.requests.append(arguments)
             self.barrier.wait(timeout=5)
-            return {"status": "completed", "text": json.dumps({"title": arguments["prompt"]})}
+            return {"status": "completed", "text": json.dumps({"title": arguments["prompt"].split("\n\nReply with JSON only.", 1)[0]})}
 
     workflow = """document:
   dsl: "1.0.0"
