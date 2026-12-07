@@ -82,7 +82,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Active work — [PR #13 — Serverless Workflow 1.0.0 runtime migration](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13)
 
 **Branch:** `feat/serverless-workflow-v1-migration`  
-**Latest inspected PR head:** `57be759f65f63be01571dba8141651ec15a6c19b`  
+**Latest inspected PR head:** `caeaa42602d351c7f42369d663c3bec8cef685d4`  
 **State:** Open · Draft · not merged
 
 ### Completed implementation and CI fixes on PR #13
@@ -96,13 +96,14 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, and persisted competing-fork winners.
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues.
 - [x] Verify run [47822291792](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47822291792): all seven CI jobs passed on head `57be759`.
+- [ ] Verify structured Problem Details errors, reusable error/retry definitions, catch filters, and retry/backoff behavior on the latest head; run 47825205088 passed the Python 3.13 suite but failed Ruff formatting/lint.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
 
 - [ ] Complete runtime-expression conformance: secure host injection of `$secrets` and `$authorization`, complete descriptor shapes, typed-error HTTP mapping in host/API adapters, loose-mode edge cases, and normative CTK coverage remain open.
 - [ ] Complete semantics and cross-product coverage for all task kinds: nested/data-flow combinations, try/catch error definitions/filters, retry policy edge cases and jitter, timeout behavior, cancellation, and failure propagation.
-- [x] Add Problem Details error objects, reusable `use.errors` references, static `catch.errors.with` matching, catch aliases, retry-policy references, count/duration limits, per-attempt duration, constant/linear/exponential backoff, and cancellation/deadline-aware retry waits.
+- [ ] Add Problem Details error objects, reusable `use.errors` and `use.retries` references, static `catch.errors.with` matching, catch aliases, retry-policy conditions, count/duration limits, per-attempt duration, constant/linear/exponential backoff, and cancellation/deadline-aware retry waits (implementation pushed; CI verification pending).
 - [ ] Complete normative schema corpus, reusable component/reference validation, semantic constraints, and deterministic validation diagnostics.
 - [ ] Implement concrete OpenAPI, gRPC, AsyncAPI, A2A, and MCP protocol adapters; the host StandardCallPort contract alone is not an adapter implementation.
 - [ ] Provide a durable event-broker integration and verify checkpoint-before-ack, delivery, retry, and idempotency semantics against it.

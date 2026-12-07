@@ -323,7 +323,10 @@ class WorkflowTaskExecutor:
                             if isinstance(retry_limit, dict) and "duration" in retry_limit
                             else None
                         )
-                        if retry_duration is not None and time.monotonic() - retry_started + delay > retry_duration:
+                        if (
+                            retry_duration is not None
+                            and time.monotonic() - retry_started + delay > retry_duration
+                        ):
                             break
                         self._wait_for_retry(delay, name, scope)
                         attempt_duration = self._retry_attempt_duration(retry_policy)
@@ -373,8 +376,14 @@ class WorkflowTaskExecutor:
             error_definition = self._render_task_definition(error_definition, scope)
             if not isinstance(error_definition, dict):
                 raise WorkflowError(f"task '{name}' raise.error must resolve to an error object")
-            detail = str(error_definition.get("detail") or error_definition.get("title") or "workflow task raised")
-            instance = error_definition.get("instance") or f"/do/{str(name).replace('~', '~0').replace('/', '~1')}"
+            detail = str(
+                error_definition.get("detail")
+                or error_definition.get("title")
+                or "workflow task raised"
+            )
+            instance = error_definition.get("instance") or (
+                f"/do/{str(name).replace('~', '~0').replace('/', '~1')}"
+            )
             raise WorkflowError(
                 f"workflow task '{name}' raised: {detail}",
                 error_type=str(error_definition.get("type", WorkflowError.error_type)),

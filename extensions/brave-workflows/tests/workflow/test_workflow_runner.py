@@ -1563,3 +1563,51 @@ output:
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == 500
     assert len(harness.requests) == 2
+
+
+
+def test_try_resolves_reusable_retry_policy_and_evaluates_retry_condition(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: reusable-retry
+  version: "1.0.0"
+use:
+  retries:
+    retryOnce:
+      when: "${ $failure.status == 500 }"
+      delay: PT0S
+      backoff:
+        linear: {}
+      limit:
+        attempt:
+          count: 1
+do:
+  - guarded:
+      try:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "retry me"
+      catch:
+        errors:
+          with:
+            status: 500
+        as: failure
+        retry: retryOnce
+"""
+    (tmp_path / "reusable-retry.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("reusable-retry")
+    harness = ScriptedHarnessPort(
+        _HARNESS,
+        [
+            outcome("failed", error_message="temporary failure"),
+            outcome("completed", text="recovered"),
+        ],
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == 2
