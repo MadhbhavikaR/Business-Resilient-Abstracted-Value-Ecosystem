@@ -79,9 +79,7 @@ class WorkflowTaskExecutor:
         if not prefix and scope.get("_deadline") is None:
             workflow = scope.get("workflow", {}).get("definition", {})
             if isinstance(workflow, dict) and workflow.get("timeout") is not None:
-                scope["_deadline"] = self._task_deadline(
-                    "workflow", {"timeout": workflow["timeout"]}, scope
-                )
+                scope["_deadline"] = self._task_deadline("workflow", {"timeout": workflow["timeout"]}, scope)
         names: list[str] = []
         for item in tasks:
             if not isinstance(item, dict) or len(item) != 1:
