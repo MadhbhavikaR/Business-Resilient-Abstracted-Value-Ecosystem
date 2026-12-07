@@ -8,10 +8,10 @@ from typing import Any
 
 import jq
 
-_ROOT_UNSET = object()
-
 from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+_ROOT_UNSET = object()
 
 
 class TemplateRenderer:
@@ -65,7 +65,10 @@ class TemplateRenderer:
                 for key, item in value.items()
             }
         if isinstance(value, list):
-            return [self.render(item, scope, root=root, available_variables=available_variables) for item in value]
+            return [
+                self.render(item, scope, root=root, available_variables=available_variables)
+                for item in value
+            ]
         return value
 
     def _render_string(
@@ -111,7 +114,9 @@ class TemplateRenderer:
             and (allowed is None or name in allowed)
         }
         try:
-            results = jq.compile(expression, args=variables).input_value(scope if root is _ROOT_UNSET else root).all()
+            results = jq.compile(expression, args=variables).input_value(
+                scope if root is _ROOT_UNSET else root
+            ).all()
         except Exception as error:
             raise WorkflowExpressionError(f"invalid runtime expression '{expression}': {error}") from error
 

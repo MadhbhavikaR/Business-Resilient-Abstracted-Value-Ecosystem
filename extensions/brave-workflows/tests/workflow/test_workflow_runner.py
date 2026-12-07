@@ -474,7 +474,7 @@ do:
         - process:
             call: brave://harness/invoke
             with:
-              prompt: "${ .item }"
+              prompt: "${ $input }"
               outputSchema:
                 type: object
                 required: [title]
@@ -1426,7 +1426,7 @@ evaluate:
 do:
   - calculate:
       set:
-        topicLength: ".input.topic | length"
+        topicLength: ".topic | length"
 """
     (tmp_path / "loose-expressions.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loose-expressions")

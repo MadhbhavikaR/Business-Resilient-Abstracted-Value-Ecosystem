@@ -920,7 +920,9 @@ class WorkflowTaskExecutor:
                     expression,
                     scope,
                     root=output,
-                    available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+                    available_variables=(
+                "context", "input", "secrets", "task", "workflow", "runtime", "authorization"
+            ),
                 )
                 scope["task"]["output"] = copy.deepcopy(output)
                 if exposes_step:

@@ -129,7 +129,7 @@ def test_expression_failures_expose_specification_http_status() -> None:
 
     assert error.value.status_code == 400
 
- 
+
 def test_context_restricts_root_and_runtime_variables() -> None:
     scope = {
         "input": {"allowed": "task-input"},
