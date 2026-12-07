@@ -9,7 +9,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Latest BRAVE CI run: [run 47820964778](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47820964778), head `aca88bfa27170366296d64ed6340e7f7cd722c40`, FAILED. Security scans passed; Python 3.13 tests reported 2,089 passed, 3 failed, 1 skipped; Ruff reported two E501 lines in the task-tree executor. Distribution builds and Python 3.14 compatibility were skipped because the Python 3.13 gate failed; required aggregate result failed.
+- Latest completed BRAVE CI run: [run 47820964778](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47820964778), parent head `aca88bfa27170366296d64ed6340e7f7cd722c40`, FAILED. Security scans passed; Python 3.13 tests reported 2,089 passed, 3 failed, 1 skipped; Ruff reported two E501 lines in the task-tree executor. Distribution builds and Python 3.14 compatibility were skipped because the Python 3.13 gate failed; required aggregate result failed.
+- Current head `b41ecb0b7d8bc8ecdbc50430da8206263f5cebb3` contains the corresponding fixture/context and Ruff corrections. CI for this head is not yet verified.
 - Earlier run [47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47813679799) passed on older head `5fd0260`; it is historical evidence, not validation of the current head.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and official CTK execution remain open. Keep PR #13 Draft.
 - PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
@@ -81,7 +82,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Active work — [PR #13 — Serverless Workflow 1.0.0 runtime migration](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13)
 
 **Branch:** `feat/serverless-workflow-v1-migration`  
-**Head verified:** `aca88bfa27170366296d64ed6340e7f7cd722c40`  
+**Head verified:** `b41ecb0b7d8bc8ecdbc50430da8206263f5cebb3`  
 **State:** Open · Draft · not merged
 
 ### Completed implementation and CI fixes on PR #13
@@ -94,7 +95,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add core task/workflow input-output-export mappings, JSON Schema 2020-12 validation, workflow outputs, and basic flow directives.
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, and persisted competing-fork winners.
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues.
-- [x] Verify latest CI run [47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47813679799): all seven jobs succeeded — changed-path classification, dependency/Python security scans, Ruff lint/format, Python 3.13 tests, distribution builds, Python 3.14 compatibility, and required CI result.
+- [x] Historical validation: run [47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47813679799) passed all seven jobs on older head `5fd0260`; this is not evidence for the current head.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
