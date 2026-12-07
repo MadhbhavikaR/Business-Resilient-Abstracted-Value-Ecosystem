@@ -95,7 +95,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, and persisted competing-fork winners.
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues.
 - [x] Verify run [47822291792](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47822291792): all seven CI jobs passed on head `57be759`.
-- [ ] Verify structured Problem Details errors, reusable error/retry definitions, catch filters, and retry/backoff behavior on the latest head; run 47826107461 passed Python 3.13 (2,096 passed, 1 skipped), Python 3.14, and security, but Ruff failed one E501 line and distribution builds were skipped.
+- [ ] Verify structured Problem Details errors, reusable error/retry definitions, catch filters, and retry/backoff behavior on the latest head; run 47849820339 passed Python 3.13 (2,096 passed, 1 skipped), Python 3.14, security, and Ruff lint, but Ruff format identified two files and distribution builds were skipped.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
