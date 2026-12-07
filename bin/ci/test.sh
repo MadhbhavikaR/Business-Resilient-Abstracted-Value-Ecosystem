@@ -11,7 +11,10 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
-uv run --system-certs pytest -q -n 4 --dist loadfile
+# Keep the suite parallel, but identify individual tests and fail boundedly
+# when a worker gets stuck. The duration report highlights slow regressions.
+PYTEST_DIAGNOSTICS=(-vv --tb=short --durations=25 --timeout=120)
+uv run --system-certs pytest "${PYTEST_DIAGNOSTICS[@]}" -n 4 --dist loadfile
 if [[ "$RUN_MCP" == "yes" ]]; then
-  uv run --system-certs --project extensions/brave-mcp --group test pytest -q -n 4 --dist loadfile extensions/brave-mcp/tests
+  uv run --system-certs --project extensions/brave-mcp --group test pytest "${PYTEST_DIAGNOSTICS[@]}" -n 4 --dist loadfile extensions/brave-mcp/tests
 fi
