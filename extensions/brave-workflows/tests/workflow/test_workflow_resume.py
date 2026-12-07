@@ -254,10 +254,11 @@ def _interrupt_duration_wait(tmp_path: Path, definition, monkeypatch) -> dict:
     def interrupt_wait(_seconds: float) -> None:
         raise WorkflowCancelledError("simulated process interruption")
 
-    monkeypatch.setattr(task_tree_executor.time, "sleep", interrupt_wait)
-    result = _runner(ScriptedHarnessPort("fake", [])).run(
-        _request(tmp_path, definition, MemoryRunEventSink())
-    )
+    with monkeypatch.context() as interruption:
+        interruption.setattr(task_tree_executor.time, "sleep", interrupt_wait)
+        result = _runner(ScriptedHarnessPort("fake", [])).run(
+            _request(tmp_path, definition, MemoryRunEventSink())
+        )
     assert result.status is RunStatus.CANCELLED
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-resume")
     assert checkpoint is not None
