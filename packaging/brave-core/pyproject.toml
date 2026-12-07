@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "brave-core-sdk>=0.2.0,<0.3.0",
-    "cryptography>=50.0.1",
+    "cryptography>=50.0.2,<51",
     "pyte>=0.8.2",
     "pyyaml>=6.0.3,<7",
     "textual>=8.2.8",
