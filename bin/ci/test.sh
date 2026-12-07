@@ -11,7 +11,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
-uv run --system-certs pytest -q
+uv run --system-certs pytest -q -n 4 --dist loadfile
 if [[ "$RUN_MCP" == "yes" ]]; then
-  uv run --system-certs --project extensions/brave-mcp --group test pytest -q extensions/brave-mcp/tests
+  uv run --system-certs --project extensions/brave-mcp --group test pytest -q -n 4 --dist loadfile extensions/brave-mcp/tests
 fi
