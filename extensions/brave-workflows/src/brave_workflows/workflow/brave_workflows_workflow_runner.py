@@ -129,7 +129,12 @@ class WorkflowRunner:
             if task_tree_enabled and resume is None:
                 workflow_input = tree_document.get("input") or {}
                 if isinstance(workflow_input, dict) and "from" in workflow_input:
-                    workflow_scope["input"] = renderer.render(workflow_input["from"], workflow_scope)
+                    workflow_scope["input"] = renderer.render(
+                        workflow_input["from"],
+                        workflow_scope,
+                        root=request.inputs,
+                        available_variables=("secrets", "workflow", "runtime"),
+                    )
         except WorkflowError as error:
             return self._finish(
                 request,
@@ -214,7 +219,12 @@ class WorkflowRunner:
                 if isinstance(output_config, dict) and "as" in output_config:
                     output_scope = dict(workflow_scope)
                     output_scope["output"] = workflow_output
-                    workflow_output = renderer.render(output_config["as"], output_scope)
+                    workflow_output = renderer.render(
+                        output_config["as"],
+                        output_scope,
+                        root=workflow_output,
+                        available_variables=("context", "workflow", "runtime"),
+                    )
                 if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
                     WorkflowTaskExecutor._validate_schema(
                         workflow_output, output_config["schema"], "workflow output"

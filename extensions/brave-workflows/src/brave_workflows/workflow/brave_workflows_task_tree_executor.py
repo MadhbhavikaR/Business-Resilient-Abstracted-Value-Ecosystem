@@ -122,8 +122,22 @@ class WorkflowTaskExecutor:
             raw_input = copy.deepcopy(scope.get("input", scope["inputs"]))
             task_scope["input"] = copy.deepcopy(raw_input)
             task_scope["task"]["input"] = copy.deepcopy(raw_input)
+            input_config = body.get("input") or {}
+            if isinstance(input_config, dict) and "from" in input_config:
+                task_input = self._renderer.render(
+                    input_config["from"],
+                    task_scope,
+                    root=raw_input,
+                    available_variables=("context", "secrets", "task", "workflow", "runtime"),
+                )
+            else:
+                task_input = raw_input
+            if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
+                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
+            task_scope["input"] = copy.deepcopy(task_input)
+            task_scope["task"]["input"] = copy.deepcopy(task_input)
             if not self._condition(body.get("if"), task_scope):
-                self._apply_output_and_export(name, body, raw_input, task_scope)
+                self._apply_output_and_export(name, body, task_input, task_scope)
                 skipped_output = body.get("output") or {}
                 if isinstance(skipped_output, dict) and isinstance(skipped_output.get("schema"), dict):
                     self._validate_schema(
@@ -132,21 +146,12 @@ class WorkflowTaskExecutor:
                         f"task '{name}' output",
                     )
                 self._check_deadline(name, task_scope)
-                self._complete(path, name, raw_input, task_scope)
+                self._complete(path, name, task_input, task_scope)
                 scope["input"] = copy.deepcopy(task_scope["task"].get("output"))
                 scope.setdefault("task", {})["output"] = copy.deepcopy(task_scope["task"].get("output"))
                 self._consume_target_transitions(path, task_scope)
                 index += 1
                 continue
-            input_config = body.get("input") or {}
-            if isinstance(input_config, dict) and "from" in input_config:
-                task_input = self._renderer.render(input_config["from"], task_scope)
-            else:
-                task_input = raw_input
-            if isinstance(input_config, dict) and isinstance(input_config.get("schema"), dict):
-                self._validate_schema(task_input, input_config["schema"], f"task '{name}' input")
-            task_scope["input"] = copy.deepcopy(task_input)
-            task_scope["task"]["input"] = copy.deepcopy(task_input)
 
             task_kind = self._task_kind(body)
             operation_label = (
@@ -206,7 +211,7 @@ class WorkflowTaskExecutor:
             operation_name = task["call"]
             if not isinstance(operation_name, str):
                 raise WorkflowError(f"task '{name}' call target must be a string")
-            arguments = self._renderer.render(task.get("with", {}), scope)
+            arguments = self._render_task_definition(task.get("with", {}), scope)
             if not isinstance(arguments, dict):
                 raise WorkflowError(f"task '{name}' with must evaluate to an object")
             operation = self._parser.parse(operation_name)
@@ -226,7 +231,7 @@ class WorkflowTaskExecutor:
             return scope.get("task", {}).get("output"), self._directive(task) or directive
 
         if kind == "set":
-            values = self._renderer.render(task["set"], scope)
+            values = self._render_task_definition(task["set"], scope)
             if not isinstance(values, dict):
                 raise WorkflowError(f"task '{name}' set must evaluate to an object")
             scope["context"].update(copy.deepcopy(values))
@@ -255,7 +260,7 @@ class WorkflowTaskExecutor:
 
         if kind == "for":
             config = task["for"]
-            values = self._renderer.render(config["in"], scope)
+            values = self._render_task_definition(config["in"], scope)
             if not isinstance(values, list):
                 raise WorkflowError(f"task '{name}' for.in must evaluate to an array")
             each_name = str(config.get("each", "item"))
@@ -307,7 +312,7 @@ class WorkflowTaskExecutor:
             if isinstance(error, str):
                 message = error
             else:
-                message = str(self._renderer.render(error, scope))
+                message = str(self._render_task_definition(error, scope))
             raise WorkflowError(f"workflow task '{name}' raised: {message}")
 
         if kind == "wait":
@@ -396,7 +401,7 @@ class WorkflowTaskExecutor:
         port = self._environment.run_port
         if port is None:
             raise WorkflowError(f"task '{name}' uses run but no host run port is configured")
-        configuration = self._renderer.render(task.get("run", {}), scope)
+        configuration = self._render_task_definition(task.get("run", {}), scope)
         if not isinstance(configuration, dict):
             raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
         if configuration.get("await", True) is False:
@@ -451,7 +456,7 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"task '{name}' uses emit but no workflow event port is configured")
         config = task.get("emit", {})
         event_config = config.get("event", {}) if isinstance(config, dict) else {}
-        event = self._renderer.render(event_config.get("with", {}), scope)
+        event = self._render_task_definition(event_config.get("with", {}), scope)
         if not isinstance(event, dict):
             raise WorkflowError(f"task '{name}' emit.event.with must evaluate to an object")
         if not isinstance(event.get("source"), str) or not event["source"]:
@@ -669,15 +674,15 @@ class WorkflowTaskExecutor:
                 if not self._condition(expected, event_scope):
                     return False
                 continue
-            rendered = self._renderer.render(expected, event_scope)
+            rendered = self._render_task_definition(expected, event_scope)
             if actual != rendered:
                 return False
         for key, mapping in event_filter.get("correlate", {}).items():
             if not isinstance(mapping, dict) or "from" not in mapping:
                 return False
-            actual = self._renderer.render(mapping["from"], event_scope)
+            actual = self._render_task_definition(mapping["from"], event_scope)
             if "expect" in mapping:
-                expected = self._renderer.render(mapping["expect"], event_scope)
+                expected = self._render_task_definition(mapping["expect"], event_scope)
                 if actual != expected:
                     return False
             elif key in correlation:
@@ -911,13 +916,13 @@ class WorkflowTaskExecutor:
             if alias is not None:
                 scope["steps"][alias] = copy.deepcopy(output)
             else:
-                output = self._renderer.render(expression, scope)
+                output = self._renderer.render(expression, scope, root=output, available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"))
                 scope["task"]["output"] = copy.deepcopy(output)
                 if exposes_step:
                     scope["steps"][name] = copy.deepcopy(output)
         export_config = task.get("export") or {}
         if isinstance(export_config, dict) and "as" in export_config:
-            exported = self._renderer.render(export_config["as"], scope)
+            exported = self._renderer.render(export_config["as"], scope, root=scope["task"]["output"], available_variables=("context", "input", "output", "secrets", "task", "workflow", "runtime", "authorization"))
             if not isinstance(exported, dict):
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
             export_schema = export_config.get("schema")
@@ -948,8 +953,22 @@ class WorkflowTaskExecutor:
             raise WorkflowError("runtime condition must be a string expression")
         if not expression.strip().startswith("${") or not expression.strip().endswith("}"):
             raise WorkflowError("runtime condition must use strict ${...} expression syntax")
-        value = self._renderer.render(expression, scope)
+        value = self._renderer.render(
+            expression,
+            scope,
+            root=scope.get("input", scope.get("inputs")),
+            available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+        )
         return bool(value)
+
+    def _render_task_definition(self, value: Any, scope: dict[str, Any]) -> Any:
+        """Evaluate task-definition expressions using the task expression context."""
+        return self._renderer.render(
+            value,
+            scope,
+            root=scope.get("input", scope.get("inputs")),
+            available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+        )
 
     @staticmethod
     def _validate_schema(value: Any, schema: dict[str, Any], label: str) -> None:
