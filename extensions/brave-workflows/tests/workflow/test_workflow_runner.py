@@ -1021,6 +1021,7 @@ def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again
   namespace: brave
   name: listen-all-resume
   version: "1.0.0"
+timeout: PT0.05S
 do:
   - waitForBoth:
       listen:
@@ -1348,8 +1349,7 @@ def test_named_task_timeout_is_inherited_by_nested_tasks(tmp_path: Path) -> None
 use:
   timeouts:
     quick:
-      after:
-        seconds: 0.01
+      after: PT0.01S
 do:
   - bounded:
       timeout: quick
