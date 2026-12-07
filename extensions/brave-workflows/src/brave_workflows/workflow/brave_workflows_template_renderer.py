@@ -8,6 +8,8 @@ from typing import Any
 
 import jq
 
+_ROOT_UNSET = object()
+
 from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 
@@ -51,7 +53,7 @@ class TemplateRenderer:
         value: Any,
         scope: dict[str, Any],
         *,
-        root: Any = None,
+        root: Any = _ROOT_UNSET,
         available_variables: tuple[str, ...] | None = None,
     ) -> Any:
         """Render values with an optional spec-defined root and variable allow-list."""
@@ -82,7 +84,7 @@ class TemplateRenderer:
             except WorkflowError:
                 return text
         if len(spans) == 1 and spans[0] == (0, len(text)):
-            return self._evaluate(text[2:-1].strip(), scope)
+            return self._evaluate(text[2:-1].strip(), scope, root, available_variables)
 
         pieces: list[str] = []
         cursor = 0
@@ -109,7 +111,7 @@ class TemplateRenderer:
             and (allowed is None or name in allowed)
         }
         try:
-            results = jq.compile(expression, args=variables).input_value(scope if root is None else root).all()
+            results = jq.compile(expression, args=variables).input_value(scope if root is _ROOT_UNSET else root).all()
         except Exception as error:
             raise WorkflowExpressionError(f"invalid runtime expression '{expression}': {error}") from error
 
