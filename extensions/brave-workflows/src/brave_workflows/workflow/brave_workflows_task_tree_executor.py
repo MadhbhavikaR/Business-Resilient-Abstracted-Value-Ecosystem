@@ -916,14 +916,24 @@ class WorkflowTaskExecutor:
             if alias is not None:
                 scope["steps"][alias] = copy.deepcopy(output)
             else:
-                output = self._renderer.render(expression, scope, root=output, available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"))
+                output = self._renderer.render(
+                    expression,
+                    scope,
+                    root=output,
+                    available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+                )
                 scope["task"]["output"] = copy.deepcopy(output)
                 if exposes_step:
                     scope["steps"][name] = copy.deepcopy(output)
         export_config = task.get("export") or {}
         if isinstance(export_config, dict) and "as" in export_config:
             scope["output"] = copy.deepcopy(scope["task"]["output"])
-            exported = self._renderer.render(export_config["as"], scope, root=scope["task"]["output"], available_variables=("context", "input", "output", "secrets", "task", "workflow", "runtime", "authorization"))
+            exported = self._renderer.render(
+                export_config["as"],
+                scope,
+                root=scope["task"]["output"],
+                available_variables=("context", "input", "output", "secrets", "task", "workflow", "runtime", "authorization"),
+            )
             if not isinstance(exported, dict):
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
             export_schema = export_config.get("schema")
@@ -958,7 +968,7 @@ class WorkflowTaskExecutor:
             expression,
             scope,
             root=scope.get("input", scope.get("inputs")),
-            available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+            available_variables=("context", "input", "secrets", "task", "workflow", "runtime"),
         )
         return bool(value)
 
