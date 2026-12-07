@@ -62,6 +62,11 @@ class ExtensionDependency:
     @staticmethod
     def _build(name: str, version: str, source: str | None) -> "ExtensionDependency":
         normalized_name = name.strip()
+        if not normalized_name:
+            raise InvalidManifestError(
+                "dependency name must not be empty. fix: write the pin as '<name>==<version>', "
+                "for example 'catalog==1.0.0'"
+            )
         normalized_version = version.strip()
         if normalized_version.startswith("=="):
             normalized_version = normalized_version[2:].strip()
