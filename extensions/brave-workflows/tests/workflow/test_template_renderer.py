@@ -119,3 +119,12 @@ def test_workflow_evaluate_configuration_rejects_unknown_language() -> None:
 
     with pytest.raises(WorkflowError, match="unsupported runtime expression language"):
         TemplateRenderer.for_workflow({"language": "javascript", "mode": "strict"})
+
+
+def test_expression_failures_expose_specification_http_status() -> None:
+    from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
+
+    with pytest.raises(WorkflowExpressionError) as error:
+        TemplateRenderer().render("${ empty }", _SCOPE)
+
+    assert error.value.status_code == 400

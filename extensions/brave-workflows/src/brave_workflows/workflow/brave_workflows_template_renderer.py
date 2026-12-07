@@ -8,6 +8,7 @@ from typing import Any
 
 import jq
 
+from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 
 
@@ -84,11 +85,11 @@ class TemplateRenderer:
         try:
             results = jq.compile(expression, args=variables).input_value(scope).all()
         except Exception as error:
-            raise WorkflowError(f"invalid runtime expression '{expression}': {error}") from error
+            raise WorkflowExpressionError(f"invalid runtime expression '{expression}': {error}") from error
 
         if not results:
             if self._mode == "strict":
-                raise WorkflowError(f"runtime expression '{expression}' produced no result")
+                raise WorkflowExpressionError(f"runtime expression '{expression}' produced no result")
             return None
         if len(results) == 1:
             return results[0]
@@ -128,7 +129,7 @@ class TemplateRenderer:
                     depth -= 1
                 index += 1
             else:
-                raise WorkflowError(f"unterminated runtime expression in '{text}'")
+                raise WorkflowExpressionError(f"unterminated runtime expression in '{text}'")
 
     @staticmethod
     def _as_text(value: Any) -> str:
