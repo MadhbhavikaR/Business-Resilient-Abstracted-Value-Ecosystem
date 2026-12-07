@@ -10,11 +10,7 @@ _MAX_INITIALS = 4
 
 
 class CanvasMetrics:
-    """Compute node text and box size for one render.
-
-    Overview and compact nodes take one row. Normal and detailed nodes take a
-    box with a border and one blank cell on each side.
-    """
+    """Compute node text and box size for one render."""
 
     def __init__(
         self,
@@ -22,23 +18,17 @@ class CanvasMetrics:
         *,
         wrap_width: int = 24,
         wrap: bool = True,
+        padding: int = 1,
     ) -> None:
-        """Store the render settings.
-
-        Args:
-            detail: Detail level for every node.
-            wrap_width: Largest label line width in cells.
-            wrap: True wraps long lines. False cuts them with an ellipsis.
-
-        Raises:
-            ValueError: ``wrap_width`` is below 1.
-
-        """
+        """Store the render settings."""
         if wrap_width < 1:
             raise ValueError("wrap_width must be at least 1. fix: pass a width of 1 or more.")
+        if padding < 0:
+            raise ValueError("padding must be zero or greater. fix: pass a non-negative padding value.")
         self.detail = detail
         self.wrap_width = wrap_width
         self.wrap = wrap
+        self.padding = padding
 
     @property
     def is_row(self) -> bool:
@@ -66,7 +56,7 @@ class CanvasMetrics:
         if self.is_row:
             return CanvasText.width(lines[0]), 1
         inner = max(CanvasText.width(line) for line in lines)
-        return inner + 4, len(lines) + 2
+        return inner + 2 * self.padding + 2, len(lines) + 2
 
     def _fit(self, lines: tuple[str, ...]) -> list[str]:
         """Wrap or cut each line to the label width."""

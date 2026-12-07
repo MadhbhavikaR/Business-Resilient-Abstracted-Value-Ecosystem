@@ -16,27 +16,24 @@ from brave_tui.tui_canvas.brave_tui_canvas_ordering import CanvasOrdering
 from brave_tui.tui_canvas.brave_tui_canvas_piece_builder import CanvasPieceBuilder
 from brave_tui.tui_canvas.brave_tui_canvas_route_piece import CanvasRoutePiece
 from brave_tui.tui_canvas.brave_tui_canvas_subgraph_boxes import CanvasSubgraphBoxes
+from brave_tui.tui_canvas.brave_tui_canvas_text import CanvasText
 
 Point = tuple[int, int]
 _LABEL_OFFSET = 2
+_BASE_GAP = 4
 
 
 class CanvasLayoutEngine:
-    """Run the layered layout and return a ``CanvasLayout`` in output coordinates.
+    """Run the layered layout and return a CanvasLayout in output coordinates."""
 
-    The engine works in a top-down frame and maps the result to the requested
-    direction at the end. Sizes come from the caller. They already include
-    the detail level.
-    """
-
-    def layout(self, diagram: CanvasDiagram, sizes: dict[str, tuple[int, int]]) -> CanvasLayout:
-        """Return the positions of the nodes, subgraphs, edges, and labels.
-
-        Args:
-            diagram: Parsed diagram.
-            sizes: Output width and height of every node, keyed by node id.
-
-        """
+    def layout(
+        self,
+        diagram: CanvasDiagram,
+        sizes: dict[str, tuple[int, int]],
+        *,
+        horizontal_gap: int = _BASE_GAP,
+    ) -> CanvasLayout:
+        """Return the positions of the nodes, subgraphs, edges, and labels."""
         if not diagram.nodes:
             return CanvasLayout()
         graph = CanvasLayering().build(diagram)
@@ -49,7 +46,13 @@ class CanvasLayoutEngine:
         pad_c = {s: 2 * value for s, value in pad_f.items()}
         depth = max(pad_f.values(), default=0)
 
-        lefts = CanvasCrossPlacement(diagram, graph, tb, pad_c).place()
+        lefts = CanvasCrossPlacement(
+            diagram,
+            graph,
+            tb,
+            pad_c,
+            horizontal_gap=horizontal_gap,
+        ).place()
         pieces = CanvasPieceBuilder.build(graph, lefts, tb)
         lane_counts = [
             CanvasLaneAllocator.allocate([p for items in pieces.values() for p in items if p.gap == gap])
@@ -57,7 +60,10 @@ class CanvasLayoutEngine:
         ]
         thickness = [max(tb[n][1] for n in layer) for layer in graph.layers]
         tops, lane_base = CanvasFlowPlacement.place(
-            thickness, lane_counts, depth, self._label_rows(diagram, graph, pieces)
+            thickness,
+            lane_counts,
+            depth,
+            self._label_rows(diagram, graph, pieces),
         )
         routes = CanvasEdgeRouter.route(graph, pieces, tops, lane_base, tb)
         nodes = {n: CanvasBox(lefts[n], tops[graph.ranks[n]], *tb[n]) for n in diagram.nodes}
@@ -76,7 +82,7 @@ class CanvasLayoutEngine:
         layout = CanvasLayout(width=width, height=height, nodes=nodes, subgraphs=subgraphs, routes=routes)
         layout.labels = self._labels(diagram, layout)
         for x, _, text in layout.labels.values():
-            layout.width = max(layout.width, x + len(text))
+            layout.width = max(layout.width, x + CanvasText.width(text))
         layout.warnings = self._overlaps(diagram, layout)
         return layout
 
@@ -132,7 +138,7 @@ class CanvasLayoutEngine:
             if not edge.label or edge.index not in layout.routes:
                 continue
             text = " ".join(edge.label.split())
-            anchor = CanvasLayoutEngine._anchor(layout.routes[edge.index], len(text))
+            anchor = CanvasLayoutEngine._anchor(layout.routes[edge.index], CanvasText.width(text))
             labels[edge.index] = (anchor[0], anchor[1], text)
         return labels
 

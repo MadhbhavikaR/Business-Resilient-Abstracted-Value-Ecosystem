@@ -36,6 +36,7 @@ class DiagramCanvasWidget(Widget):
         Binding("tab", "cycle(1)", "Next node", show=False),
         Binding("shift+tab", "cycle(-1)", "Previous node", show=False),
         Binding("enter", "activate", "Inspect", show=False),
+        Binding("escape", "back", "Back", show=False),
         Binding("plus,equals_sign", "zoom(1)", "Zoom in", show=False),
         Binding("minus", "zoom(-1)", "Zoom out", show=False),
         Binding("r", "zoom(0)", "Reset zoom", show=False),
@@ -63,6 +64,7 @@ class DiagramCanvasWidget(Widget):
         self._offset_y = 0
         self._selection_handler: Callable[[str, bool], None] | None = None
         self._zoom_handler: Callable[[int], None] | None = None
+        self._back_handler: Callable[[], None] | None = None
 
     def set_selection_handler(self, handler: Callable[[str, bool], None] | None) -> None:
         """Call ``handler(key, activated)`` on every selection, in addition to the message.
@@ -72,6 +74,10 @@ class DiagramCanvasWidget(Widget):
 
         """
         self._selection_handler = handler
+
+    def set_back_handler(self, handler: Callable[[], None] | None) -> None:
+        """Call handler when Escape requests parent-context navigation."""
+        self._back_handler = handler
 
     def set_zoom_handler(self, handler: Callable[[int], None] | None) -> None:
         """Call ``handler(delta)`` on every zoom request. The caller changes the detail level.
@@ -143,6 +149,15 @@ class DiagramCanvasWidget(Widget):
             self._offset_x = self._fit(self._offset_x, region.x, region.right, width)
         if height > 0:
             self._offset_y = self._fit(self._offset_y, region.y, region.bottom, height)
+        self._clamp()
+        self.refresh()
+
+    def scroll_to(self, column: int, row: int) -> None:
+        """Set the viewport origin in terminal cells."""
+        if column < 0 or row < 0:
+            raise ValueError("viewport coordinates must be non-negative. fix: pass zero or greater.")
+        self._offset_x = column
+        self._offset_y = row
         self._clamp()
         self.refresh()
 
@@ -230,6 +245,11 @@ class DiagramCanvasWidget(Widget):
             self._post_selection(order[0])
             return
         self._post_selection(order[(order.index(self._selected) + step) % len(order)])
+
+    def action_back(self) -> None:
+        """Ask the caller to restore the parent context when one exists."""
+        if self._back_handler is not None:
+            self._back_handler()
 
     def action_activate(self) -> None:
         """Activate the selected region. The caller decides what that means."""

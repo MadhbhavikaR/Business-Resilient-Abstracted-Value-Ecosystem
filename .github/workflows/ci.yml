@@ -45,7 +45,7 @@ jobs:
           fetch-depth: 0
       - name: Detect changed paths
         id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         with:
           predicate-quantifier: some
           filters: |
@@ -99,7 +99,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
           python-version: "3.13"
@@ -117,12 +117,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
+      - name: Validate brave_tui extension
+        run: uv run --system-certs python -c "from brave_core_sdk.extension_cli.extension_command_router import main; raise SystemExit(main(['extension', 'validate', 'extensions/brave_tui']))"
       - name: Run tests
         run: |
           if [[ "${{ needs.changes.outputs.mcp }}" == "true" || "${{ needs.changes.outputs.full }}" == "true" ]]; then
@@ -140,7 +142,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
           python-version: "3.14"
@@ -157,7 +159,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
           python-version: "3.13"
@@ -168,13 +170,13 @@ jobs:
   build:
     name: Build distributions
     needs: [changes, lint, tests]
-    if: (needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
+    if: (needs.changes.outputs.python == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.full == 'true') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
           python-version: "3.13"
@@ -220,7 +222,7 @@ jobs:
             [[ "$COMPATIBILITY" == success ]] || { echo "::error::Python compatibility checks did not pass"; exit 1; }
             [[ "$SECURITY" == success ]] || { echo "::error::Security checks did not pass"; exit 1; }
           fi
-          if [[ "$PACKAGING" == true || "$FULL" == true ]]; then
+          if [[ "$PYTHON" == true || "$PACKAGING" == true || "$FULL" == true ]]; then
             [[ "$BUILD" == success ]] || { echo "::error::Distribution build did not pass"; exit 1; }
           fi
           echo "All applicable checks passed."

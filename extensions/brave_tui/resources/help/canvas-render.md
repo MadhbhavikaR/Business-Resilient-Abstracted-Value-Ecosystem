@@ -2,7 +2,7 @@
 
 ## Synopsis
 
-`brave exec --extension extensions/brave_tui canvas:render --file <path> [--zoom auto|overview|compact|normal|detailed] [--width <cells>] [--height <rows>] [--theme default|monochrome|ascii|high-contrast] [--ascii true|false] [--color auto|always|never] [--wrap true|false] [--layout layered] [--direction source|TB|BT|LR|RL] [--encoding <codec>] [--json]`
+`brave exec --extension extensions/brave_tui canvas:render --file <path> [--zoom auto|overview|compact|normal|detailed] [--width <cells>] [--height <rows>] [--theme default|monochrome|ascii|high-contrast] [--ascii true|false] [--arrow-style filled|open|chevron] [--color auto|always|never] [--wrap true|false] [--layout layered] [--direction source|TB|BT|LR|RL] [--encoding <codec>] [--json]`
 
 ## Description
 
@@ -22,6 +22,7 @@ The command prints a `warning:` line for each non-fatal notice. A diagram with m
 | `--height` | integer | none (no limit) | 1 or more | no |
 | `--theme` | choice | `canvas_default_theme` setting, `default` | `default`, `monochrome`, `ascii`, `high-contrast` | no |
 | `--ascii` | choice | `false` | `true`, `false` | no |
+| `--arrow-style` | choice | `filled` | `filled`, `open`, `chevron` | no |
 | `--color` | choice | `auto` | `auto`, `always`, `never` | no |
 | `--wrap` | choice | `true` | `true`, `false` | no |
 | `--layout` | choice | `layered` | `layered` | no |
@@ -37,6 +38,7 @@ The settings `canvas_default_zoom` and `canvas_default_theme` in `config.yaml` s
 |---|---|---|
 | Zoom | `auto` or one level | `auto` tries `normal`, then `compact`, then `overview`. It uses the first level that fits `--width` and `--height`. A single level renders at that level or fails. |
 | Glyphs | `--ascii false` or `--ascii true` | Unicode box characters and arrows, or only ASCII characters. |
+| Arrowhead | `filled`, `open`, `chevron` | Selects the Unicode arrowhead shape without changing edge direction. ASCII uses `>`, `<`, `^`, and `v`. |
 | Color | `auto`, `always`, `never` | `auto` adds color only when standard output is a terminal. `always` adds ANSI color. `never` adds no color. |
 | Theme | 4 values | Sets the color palette and styles. |
 | Wrap | `true` or `false` | `true` wraps long labels over lines. `false` cuts them with an ellipsis. |
@@ -75,11 +77,10 @@ The axes multiply. For example, 5 zoom values × 2 glyph sets × 3 color modes �
 
 ## Limits
 
-- Supported types: `flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, and `sequenceDiagram`.
+- Supported types: ``flowchart` or `graph`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `sequenceDiagram`, `mindmap`, `architecture-beta`, and `block-beta`.
 - A sequence diagram ignores `--zoom` and `--layout`. It rejects `--direction` other than `source`.
 - Only the `layered` layout exists.
-- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners.
-- Wide East Asian characters can misalign the diagram.
+- Shapes `{}` (diamond) and `{{}}` (hexagon) draw with square corners. Mindmap, architecture, and block components use stable semantic IDs and the same graph renderer as flowcharts. Block columns and spacer directives are advisory and are not reproduced exactly. Timeline, gantt, and kanban use a render-only text layout; they do not have interactive graph geometry.
 - The command has no output file or search option.
 - The interactive viewer is in [canvas:tui](canvas-tui.md).
 

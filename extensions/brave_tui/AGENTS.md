@@ -8,7 +8,7 @@ Owns the command center: the shell, the dashboard, the event bus for the TUI, an
 - `src/brave_tui/tui_runtime_pkg/`: runtime, session controller, built-in commands, and workers.
 - `src/brave_tui/tui_events/`, `tui_state/`, `tui_surfaces/`, `tui_notifications/`, `tui_models/`, `tui_interaction/`: domain packages.
 - `src/brave_tui/services/`: runtime services.
-- `src/brave_tui/tui_canvas/`: Mermaid flowchart parser, layout, renderer, the `canvas:render`, `canvas:validate`, and `canvas:tui` commands, and the viewer app. The viewer uses the generic widget in `src/brave_tui_sdk/screen_components/diagram_canvas/`.
+- `src/brave_tui/tui_canvas/`: Mermaid flowchart, state, ER, class, sequence, mindmap, architecture, block, timeline, gantt, and kanban parsers and renderers, the `canvas:render`, `canvas:validate`, and `canvas:tui` commands, and the viewer app. The viewer uses the generic widget in `src/brave_tui_sdk/screen_components/diagram_canvas/`.
 - `src/brave_tui/tui_control/`: the local control socket for a running TUI. It serves the `tui:screen`, `tui:keys`, and `tui:command` commands.
 
 ## Local Contracts
