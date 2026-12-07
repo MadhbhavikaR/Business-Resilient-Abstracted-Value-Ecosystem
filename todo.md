@@ -9,9 +9,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Latest completed BRAVE CI run: [run 47820964778](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47820964778), parent head `aca88bfa27170366296d64ed6340e7f7cd722c40`, FAILED. Security scans passed; Python 3.13 tests reported 2,089 passed, 3 failed, 1 skipped; Ruff reported two E501 lines in the task-tree executor. Distribution builds and Python 3.14 compatibility were skipped because the Python 3.13 gate failed; required aggregate result failed.
-- Current head `b41ecb0b7d8bc8ecdbc50430da8206263f5cebb3` contains the corresponding fixture/context and Ruff corrections. CI for this head is not yet verified.
-- Earlier run [47813679799](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47813679799) passed on older head `5fd0260`; it is historical evidence, not validation of the current head.
+- Latest completed full BRAVE CI run: [run 47822291792](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47822291792), head `57be759f65f63be01571dba8141651ec15a6c19b`, passed all seven jobs including Python 3.13 (2,092 passed, 1 skipped), Python 3.14, security, Ruff, builds, and aggregate result.
+- Current implementation validation: run [47825683552](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47825683552) on parent head `a26cd704db07e284551584981e04ff094cad5a6c` passed security scans; Python 3.13 was still running at last inspection. Ruff lint passed but formatting failed on two files; this follow-up corrects those format findings. The latest head requires its own CI result.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and official CTK execution remain open. Keep PR #13 Draft.
 - PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
 
@@ -82,7 +81,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Active work — [PR #13 — Serverless Workflow 1.0.0 runtime migration](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13)
 
 **Branch:** `feat/serverless-workflow-v1-migration`  
-**Latest inspected PR head:** `caeaa42602d351c7f42369d663c3bec8cef685d4`  
+**Head:** `feat/serverless-workflow-v1-migration` (PR #13; see PR metadata for the exact tip SHA)  
 **State:** Open · Draft · not merged
 
 ### Completed implementation and CI fixes on PR #13
@@ -96,7 +95,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, and persisted competing-fork winners.
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues.
 - [x] Verify run [47822291792](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/47822291792): all seven CI jobs passed on head `57be759`.
-- [ ] Verify structured Problem Details errors, reusable error/retry definitions, catch filters, and retry/backoff behavior on the latest head; run 47825205088 passed the Python 3.13 suite but failed Ruff formatting/lint.
+- [ ] Verify structured Problem Details errors, reusable error/retry definitions, catch filters, and retry/backoff behavior on the latest head; run 47825205088 passed the Python 3.13 suite (2,095 passed, 1 skipped) but failed Ruff lint, and run 47825683552 passed lint checks but failed formatting (two files).
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.

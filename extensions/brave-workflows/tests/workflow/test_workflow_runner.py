@@ -1438,7 +1438,6 @@ do:
     assert result.output == {"topicLength": 5}
 
 
-
 def test_try_catches_structured_named_error_using_static_filter(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
