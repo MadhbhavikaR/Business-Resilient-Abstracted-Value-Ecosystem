@@ -68,7 +68,9 @@ class WorkflowTaskExecutor:
         """Return completed task paths for checkpoint persistence."""
         return set(self._completed_paths)
 
-    def execute(self, tasks: Any, scope: dict[str, Any], prefix: str = "") -> str:
+    def execute(
+        self, tasks: Any, scope: dict[str, Any], prefix: str = "", *, single_task_path: bool = False
+    ) -> str:
         """Execute a named task list; return continue, exit, or end."""
         if not isinstance(tasks, list):
             raise WorkflowError("task list must be an array of named task objects")
@@ -89,7 +91,7 @@ class WorkflowTaskExecutor:
             self._check_deadline("task list", scope)
             item = tasks[index]
             name, body = next(iter(item.items()))
-            path = f"{prefix}/{index}" if prefix else str(index)
+            path = prefix if single_task_path and len(tasks) == 1 else (f"{prefix}/{index}" if prefix else str(index))
             if path in self._completed_paths:
                 scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
                 transition = scope["taskTransitions"].get(path)
@@ -775,7 +777,7 @@ class WorkflowTaskExecutor:
                 completed_paths=set(restored_paths),
             )
             executor_holder["executor"] = branch_executor
-            branch_executor.execute([branches[index]], branch_scope, branch_path)
+            branch_executor.execute([branches[index]], branch_scope, branch_path, single_task_path=True)
             with checkpoint_lock:
                 fork_progress.setdefault(path, {})[str(index)] = {
                     "scope": self._snapshot_scope(branch_scope),
