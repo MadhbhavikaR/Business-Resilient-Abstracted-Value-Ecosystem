@@ -35,6 +35,11 @@ class CopilotHarnessExtension(HarnessExtension):
             )
         self._mode = CopilotModeCommand(self._adapter)
 
+    def on_stop(self) -> None:
+        """Stop the persistent Copilot process during extension shutdown."""
+        if self._adapter is not None:
+            self._adapter.close()
+
     def provide_services(self, context: object) -> dict[str, object]:
         """Export the harness service and register the ``/copilot`` commands when a TUI exists."""
         services = super().provide_services(context)
