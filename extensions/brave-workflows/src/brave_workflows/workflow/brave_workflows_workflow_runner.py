@@ -113,11 +113,8 @@ class WorkflowRunner:
         task_tree_enabled = isinstance(tree_document, dict) and isinstance(tree_document.get("do"), list)
         if task_tree_enabled:
             workflow_input = tree_document.get("input") or {}
-            if isinstance(workflow_input, dict):
-                if isinstance(workflow_input.get("schema"), dict):
-                    workflow_scope["workflowInputSchema"] = workflow_input["schema"]
-                if resume is None and "from" in workflow_input:
-                    workflow_scope["input"] = self._renderer.render(workflow_input["from"], workflow_scope)
+            if isinstance(workflow_input, dict) and isinstance(workflow_input.get("schema"), dict):
+                workflow_scope["workflowInputSchema"] = workflow_input["schema"]
         if (
             task_tree_enabled
             and resume is not None
@@ -126,6 +123,25 @@ class WorkflowRunner:
         ):
             task_tree_enabled = False
         cursor = RunCursor(RunPosition(None, 0))
+        evaluate_config = tree_document.get("evaluate") if isinstance(tree_document, dict) else None
+        try:
+            renderer = TemplateRenderer.for_workflow(evaluate_config)
+            if task_tree_enabled and resume is None:
+                workflow_input = tree_document.get("input") or {}
+                if isinstance(workflow_input, dict) and "from" in workflow_input:
+                    workflow_scope["input"] = renderer.render(workflow_input["from"], workflow_scope)
+        except WorkflowError as error:
+            return self._finish(
+                request,
+                machine,
+                context,
+                emitter,
+                cursor,
+                RunStatus.FAILED,
+                str(error),
+                completed_paths if task_tree_enabled else None,
+                workflow_scope if task_tree_enabled else None,
+            )
         self._checkpoint(
             request,
             RunStatus.RUNNING,
@@ -180,7 +196,7 @@ class WorkflowRunner:
             if task_tree_enabled:
                 executor = WorkflowTaskExecutor(
                     handlers=self._handlers,
-                    renderer=self._renderer,
+                    renderer=renderer,
                     parser=self._parser,
                     environment=env,
                     on_checkpoint=on_task_checkpoint,
@@ -198,7 +214,7 @@ class WorkflowRunner:
                 if isinstance(output_config, dict) and "as" in output_config:
                     output_scope = dict(workflow_scope)
                     output_scope["output"] = workflow_output
-                    workflow_output = self._renderer.render(output_config["as"], output_scope)
+                    workflow_output = renderer.render(output_config["as"], output_scope)
                 if isinstance(output_config, dict) and isinstance(output_config.get("schema"), dict):
                     WorkflowTaskExecutor._validate_schema(
                         workflow_output, output_config["schema"], "workflow output"
@@ -206,7 +222,7 @@ class WorkflowRunner:
                 workflow_scope["output"] = workflow_output
             else:
                 graph = WorkflowGraph(request.definition)
-                builder = StepCallBuilder(graph, self._renderer, self._parser)
+                builder = StepCallBuilder(graph, renderer, self._parser)
                 legacy_cursor = RunCursor(
                     RunPosition(graph.start_state, 0) if resume is None else resume.position
                 )

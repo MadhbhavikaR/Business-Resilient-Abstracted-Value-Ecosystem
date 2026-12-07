@@ -87,3 +87,35 @@ def test_unterminated_expression_fails() -> None:
 
     with pytest.raises(WorkflowError, match="unterminated runtime expression"):
         TemplateRenderer().render("${ .inputs.topic", _SCOPE)
+
+
+def test_loose_mode_evaluates_unwrapped_jq_expressions() -> None:
+    renderer = TemplateRenderer(mode="loose")
+
+    assert renderer.render(".inputs.count + 2", _SCOPE) == 5
+    assert renderer.render(".inputs.topic | ascii_downcase", _SCOPE) == "brave"
+
+
+def test_loose_mode_preserves_values_that_are_not_valid_jq() -> None:
+    renderer = TemplateRenderer(mode="loose")
+
+    assert renderer.render("ordinary descriptive text", _SCOPE) == "ordinary descriptive text"
+
+
+def test_strict_mode_does_not_evaluate_unwrapped_values() -> None:
+    expression = ".inputs.count + 2"
+
+    assert TemplateRenderer(mode="strict").render(expression, _SCOPE) == expression
+
+
+def test_workflow_evaluate_configuration_selects_jq_mode() -> None:
+    renderer = TemplateRenderer.for_workflow({"language": "jq", "mode": "loose"})
+
+    assert renderer.render(".inputs.count + 1", _SCOPE) == 4
+
+
+def test_workflow_evaluate_configuration_rejects_unknown_language() -> None:
+    from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+    with pytest.raises(WorkflowError, match="unsupported runtime expression language"):
+        TemplateRenderer.for_workflow({"language": "javascript", "mode": "strict"})

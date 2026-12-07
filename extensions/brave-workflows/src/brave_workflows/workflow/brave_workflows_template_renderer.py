@@ -21,10 +21,29 @@ class TemplateRenderer:
     semantics.
     """
 
-    def __init__(self, mode: str = "strict") -> None:
+    def __init__(self, mode: str = "strict", language: str = "jq") -> None:
         if mode not in {"strict", "loose"}:
             raise ValueError("expression mode must be 'strict' or 'loose'")
+        if language != "jq":
+            raise ValueError(f"unsupported runtime expression language: {language!r}")
         self._mode = mode
+        self._language = language
+
+    @classmethod
+    def for_workflow(cls, evaluate: Any = None) -> TemplateRenderer:
+        """Create a renderer from the workflow's evaluate configuration."""
+        if evaluate is None:
+            return cls()
+        if not isinstance(evaluate, dict):
+            raise WorkflowError("workflow evaluate must be an object")
+        language = evaluate.get("language", "jq")
+        mode = evaluate.get("mode", "strict")
+        if not isinstance(language, str) or not isinstance(mode, str):
+            raise WorkflowError("workflow evaluate.language and evaluate.mode must be strings")
+        try:
+            return cls(mode=mode, language=language)
+        except ValueError as error:
+            raise WorkflowError(str(error)) from error
 
     def render(self, value: Any, scope: dict[str, Any]) -> Any:
         """Return a recursively rendered copy of a JSON-compatible value."""
@@ -39,7 +58,12 @@ class TemplateRenderer:
     def _render_string(self, text: str, scope: dict[str, Any]) -> Any:
         spans = self._expression_spans(text)
         if not spans:
-            return text
+            if self._mode == "strict":
+                return text
+            try:
+                return self._evaluate(text, scope)
+            except WorkflowError:
+                return text
         if len(spans) == 1 and spans[0] == (0, len(text)):
             return self._evaluate(text[2:-1].strip(), scope)
 

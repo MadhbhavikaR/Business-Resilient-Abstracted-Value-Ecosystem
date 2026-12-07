@@ -1412,3 +1412,27 @@ def test_iso_8601_duration_rejects_invalid_values() -> None:
         except WorkflowError:
             continue
         raise AssertionError(f"invalid duration was accepted: {value!r}")
+
+
+def test_workflow_evaluate_loose_mode_applies_to_task_values(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loose-expressions
+  version: "1.0.0"
+evaluate:
+  language: jq
+  mode: loose
+do:
+  - calculate:
+      set:
+        topicLength: ".input.topic | length"
+"""
+    (tmp_path / "loose-expressions.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loose-expressions")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == {"topicLength": 5}
