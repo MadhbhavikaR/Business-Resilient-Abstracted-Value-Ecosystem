@@ -171,6 +171,25 @@ def brave_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return home
 
 
+@pytest.fixture(autouse=True)
+def stop_fake_copilot_processes(monkeypatch: pytest.MonkeyPatch):
+    """Stop every fake ACP process started by one test."""
+    from brave_harness_copilot.brave_harness_copilot_acp_adapter import CopilotAcpAdapter
+
+    clients = []
+    start_client = CopilotAcpAdapter._start_client
+
+    def track_client(adapter):
+        client = start_client(adapter)
+        clients.append(client)
+        return client
+
+    monkeypatch.setattr(CopilotAcpAdapter, "_start_client", track_client)
+    yield
+    for client in reversed(clients):
+        client.stop()
+
+
 @pytest.fixture
 def fake_copilot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], str]:
     """Return a factory. It writes an executable fake ``copilot --acp`` for a mode and returns its path.
