@@ -12,7 +12,7 @@ do:
   - draft:
       call: brave://harness/invoke
       with:
-        prompt: "Write a summary of ${ .inputs.topic } in at most ${ .inputs.max_words } words. Reply with a JSON object that has the keys title and summary."
+        prompt: "Write a summary of ${ .topic } in at most ${ .max_words } words. Reply with a JSON object that has the keys title and summary."
         outputSchema:
           type: object
           required: [title, summary]
@@ -27,7 +27,7 @@ do:
   - verify:
       call: brave://validate/json-schema
       with:
-        value: "${ .steps.draft.data }"
+        value: "${ .data }"
         schema:
           type: object
           required: [title, summary]

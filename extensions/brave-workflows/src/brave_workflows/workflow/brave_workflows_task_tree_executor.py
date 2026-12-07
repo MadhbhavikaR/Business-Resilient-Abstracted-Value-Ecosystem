@@ -921,8 +921,14 @@ class WorkflowTaskExecutor:
                     scope,
                     root=output,
                     available_variables=(
-                "context", "input", "secrets", "task", "workflow", "runtime", "authorization"
-            ),
+                        "context",
+                        "input",
+                        "secrets",
+                        "task",
+                        "workflow",
+                        "runtime",
+                        "authorization",
+                    ),
                 )
                 scope["task"]["output"] = copy.deepcopy(output)
                 if exposes_step:
@@ -934,7 +940,16 @@ class WorkflowTaskExecutor:
                 export_config["as"],
                 scope,
                 root=scope["task"]["output"],
-                available_variables=("context", "input", "output", "secrets", "task", "workflow", "runtime", "authorization"),
+                available_variables=(
+                    "context",
+                    "input",
+                    "output",
+                    "secrets",
+                    "task",
+                    "workflow",
+                    "runtime",
+                    "authorization",
+                ),
             )
             if not isinstance(exported, dict):
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")
@@ -980,7 +995,15 @@ class WorkflowTaskExecutor:
             value,
             scope,
             root=scope.get("input", scope.get("inputs")),
-            available_variables=("context", "input", "secrets", "task", "workflow", "runtime", "authorization"),
+            available_variables=(
+                "context",
+                "input",
+                "secrets",
+                "task",
+                "workflow",
+                "runtime",
+                "authorization",
+            ),
         )
 
     @staticmethod
