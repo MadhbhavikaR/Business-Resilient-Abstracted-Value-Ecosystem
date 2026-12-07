@@ -76,6 +76,12 @@ class WorkflowTaskExecutor:
             raise WorkflowError("task list must be an array of named task objects")
         if not prefix and isinstance(scope.get("workflowInputSchema"), dict):
             self._validate_schema(scope.get("input"), scope["workflowInputSchema"], "workflow input")
+        if not prefix and scope.get("_deadline") is None:
+            workflow = scope.get("workflow", {}).get("definition", {})
+            if isinstance(workflow, dict) and workflow.get("timeout") is not None:
+                scope["_deadline"] = self._task_deadline(
+                    "workflow", {"timeout": workflow["timeout"]}, scope
+                )
         names: list[str] = []
         for item in tasks:
             if not isinstance(item, dict) or len(item) != 1:
