@@ -66,8 +66,7 @@ class TemplateRenderer:
             }
         if isinstance(value, list):
             return [
-                self.render(item, scope, root=root, available_variables=available_variables)
-                for item in value
+                self.render(item, scope, root=root, available_variables=available_variables) for item in value
             ]
         return value
 
@@ -110,13 +109,14 @@ class TemplateRenderer:
         variables = {
             name: value
             for name, value in scope.items()
-            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)
-            and (allowed is None or name in allowed)
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) and (allowed is None or name in allowed)
         }
         try:
-            results = jq.compile(expression, args=variables).input_value(
-                scope if root is _ROOT_UNSET else root
-            ).all()
+            results = (
+                jq.compile(expression, args=variables)
+                .input_value(scope if root is _ROOT_UNSET else root)
+                .all()
+            )
         except Exception as error:
             raise WorkflowExpressionError(f"invalid runtime expression '{expression}': {error}") from error
 

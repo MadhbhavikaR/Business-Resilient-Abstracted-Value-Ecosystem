@@ -101,7 +101,9 @@ class WorkflowTaskExecutor:
                 else (f"{prefix}/{index}" if prefix else str(index))
             )
             if path in self._completed_paths:
-                scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
+                completed_output = copy.deepcopy(scope["taskResults"].get(path))
+                scope.setdefault("task", {})["output"] = copy.deepcopy(completed_output)
+                scope["input"] = copy.deepcopy(completed_output)
                 transition = scope["taskTransitions"].get(path)
                 if transition is not None:
                     target_index = int(transition.rsplit("/", 1)[-1])

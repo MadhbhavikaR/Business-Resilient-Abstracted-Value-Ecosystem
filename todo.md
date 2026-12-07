@@ -82,7 +82,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Active work — [PR #13 — Serverless Workflow 1.0.0 runtime migration](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13)
 
 **Branch:** `feat/serverless-workflow-v1-migration`  
-**Head verified:** `b41ecb0b7d8bc8ecdbc50430da8206263f5cebb3`  
+**Latest inspected PR head:** `2a961a9f4cdb31bba4d489865ffec6fd15735ecc`  
 **State:** Open · Draft · not merged
 
 ### Completed implementation and CI fixes on PR #13

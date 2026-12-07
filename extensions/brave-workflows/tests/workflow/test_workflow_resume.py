@@ -30,13 +30,10 @@ document:
   name: two-state
   version: "1.0.0"
 do:
-  - RememberTopic:
-      set:
-        topic: "${ .topic }"
   - Draft:
       call: brave://harness/invoke
       with:
-        prompt: "Draft ${ $context.topic }"
+        prompt: "Draft ${ .topic }"
         outputSchema:
           type: object
           required: [title]
@@ -45,6 +42,8 @@ do:
               type: string
       output:
         as: "${ .steps.Draft }"
+      export:
+        as: "${ {topic: $input.topic} }"
   - Publish:
       call: brave://harness/invoke
       with:
@@ -125,7 +124,7 @@ def test_timed_out_run_checkpoint_holds_position_and_completed_steps(tmp_path: P
     assert checkpoint["status"] == RunStatus.TIMED_OUT.value
     assert checkpoint["inputs"] == {"topic": "BRAVE"}
     assert checkpoint["position"] == {"stateName": None, "actionIndex": 0}
-    assert checkpoint["completedTaskPaths"] == ["0", "1"]
+    assert checkpoint["completedTaskPaths"] == ["0"]
     assert set(checkpoint["steps"]) == {"Draft"}
 
 

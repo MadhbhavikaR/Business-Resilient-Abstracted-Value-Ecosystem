@@ -143,15 +143,12 @@ def test_context_restricts_root_and_runtime_variables() -> None:
     renderer = TemplateRenderer()
     allowed = ("context", "input", "task", "workflow", "runtime")
 
-    assert renderer.render(
-        "${ .allowed }", scope, root=scope["input"], available_variables=allowed
-    ) == "task-input"
-    assert renderer.render(
-        "${ $context.visible }", scope, root={}, available_variables=allowed
-    ) is True
-    assert renderer.render(
-        "${ $task.name }", scope, root={}, available_variables=allowed
-    ) == "visible-task"
+    assert (
+        renderer.render("${ .allowed }", scope, root=scope["input"], available_variables=allowed)
+        == "task-input"
+    )
+    assert renderer.render("${ $context.visible }", scope, root={}, available_variables=allowed) is True
+    assert renderer.render("${ $task.name }", scope, root={}, available_variables=allowed) == "visible-task"
 
     from brave_workflows.workflow.brave_workflows_expression_error import WorkflowExpressionError
 
