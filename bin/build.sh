@@ -191,6 +191,7 @@ DEPENDENCIES_BY_EXTENSION: dict[str, list[str]] = {
   "brave-http-client": [],
   "brave-terminal": ["pyte>=0.8.2"],
   "brave-auth": ["msal>=1.28,<3"],
+  "brave-workflows": ["jq>=1.13,<2", "jsonschema>=4.20", "requests>=2.25"],
   "brave_tui": ["textual>=8.2.8", "lark==1.3.1", "networkx==3.6.1"],
 }
 
