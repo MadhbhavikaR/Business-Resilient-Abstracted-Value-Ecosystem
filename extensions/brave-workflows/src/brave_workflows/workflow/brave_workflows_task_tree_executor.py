@@ -97,7 +97,11 @@ class WorkflowTaskExecutor:
             self._check_deadline("task list", scope)
             item = tasks[index]
             name, body = next(iter(item.items()))
-            path = prefix if single_task_path and len(tasks) == 1 else (f"{prefix}/{index}" if prefix else str(index))
+            path = (
+                prefix
+                if single_task_path and len(tasks) == 1
+                else (f"{prefix}/{index}" if prefix else str(index))
+            )
             if path in self._completed_paths:
                 scope.setdefault("task", {})["output"] = copy.deepcopy(scope["taskResults"].get(path))
                 transition = scope["taskTransitions"].get(path)
