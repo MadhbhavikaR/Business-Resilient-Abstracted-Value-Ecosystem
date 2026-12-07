@@ -96,6 +96,16 @@ class WorkflowRunner:
                 if isinstance(request.definition.raw_document, dict)
                 else {}
             ),
+            "errors": (
+                dict((request.definition.raw_document.get("use") or {}).get("errors", {}))
+                if isinstance(request.definition.raw_document, dict)
+                else {}
+            ),
+            "retries": (
+                dict((request.definition.raw_document.get("use") or {}).get("retries", {}))
+                if isinstance(request.definition.raw_document, dict)
+                else {}
+            ),
             "workflow": {"definition": request.definition.raw_document},
             "runtime": {"name": "BRAVE", "version": "2.0.0"},
         }

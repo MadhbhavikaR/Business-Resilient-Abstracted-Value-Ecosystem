@@ -6,6 +6,8 @@ from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowErro
 
 
 class WorkflowExpressionError(WorkflowError):
-    """A runtime-expression failure with HTTP status 400."""
+    """A runtime-expression failure with the standard expression error identity."""
 
+    error_type = "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
     status_code = 400
+    default_title = "Workflow Expression Error"

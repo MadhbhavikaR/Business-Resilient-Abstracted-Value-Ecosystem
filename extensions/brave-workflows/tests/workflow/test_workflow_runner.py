@@ -1436,3 +1436,130 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == {"topicLength": 5}
+
+
+
+def test_try_catches_structured_named_error_using_static_filter(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: structured-catch
+  version: "1.0.0"
+use:
+  errors:
+    unavailable:
+      type: https://open-workflow-specification.org/spec/1.0.0/errors/communication
+      status: 503
+      title: Service Unavailable
+      detail: Service is temporarily unavailable
+do:
+  - guarded:
+      try:
+        - fail:
+            raise:
+              error: unavailable
+      catch:
+        errors:
+          with:
+            type: https://open-workflow-specification.org/spec/1.0.0/errors/communication
+            status: 503
+        as: failure
+        do:
+          - recover:
+              set:
+                recoveredStatus: "${ $failure.status }"
+output:
+  as: "${ $context.recoveredStatus }"
+"""
+    (tmp_path / "structured-catch.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("structured-catch")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == 503
+
+
+def test_try_does_not_catch_errors_that_do_not_match_static_filter(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: filtered-catch
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - fail:
+            raise:
+              error:
+                type: https://open-workflow-specification.org/spec/1.0.0/errors/communication
+                status: 503
+                detail: unavailable
+      catch:
+        errors:
+          with:
+            status: 404
+        do:
+          - recover:
+              set:
+                recovered: true
+"""
+    (tmp_path / "filtered-catch.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("filtered-catch")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "workflow task 'fail' raised: unavailable" in result.error_message
+
+
+def test_try_retries_failed_task_and_runs_catch_after_retry_limit(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: retry-catch
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "retry me"
+      catch:
+        errors:
+          with:
+            status: 500
+        retry:
+          delay: PT0S
+          backoff:
+            exponential: {}
+          limit:
+            attempt:
+              count: 1
+        as: failure
+        do:
+          - recover:
+              set:
+                attemptsExhausted: "${ $failure.status }"
+output:
+  as: "${ $context.attemptsExhausted }"
+"""
+    (tmp_path / "retry-catch.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-catch")
+    harness = ScriptedHarnessPort(
+        _HARNESS,
+        [
+            outcome("failed", error_message="temporary failure"),
+            outcome("failed", error_message="still unavailable"),
+        ],
+    )
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == 500
+    assert len(harness.requests) == 2

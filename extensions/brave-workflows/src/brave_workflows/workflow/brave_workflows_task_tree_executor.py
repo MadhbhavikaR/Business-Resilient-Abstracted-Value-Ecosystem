@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import calendar
 import copy
+import random
 import re
 import threading
 import time
@@ -289,33 +290,99 @@ class WorkflowTaskExecutor:
         if kind == "try":
             try:
                 directive = self.execute(task["try"], scope, f"{path}/try")
-            except (WorkflowCancelledError, WorkflowTimeoutError):
+            except WorkflowCancelledError:
                 raise
             except WorkflowError as error:
                 catch = task.get("catch", {})
                 error_name = str(catch.get("as", "error"))
-                scope[error_name] = {"message": str(error)}
-                catch_tasks = catch.get("do")
-                if catch_tasks is None:
-                    raise
-                when = catch.get("when")
-                except_when = catch.get("exceptWhen")
-                if when is not None and not self._condition(when, scope):
-                    raise
-                if except_when is not None and self._condition(except_when, scope):
-                    raise
-                directive = self.execute(catch_tasks, scope, f"{path}/catch")
+                previous_variables = tuple(scope.get("_expressionVariables", ()))
+                scope["_expressionVariables"] = tuple(dict.fromkeys((*previous_variables, error_name)))
+                try:
+                    retry_policy = self._resolve_retry_policy(catch.get("retry"), scope)
+                    retry_started = time.monotonic()
+                    retry_count = 0
+                    while True:
+                        scope[error_name] = error.to_problem_details()
+                        if not self._matches_error_filter(catch.get("errors"), error):
+                            raise error
+                        when = catch.get("when")
+                        except_when = catch.get("exceptWhen")
+                        if when is not None and not self._condition(when, scope, (error_name,)):
+                            raise error
+                        if except_when is not None and self._condition(except_when, scope, (error_name,)):
+                            raise error
+                        if retry_policy is None or not self._retry_allowed(
+                            retry_policy, scope, error_name, retry_count, retry_started
+                        ):
+                            break
+                        retry_count += 1
+                        delay = self._retry_delay(retry_policy, retry_count)
+                        retry_limit = retry_policy.get("limit", {})
+                        retry_duration = (
+                            self._duration_seconds(retry_limit["duration"])
+                            if isinstance(retry_limit, dict) and "duration" in retry_limit
+                            else None
+                        )
+                        if retry_duration is not None and time.monotonic() - retry_started + delay > retry_duration:
+                            break
+                        self._wait_for_retry(delay, name, scope)
+                        attempt_duration = self._retry_attempt_duration(retry_policy)
+                        parent_deadline = scope.get("_deadline")
+                        if attempt_duration is not None:
+                            attempt_deadline = time.monotonic() + attempt_duration
+                            scope["_deadline"] = (
+                                attempt_deadline
+                                if parent_deadline is None
+                                else min(parent_deadline, attempt_deadline)
+                            )
+                        try:
+                            directive = self.execute(task["try"], scope, f"{path}/try")
+                            error = None
+                            break
+                        except WorkflowCancelledError:
+                            raise
+                        except WorkflowError as retry_error:
+                            error = retry_error
+                        finally:
+                            if attempt_duration is not None:
+                                if parent_deadline is None:
+                                    scope.pop("_deadline", None)
+                                else:
+                                    scope["_deadline"] = parent_deadline
+                    if error is not None:
+                        catch_tasks = catch.get("do")
+                        if catch_tasks is None:
+                            raise error
+                        directive = self.execute(catch_tasks, scope, f"{path}/catch")
+                finally:
+                    if previous_variables:
+                        scope["_expressionVariables"] = previous_variables
+                    else:
+                        scope.pop("_expressionVariables", None)
             if directive == _EXIT:
                 directive = _CONTINUE
             return scope.get("task", {}).get("output"), self._directive(task) or directive
 
         if kind == "raise":
-            error = task["raise"].get("error", {})
-            if isinstance(error, str):
-                message = error
-            else:
-                message = str(self._render_task_definition(error, scope))
-            raise WorkflowError(f"workflow task '{name}' raised: {message}")
+            error_definition = task["raise"].get("error", {})
+            if isinstance(error_definition, str):
+                errors = scope.get("errors", {})
+                if not isinstance(errors, dict) or error_definition not in errors:
+                    raise WorkflowError(f"task '{name}' references unknown error '{error_definition}'")
+                error_definition = errors[error_definition]
+            error_definition = self._render_task_definition(error_definition, scope)
+            if not isinstance(error_definition, dict):
+                raise WorkflowError(f"task '{name}' raise.error must resolve to an error object")
+            detail = str(error_definition.get("detail") or error_definition.get("title") or "workflow task raised")
+            instance = error_definition.get("instance") or f"/do/{str(name).replace('~', '~0').replace('/', '~1')}"
+            raise WorkflowError(
+                f"workflow task '{name}' raised: {detail}",
+                error_type=str(error_definition.get("type", WorkflowError.error_type)),
+                status=int(error_definition.get("status", WorkflowError.status_code)),
+                title=error_definition.get("title"),
+                detail=detail,
+                instance=str(instance),
+            )
 
         if kind == "wait":
             progress_map = scope.setdefault("waitProgress", {})
@@ -976,7 +1043,118 @@ class WorkflowTaskExecutor:
             del scope["taskTransitions"][source]
         self._on_checkpoint(path, self._snapshot_scope(scope))
 
-    def _condition(self, expression: Any, scope: dict[str, Any]) -> bool:
+    @staticmethod
+    def _matches_error_filter(configuration: Any, error: WorkflowError) -> bool:
+        """Match the static catch.errors.with properties against Problem Details."""
+        if configuration is None:
+            return True
+        if not isinstance(configuration, dict):
+            raise WorkflowError("try.catch.errors must be an object")
+        error_filter = configuration.get("with")
+        if error_filter is None:
+            return True
+        if not isinstance(error_filter, dict):
+            raise WorkflowError("try.catch.errors.with must be an object")
+        problem = error.to_problem_details()
+        for key, expected in error_filter.items():
+            actual_key = "detail" if key == "details" else key
+            if problem.get(actual_key) != expected:
+                return False
+        return True
+
+    @staticmethod
+    def _resolve_retry_policy(configuration: Any, scope: dict[str, Any]) -> dict[str, Any] | None:
+        """Resolve an inline or workflow-reusable retry policy."""
+        if configuration is None:
+            return None
+        if isinstance(configuration, str):
+            policies = scope.get("retries", {})
+            if not isinstance(policies, dict) or configuration not in policies:
+                raise WorkflowError(f"try.catch.retry references unknown retry policy '{configuration}'")
+            configuration = policies[configuration]
+        if not isinstance(configuration, dict):
+            raise WorkflowError("try.catch.retry must resolve to a retry policy object")
+        return configuration
+
+    def _retry_allowed(
+        self,
+        policy: dict[str, Any],
+        scope: dict[str, Any],
+        error_name: str,
+        retry_count: int,
+        retry_started: float,
+    ) -> bool:
+        """Apply retry conditions and the configured count/duration limits."""
+        when = policy.get("when")
+        except_when = policy.get("exceptWhen")
+        if when is not None and not self._condition(when, scope, (error_name,)):
+            return False
+        if except_when is not None and self._condition(except_when, scope, (error_name,)):
+            return False
+        limit = policy.get("limit", {})
+        if not isinstance(limit, dict):
+            raise WorkflowError("retry policy limit must be an object")
+        attempt = limit.get("attempt", {})
+        if not isinstance(attempt, dict):
+            raise WorkflowError("retry policy limit.attempt must be an object")
+        count = attempt.get("count")
+        if count is not None:
+            if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+                raise WorkflowError("retry policy limit.attempt.count must be a non-negative integer")
+            if retry_count >= count:
+                return False
+        duration = limit.get("duration")
+        if duration is not None and time.monotonic() - retry_started >= self._duration_seconds(duration):
+            return False
+        return True
+
+    def _retry_delay(self, policy: dict[str, Any], retry_number: int) -> float:
+        """Calculate the delay using the selected constant, linear, or exponential backoff."""
+        base_delay = self._duration_seconds(policy.get("delay", {"seconds": 0}))
+        backoff = policy.get("backoff") or {"constant": {}}
+        if not isinstance(backoff, dict) or len(backoff) != 1:
+            raise WorkflowError("retry policy backoff must select exactly one strategy")
+        if "linear" in backoff:
+            delay = base_delay * retry_number
+        elif "exponential" in backoff:
+            delay = base_delay * (2 ** (retry_number - 1))
+        elif "constant" in backoff:
+            delay = base_delay
+        else:
+            raise WorkflowError("retry policy backoff must be constant, linear, or exponential")
+        jitter = policy.get("jitter")
+        if jitter is not None:
+            if not isinstance(jitter, dict) or "from" not in jitter or "to" not in jitter:
+                raise WorkflowError("retry policy jitter must define from and to durations")
+            jitter_from = self._duration_seconds(jitter["from"])
+            jitter_to = self._duration_seconds(jitter["to"])
+            if jitter_from > jitter_to:
+                raise WorkflowError("retry policy jitter.from must not exceed jitter.to")
+            delay += random.uniform(jitter_from, jitter_to)
+        return delay
+
+    def _retry_attempt_duration(self, policy: dict[str, Any]) -> float | None:
+        limit = policy.get("limit", {})
+        attempt = limit.get("attempt", {}) if isinstance(limit, dict) else {}
+        if isinstance(attempt, dict) and attempt.get("duration") is not None:
+            return self._duration_seconds(attempt["duration"])
+        return None
+
+    def _wait_for_retry(self, delay: float, name: str, scope: dict[str, Any]) -> None:
+        """Wait between attempts while remaining responsive to cancellation and deadlines."""
+        deadline = time.monotonic() + delay
+        while True:
+            if self._environment.cancel_token.is_cancelled:
+                raise WorkflowCancelledError("workflow run was cancelled")
+            self._check_deadline(name, scope)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            time.sleep(min(remaining, 0.1))
+
+    def _condition(
+        self, expression: Any, scope: dict[str, Any], additional_variables: tuple[str, ...] = ()
+    ) -> bool:
         if expression is None:
             return True
         if not isinstance(expression, str):
@@ -987,7 +1165,20 @@ class WorkflowTaskExecutor:
             expression,
             scope,
             root=scope.get("input", scope.get("inputs")),
-            available_variables=("context", "input", "secrets", "task", "workflow", "runtime"),
+            available_variables=tuple(
+                dict.fromkeys(
+                    (
+                        "context",
+                        "input",
+                        "secrets",
+                        "task",
+                        "workflow",
+                        "runtime",
+                        *scope.get("_expressionVariables", ()),
+                        *additional_variables,
+                    )
+                )
+            ),
         )
         return bool(value)
 
@@ -1005,6 +1196,7 @@ class WorkflowTaskExecutor:
                 "workflow",
                 "runtime",
                 "authorization",
+                *scope.get("_expressionVariables", ()),
             ),
         )
 
