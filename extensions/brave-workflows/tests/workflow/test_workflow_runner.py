@@ -1021,7 +1021,7 @@ def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again
   namespace: brave
   name: listen-all-resume
   version: "1.0.0"
-timeout: PT0.05S
+timeout: {after: PT0.05S}
 do:
   - waitForBoth:
       listen:
@@ -1087,7 +1087,8 @@ def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_pa
             with self.lock:
                 self.requests.append(arguments)
             self.barrier.wait(timeout=5)
-            return {"status": "completed", "text": json.dumps({"title": arguments["prompt"].split("\n\nReply with JSON only.", 1)[0]})}
+            title = arguments["prompt"].split("\n\nReply with JSON only.", 1)[0]
+            return {"status": "completed", "text": json.dumps({"title": title})}
 
     workflow = """document:
   dsl: "1.0.0"
@@ -1133,7 +1134,7 @@ do:
     }
     assert result.steps["first"]["data"]["title"] == "first"
     assert result.steps["second"]["data"]["title"] == "second"
-    assert [item["data"]["title"] for item in result.steps["parallel"]] == ["first", "second"]
+    assert result.output == [result.steps["first"], result.steps["second"]]
 
 
 def test_fork_branches_resume_from_their_own_checkpoints(tmp_path: Path) -> None:
@@ -1355,8 +1356,7 @@ do:
       timeout: quick
       do:
         - pause:
-            wait:
-              seconds: 0.05
+            wait: PT0.05S
 """
     (tmp_path / "nested-timeout.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-timeout")
