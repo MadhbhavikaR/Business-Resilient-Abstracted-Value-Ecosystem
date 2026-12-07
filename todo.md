@@ -1,6 +1,6 @@
 # BRAVE Engineering TODO
 
-**Last reviewed:** 2026-12-03  
+**Last reviewed:** 2026-12-07  
 **Repository:** [MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem)
 
 This is the canonical engineering backlog. Items are grouped by priority and state, not by the date they were discovered. Historical investigation notes belong in the relevant design/conformance documents or PR discussion—not appended here.
@@ -11,16 +11,16 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 |---|---|
 | Serverless Workflow migration | PR [#13](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/pull/13), OPEN / DRAFT |
 | Branch | `feat/serverless-workflow-v1-migration` |
-| Last implementation head reviewed | `7d055d00fcd195d9b6490b677e71f3ab55a759bb` — async lifecycle formatting and lint corrections |
-| Latest inspected CI run | [47110634338](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47110634338), head `7d055d0` |
-| Ruff lint + format | PENDING — run 47110634338 |
-| Dependency audit + Bandit | PENDING — run 47110634338 |
-| Python 3.13 tests | PENDING — run 47110634338 |
-| Python 3.14 tests | PENDING — workflow has not scheduled this job |
-| Core + extension distributions | PENDING — workflow has not scheduled these jobs |
+| Last implementation head reviewed | `2c9c3ad54a6e7bf914c4d6d06725ba9a510ba4e1` — workflow jq evaluation configuration and strict/loose modes |
+| Latest inspected CI run | [47815595902](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/47815595902), head `2c9c3ad` |
+| Ruff lint + format | PASSED — run 47815595902 |
+| Dependency audit + Bandit | RUNNING — run 47815595902 |
+| Python 3.13 tests | RUNNING — run 47815595902 |
+| Python 3.14 tests | PENDING — waiting for the Python 3.13 test gate |
+| Core + extension distributions | PENDING — waiting for the Python 3.13 test gate |
 | Official Serverless Workflow CTK | NOT RUN |
 
-**CI evidence note:** Run 47110634338 targets implementation head `7d055d00fcd195d9b6490b677e71f3ab55a759bb` and was pending at last inspection. Ruff passed lint on the prior implementation revision; format corrections are included in this head. Do not treat cancelled runs on earlier heads as test results.
+**CI evidence note:** Run 47815595902 targets implementation head `2c9c3ad54a6e7bf914c4d6d06725ba9a510ba4e1`. Changed-path classification and Ruff lint/format have passed. Python 3.13 tests and dependency/security scans were still running at last inspection. Python 3.14 and distribution jobs have not yet been scheduled. Do not treat cancelled runs on earlier heads as test results.
 
 **Merge policy:** Keep PR #13 in DRAFT until the current head passes the required lint, tests, security and build gates, and the applicable conformance evidence is recorded.
 
@@ -48,7 +48,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - [ ] **Restore complete CI evidence on the current PR head.** Run Python 3.13 and 3.14 full suites, Ruff lint/format, dependency/security scans, core build and extension build. Record run/job IDs and outcomes here.
 - [ ] **Investigate failures from complete logs.** Fix only reproducible, evidenced issues; do not infer wheel-build failure from a prerequisite check or infer test success from cancellation.
 - [ ] **Resolve normative schema and fixture alignment.** Validate workflow/task input and output schemas, listener fields/timeouts, identifiers and examples against the pinned official 1.0.0 schema. Do not weaken the schema to accommodate invalid fixtures.
-- [ ] **Complete runtime-expression semantics.** Cover required contexts, syntax, evaluation modes, variable bindings, error behavior and normative examples; the current jq-based renderer is partial.
+- [ ] **Complete runtime-expression semantics.** The runtime now reads `evaluate.language` and `evaluate.mode`, supports jq strict/loose modes, and has renderer plus workflow integration tests. Still implement expression-specific argument availability, secret access only in permitted input expressions, complete descriptors, typed expression errors/status, and normative CTK coverage.
 - [ ] **Complete all 12 task kinds and cross-cutting semantics.** Test input/output/export mappings, `if`, `then`, timeout, failure, cancellation and combinations across task kinds.
 - [ ] **Complete error and retry semantics.** Implement typed errors, catch filters, `try/finally`, retry matching/backoff and propagation.
 - [ ] **Complete durable duration-wait and timeout behavior.** Verify suspension/resumption, timeout cancellation, expiry, malformed checkpoint handling and nested waits. The pinned 1.0.0 schema defines `wait` as a duration; absolute timestamp waits are not part of this target.
@@ -66,7 +66,7 @@ This is the canonical engineering backlog. Items are grouped by priority and sta
 - Recursive executor exists for 12 task kinds: call, do, emit, for, fork, listen, raise, run, set, switch, try and wait.
 - Existing work includes task-scope handling, fork concurrency/isolation, event/checkpoint plumbing, host-controlled run/call ports, JSON Schema validation and a public-step projection that excludes structural containers and `set`.
 - Task timeout definitions resolve inline and by `use.timeouts` name. Duration parsing now accepts inline duration objects and ISO 8601 expressions, including calendar years and months. Parent deadlines propagate through nested execution and are checked around task execution and during wait/listen loops. Duration waits persist an absolute deadline before sleeping and resume with the remaining duration. Nested wait recovery and malformed/expired checkpoint handling are covered by regression tests; complete timeout semantics remain open. Blocking adapters still need their own interruptible deadlines.
-- Known gaps include full expression semantics, protocol-specific adapters, concrete host implementation and CTK coverage for asynchronous process cancellation/expiry/orphan cleanup, complete fork race/error/join edge cases, retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
+- Expression mode selection and loose-mode fallback are implemented. Expression-context restrictions, `$secrets` isolation, complete `$authorization`/descriptor values, and the normative expression error type/status remain open. Other known gaps include protocol-specific adapters, concrete host implementation and CTK coverage for asynchronous process cancellation/expiry/orphan cleanup, complete fork race/error/join edge cases, retry/error/timeout/authentication/secrets/catalog semantics and full CTK execution.
 - Treat these as implementation observations only; require current tests and spec-level evidence before closing any requirement.
 
 ## P2 — Reliability, packaging and documentation
