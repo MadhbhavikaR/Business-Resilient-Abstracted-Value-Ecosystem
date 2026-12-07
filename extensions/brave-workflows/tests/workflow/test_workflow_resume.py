@@ -33,7 +33,7 @@ do:
   - Draft:
       call: brave://harness/invoke
       with:
-        prompt: "Draft ${ .inputs.topic }"
+        prompt: "Draft ${ .topic }"
         outputSchema:
           type: object
           required: [title]
@@ -45,7 +45,7 @@ do:
   - Publish:
       call: brave://harness/invoke
       with:
-        prompt: "Publish ${ .inputs.topic }"
+        prompt: "Publish ${ .topic }"
         outputSchema:
           type: object
           required: [title]
@@ -171,7 +171,7 @@ def test_resume_skips_completed_nested_tasks_and_restores_context(tmp_path: Path
 do:
   - prepare:
       set:
-        greeting: '${ .inputs.topic + " ready" }'
+        greeting: '${ .topic + " ready" }'
   - nested:
       do:
         - Draft:
@@ -237,7 +237,7 @@ do:
         - Continue:
             call: brave://harness/invoke
             with:
-              prompt: "Continue ${ .inputs.topic }"
+              prompt: "Continue ${ .topic }"
               outputSchema:
                 type: object
                 required: [title]

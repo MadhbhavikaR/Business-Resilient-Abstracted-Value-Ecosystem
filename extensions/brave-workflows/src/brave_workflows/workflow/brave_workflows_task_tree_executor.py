@@ -922,6 +922,7 @@ class WorkflowTaskExecutor:
                     scope["steps"][name] = copy.deepcopy(output)
         export_config = task.get("export") or {}
         if isinstance(export_config, dict) and "as" in export_config:
+            scope["output"] = copy.deepcopy(scope["task"]["output"])
             exported = self._renderer.render(export_config["as"], scope, root=scope["task"]["output"], available_variables=("context", "input", "output", "secrets", "task", "workflow", "runtime", "authorization"))
             if not isinstance(exported, dict):
                 raise WorkflowError(f"task '{name}' export.as must evaluate to an object")

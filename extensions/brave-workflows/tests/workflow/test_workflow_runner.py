@@ -62,7 +62,7 @@ do:
   - Draft:
       call: brave://harness/invoke
       with:
-        prompt: "Say ${ .inputs.topic }"
+        prompt: "Say ${ .topic }"
         outputSchema:
           type: object
           required: [title]
@@ -71,7 +71,7 @@ do:
               type: string
         maxAttempts: 2
       output:
-        as: "${ .steps.Draft }"
+        as: "${ . }"
       then: end
 """
 
@@ -383,13 +383,13 @@ def test_nested_do_uses_shared_context_and_checkpoints_task_paths(tmp_path: Path
 do:
   - prepare:
       set:
-        greeting: '${ .inputs.topic + " ready" }'
+        greeting: '${ .topic + " ready" }'
   - nested:
       do:
         - Draft:
             call: brave://harness/invoke
             with:
-              prompt: "${ .context.greeting }"
+              prompt: "${ $context.greeting }"
               outputSchema:
                 type: object
                 required: [title]
@@ -397,11 +397,11 @@ do:
                   title:
                     type: string
             output:
-              as: "${ .steps.Draft }"
+              as: "${ . }"
   - stop:
       switch:
         - finish:
-            when: '${ .context.greeting == "BRAVE ready" }'
+            when: '${ $context.greeting == "BRAVE ready" }'
             then: end
   - unreachable:
       call: brave://harness/invoke
@@ -435,7 +435,7 @@ def test_task_if_false_skips_call_and_continues(tmp_path: Path) -> None:
   version: "1.0.0"
 do:
   - skipped:
-      if: "${ .inputs.enabled }"
+      if: "${ .enabled }"
       call: brave://harness/invoke
       with:
         prompt: "must not execute"
@@ -469,7 +469,7 @@ do:
       for:
         each: item
         at: index
-        in: "${ .inputs.items }"
+        in: "${ .items }"
       do:
         - process:
             call: brave://harness/invoke
@@ -548,13 +548,13 @@ do:
         message: hello
   - consume:
       input:
-        from: "${ .input.message }"
+        from: "${ .message }"
         schema:
           document:
             type: string
       call: brave://harness/invoke
       with:
-        prompt: "${ .input }"
+        prompt: "${ . }"
         outputSchema:
           type: object
           required: [title]
@@ -585,7 +585,7 @@ do:
       set:
         answer: ready
 output:
-  as: "${ .context.answer }"
+  as: "${ $context.answer }"
   schema:
     document:
       type: string
