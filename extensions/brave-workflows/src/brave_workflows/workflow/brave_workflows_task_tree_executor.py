@@ -731,10 +731,10 @@ class WorkflowTaskExecutor:
                     event_scope["data"] = event.get("data")
                     if isinstance(until, str) and self._condition(until, event_scope):
                         progress["complete"] = True
+                        acknowledged_ids.append(delivery_id)
                         self._checkpoint_event_progress(
                             path, progress, scope, len(consumed), delivery_id=delivery_id
                         )
-                        acknowledged_ids.append(delivery_id)
                         acknowledged_set.add(delivery_id)
                         delivery.acknowledge()
                         already_complete = True
