@@ -9,8 +9,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Current PR #13 head: `53df076e6d1dea10da99a04ef9d3ddc3cb9cedb8`.
-- Latest CI run for this head: [run 48049715298](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48049715298), run 653, is pending. Do not treat the earlier passing run 48028827947 as verification of the current runtime changes.
+- Current PR #13 head and live check state: see [PR #13](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13); each implementation commit triggers a fresh applicable CI run.
+- Earlier passing run 48028827947 predates the latest runtime hardening and is not verification of the current changes. Do not mark the current branch green until its own checks complete.
 - Run 579 exposed a Ruff formatting failure in typed checkpoint error restoration; the formatting fix is in `a94db0e` and run 580's Ruff job passed.
 - Host-injected `$secrets` and `$authorization` descriptors are validated, exposed only in permitted expression contexts, and excluded from checkpoints; regression coverage passed in run 588.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and valid final-1.0.0 conformance-suite execution remain open. The pinned upstream CTK feature files target `1.0.0-alpha5`, not final `1.0.0`; see the explicit caveat in the conformance contract. Keep PR #13 Draft.
