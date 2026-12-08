@@ -2125,3 +2125,58 @@ do:
     assert resumed_result.status is RunStatus.FAILED
     assert "side effect completed before failure" in resumed_result.error_message
     assert harness.calls == 1
+
+
+
+def test_competing_fork_rejects_non_resumable_persisted_winner(tmp_path: Path) -> None:
+    class CountingHarness(CapabilityPort):
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            self.calls += 1
+            return outcome("completed", text='{"winner": true}')
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid-winner-resume
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - candidate:
+              call: brave://harness/invoke
+              with:
+                prompt: "select winner"
+"""
+    (tmp_path / "invalid-winner-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-winner-resume")
+    harness = CountingHarness()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first_result = _runner(harness).run(request)
+
+    assert first_result.status is RunStatus.SUCCEEDED
+    assert harness.calls == 1
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    restored = json.loads(json.dumps(checkpoint))
+    restored["completedTaskPaths"].remove("0")
+    restored["workflowContext"]["taskResults"].pop("0", None)
+    restored["workflowContext"]["forkProgress"]["0"]["0"]["status"] = "failed"
+    restored["workflowContext"]["forkProgress"]["0"]["0"]["error"] = {
+        "type": "about:blank",
+        "title": "Persisted branch failure",
+        "status": 500,
+        "detail": "winner branch cannot be resumed",
+    }
+
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(restored))
+    resumed_result = _runner(harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.FAILED
+    assert "persisted winner branch is not resumable" in resumed_result.error_message
+    assert harness.calls == 1
