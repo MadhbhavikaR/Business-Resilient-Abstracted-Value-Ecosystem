@@ -9,8 +9,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Current PR #13 head before this documentation refresh: `1cce0b7c8a0672aaf621bb831b9283b18b8a4279`.
-- Latest fully completed CI run for head `1cce0b7c8a0672aaf621bb831b9283b18b8a4279`: [run 48026240159](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48026240159), run 588. Changed-path classification, Ruff lint/format, dependency/Python security scans, Python 3.13 tests, Python 3.14 compatibility, distribution builds, and the required aggregate result all passed.
+- Current PR #13 head before the latest runtime hardening: `1cce0b7c8a0672aaf621bb831b9283b18b8a4279`; runtime hardening commits follow this baseline.
+- Latest fully completed CI run currently available: [run 48028827947](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48028827947), run 590, on documentation head `201b3fde`. Changed-path classification, Ruff lint/format, dependency/Python security scans, Python 3.13 tests, Python 3.14 compatibility, distribution builds, and the required aggregate result all passed. The later runtime-hardening commits require a fresh CI run.
 - Run 579 exposed a Ruff formatting failure in typed checkpoint error restoration; the formatting fix is in `a94db0e` and run 580's Ruff job passed.
 - Host-injected `$secrets` and `$authorization` descriptors are validated, exposed only in permitted expression contexts, and excluded from checkpoints; regression coverage passed in run 588.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and valid final-1.0.0 conformance-suite execution remain open. The pinned upstream CTK feature files target `1.0.0-alpha5`, not final `1.0.0`; see the explicit caveat in the conformance contract. Keep PR #13 Draft.
@@ -97,10 +97,11 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, persisted competing-fork winners, and failed fork branches without replaying completed side effects.
 - [x] Restore a persisted competing-fork winner when its root task completed before checkpoint interruption; reject a persisted winner whose branch is not resumable.
 - [x] Persist retry error state and deadline; on restart, route retry-duration expiry into the configured catch path without launching another attempt.
+- [x] Validate restored retry checkpoint counters, finite timestamps/deadlines, and required Problem Details fields before resuming; reject corrupt state without silently defaulting or replaying a task.
 - [x] Preserve concrete timeout error type when restoring persisted retry and failed-fork Problem Details.
 - [x] Add host-injected secrets and authorization runtime descriptors with JSON-compatible input validation, permitted expression-context exposure, and checkpoint non-persistence regression coverage (verified in run 588).
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, strict persisted fork-winner validation (including rejecting boolean indices and malformed completed-path lists), and Ruff lint/format issues.
-- [x] Verify the full applicable CI matrix on head `1cce0b7c8a0672aaf621bb831b9283b18b8a4279` in run [48026240159](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48026240159): Python 3.13 tests, Python 3.14 compatibility, Ruff, security scans, distribution builds, and required aggregate check all passed. Subsequent documentation commits require their own CI run.
+- [x] Verify the full applicable CI matrix on documentation head `201b3fde` in run [48028827947](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48028827947): Python 3.13 tests, Python 3.14 compatibility, Ruff, security scans, distribution builds, and required aggregate check all passed. Subsequent runtime-hardening commits require their own CI run.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
