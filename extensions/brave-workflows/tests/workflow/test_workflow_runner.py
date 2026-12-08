@@ -1803,3 +1803,54 @@ def test_retry_allowed_rejects_invalid_attempt_count() -> None:
             0,
             100.0,
         )
+
+def test_retry_attempt_duration_times_out_attempt_and_allows_retry(tmp_path: Path, monkeypatch) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: retry-attempt-timeout
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "bounded attempt"
+      catch:
+        errors:
+          with:
+            status: 408
+        retry:
+          delay: PT0S
+          limit:
+            attempt:
+              count: 1
+              duration: PT1S
+        as: failure
+        do:
+          - recover:
+              set:
+                recovered: true
+output:
+  as: "${ $context.recovered }"
+"""
+    (tmp_path / "retry-attempt-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-attempt-timeout")
+    clock = SimpleNamespace(current=100.0)
+    monkeypatch.setattr(task_tree_executor_module.time, "monotonic", lambda: clock.current)
+    harness = ScriptedHarnessPort(
+        _HARNESS,
+        [
+            outcome("completed", text="first attempt"),
+            outcome("completed", text="second attempt"),
+        ],
+    )
+    harness.before_next_invoke(lambda: setattr(clock, "current", clock.current + 2.0))
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output is True
+    assert len(harness.requests) == 2
