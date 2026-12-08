@@ -70,3 +70,4 @@ def test_format_keyword_is_asserted() -> None:
 
     assert len(errors) == 1
     assert "date-time" in errors[0]
+    assert "not-a-date" in errors[0]
