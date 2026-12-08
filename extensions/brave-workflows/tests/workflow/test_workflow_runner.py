@@ -2445,7 +2445,7 @@ do:
 
 
 def test_raise_task_rejects_runtime_instance_that_is_not_json_pointer(tmp_path: Path) -> None:
-    workflow = """document:
+    workflow = r"""document:
   dsl: "1.0.0"
   namespace: brave
   name: invalid-raised-instance
@@ -2456,7 +2456,7 @@ do:
         error:
           type: https://example.com/errors/invalid
           status: 400
-          instance: '\${ "not-a-pointer" }'
+          instance: '${ "not-a-pointer" }'
 """
     (tmp_path / "invalid-raised-instance.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-raised-instance")
