@@ -91,16 +91,12 @@ def test_rejected_delivery_retries_then_moves_to_dead_letter(tmp_path):
     second.reject()
 
     assert subscription.receive(timeout_seconds=0.03) is None
-    assert port.dead_letters("run-4:0") == [
-        pytest.approx(
-            {
-                "delivery_id": "poison",
-                "event": {"id": "poison", "type": "bad", "data": {}},
-                "attempts": 2,
-                "dead_lettered_at": port.dead_letters("run-4:0")[0]["dead_lettered_at"],
-            }
-        )
-    ]
+    dead_letters = port.dead_letters("run-4:0")
+    assert len(dead_letters) == 1
+    assert dead_letters[0]["delivery_id"] == "poison"
+    assert dead_letters[0]["event"] == {"id": "poison", "type": "bad", "data": {}}
+    assert dead_letters[0]["attempts"] == 2
+    assert isinstance(dead_letters[0]["dead_lettered_at"], float)
     subscription.close()
 
 
