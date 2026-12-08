@@ -133,7 +133,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
         """Create or resume a durable queue with a stable subscription ID."""
         if not isinstance(subscription_id, str) or not subscription_id.strip():
             raise ValueError("subscription ID must be a non-empty string")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute(
                 "INSERT OR IGNORE INTO workflow_subscriptions(subscription_id, created_at) VALUES (?, ?)",
                 (subscription_id, time.time()),
@@ -142,7 +142,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
 
     def dead_letters(self, subscription_id: str) -> list[dict[str, Any]]:
         """Return dead-letter records for operational inspection."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             rows = connection.execute(
                 """
                 SELECT delivery_id, event_json, attempts, dead_lettered_at
@@ -176,7 +176,7 @@ class _SQLiteSubscription(WorkflowEventSubscription):
         timeout = None if timeout_seconds is None else max(0.0, float(timeout_seconds))
         deadline = None if timeout is None else time.monotonic() + timeout
         while not self._closed:
-            with self._lock, self._port._connect() as connection:
+            with self._lock, closing(self._port._connect()) as connection:
                 now = time.time()
                 connection.execute("BEGIN IMMEDIATE")
                 row = connection.execute(
@@ -225,7 +225,7 @@ class _SQLiteSubscription(WorkflowEventSubscription):
         return None
 
     def _ack(self, delivery_id: str) -> None:
-        with self._lock, self._port._connect() as connection:
+        with self._lock, closing(self._port._connect()) as connection:
             connection.execute(
                 """
                 UPDATE workflow_deliveries SET acknowledged_at = ?
@@ -235,7 +235,7 @@ class _SQLiteSubscription(WorkflowEventSubscription):
             )
 
     def _reject(self, delivery_id: str) -> None:
-        with self._lock, self._port._connect() as connection:
+        with self._lock, closing(self._port._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 """
