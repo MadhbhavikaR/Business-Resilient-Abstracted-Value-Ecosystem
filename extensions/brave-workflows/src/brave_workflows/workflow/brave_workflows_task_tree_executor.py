@@ -881,7 +881,11 @@ class WorkflowTaskExecutor:
             winner_state = saved_fork.get(str(saved_winner))
             winner_path = f"{path}/fork/{saved_winner}"
             winner_status = winner_state.get("status") if isinstance(winner_state, dict) else None
-            winner_paths = winner_state.get("completedTaskPaths", []) if isinstance(winner_state, dict) else []
+            winner_paths = (
+                winner_state.get("completedTaskPaths", [])
+                if isinstance(winner_state, dict)
+                else []
+            )
             resumable_cancel = winner_status == "cancelled" and winner_path in winner_paths
             if winner_status not in {"running", "completed"} and not resumable_cancel:
                 raise WorkflowError(f"fork task '{name}' persisted winner branch is not resumable")
