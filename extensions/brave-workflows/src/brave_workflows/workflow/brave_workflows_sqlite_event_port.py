@@ -37,15 +37,17 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
         database_path: str | Path,
         *,
         retry_delay_seconds: float = 0.25,
+        visibility_timeout_seconds: float = 30.0,
         max_delivery_attempts: int = 5,
         poll_interval_seconds: float = 0.05,
     ) -> None:
-        if retry_delay_seconds < 0 or poll_interval_seconds <= 0:
-            raise ValueError("retry delay must be non-negative and poll interval must be positive")
+        if retry_delay_seconds < 0 or visibility_timeout_seconds <= 0 or poll_interval_seconds <= 0:
+            raise ValueError("retry delay must be non-negative; visibility timeout and poll interval must be positive")
         if max_delivery_attempts < 1:
             raise ValueError("max delivery attempts must be at least one")
         self._path = str(database_path)
         self._retry_delay = float(retry_delay_seconds)
+        self._visibility_timeout = float(visibility_timeout_seconds)
         self._max_attempts = int(max_delivery_attempts)
         self._poll_interval = float(poll_interval_seconds)
         self._initialize()
@@ -197,7 +199,7 @@ class _SQLiteSubscription(WorkflowEventSubscription):
                         """,
                         (
                             attempts,
-                            now + self._port._retry_delay,
+                            now + self._port._visibility_timeout,
                             self._subscription_id,
                             row["delivery_id"],
                         ),
