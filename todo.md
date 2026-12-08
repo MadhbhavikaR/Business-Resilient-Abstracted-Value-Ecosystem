@@ -9,9 +9,10 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Current PR #13 head: see the PR metadata; this TODO refresh is the latest documentation-only commit after the implementation head tested by run 575.
-- Latest implementation validation: [run 48018865042](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48018865042), run 575, was in progress at the time of this update. Completed jobs were passing: changed-path classification, Ruff lint/format, Python 3.13 tests, dependency/Python security scans, and distribution builds. Python 3.14 compatibility was still running; the aggregate result was not final. The documentation-only TODO commit has no associated PR run yet.
-- The preceding Ruff failure (`W292`, missing final newline in `test_workflow_runner.py`) was fixed in commit `1b38984`.
+- Current PR #13 head: `0654ce93c139ec0c39c80be30f93a36398d13249` before this documentation refresh.
+- Latest fully completed CI attempt for recent implementation commits: [run 48025276577](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48025276577), run 583, was cancelled after a subsequent commit updated the branch. The preceding run 580 passed Python 3.13 tests, Ruff, and security scans, but Python 3.14 and distribution builds were cancelled when the branch advanced. No complete green run validates the current implementation head yet.
+- Run 579 exposed a Ruff formatting failure in typed checkpoint error restoration; the formatting fix is in `a94db0e` and run 580's Ruff job passed.
+- Runtime descriptors are now accepted from the host request, injected only into expression scope, and excluded from checkpoints; regression coverage is added but awaits a non-cancelled CI run.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and official CTK execution remain open. Keep PR #13 Draft.
 - PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
 
@@ -96,6 +97,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add checkpointing and recovery for completed task paths, workflow context/results, partial listen progress, duration-wait deadlines, fork branch state, persisted competing-fork winners, and failed fork branches without replaying completed side effects.
 - [x] Restore a persisted competing-fork winner when its root task completed before checkpoint interruption; reject a persisted winner whose branch is not resumable.
 - [x] Persist retry error state and deadline; on restart, route retry-duration expiry into the configured catch path without launching another attempt.
+- [x] Preserve concrete timeout error type when restoring persisted retry and failed-fork Problem Details.
+- [x] Add host-injected secrets and authorization runtime descriptors with JSON-compatible input validation, permitted expression-context exposure, and checkpoint non-persistence regression coverage (CI verification pending).
 - [x] Fix branch task-path scoping, parent deadline propagation, interrupted-test monkeypatch isolation, task timeout fixtures, MCP parallel test dependencies, and Ruff lint/format issues, including the missing final newline fixed in `1b38984`.
 - [x] Verify Python 3.13 tests, Ruff lint/format, security scans, and distribution builds on current head in run [48018865042](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48018865042); Python 3.14 compatibility remains in progress at time of this update.
 - [ ] Verify the final result of run [48018865042](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48018865042), including Python 3.14 compatibility and the aggregate required check.
@@ -103,7 +106,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
 
-- [ ] Complete runtime-expression conformance: secure host injection of `$secrets` and `$authorization`, complete descriptor shapes, typed-error HTTP mapping in host/API adapters, loose-mode edge cases, and normative CTK coverage remain open.
+- [ ] Complete runtime-expression conformance: host-side secure secret resolution and authorization descriptor policy, complete descriptor semantics, typed-error HTTP mapping in host/API adapters, loose-mode edge cases, and normative CTK coverage remain open. The host request injection point, JSON-compatible validation, expression-scope exposure, and checkpoint exclusion are implemented; CI verification is pending.
 - [ ] Complete semantics and cross-product coverage for all task kinds: nested/data-flow combinations, try/catch error definitions/filters, retry policy edge cases and jitter, timeout behavior, cancellation, and failure propagation.
 - [ ] Complete Problem Details error semantics, reusable use.errors/use.retries references, static catch.errors.with matching, catch aliases, retry-policy conditions, count/duration limits, per-attempt duration, constant/linear/exponential backoff, jitter, and cancellation/deadline-aware retry waits. Retry count, wall-clock start time, absolute next-retry deadline, and last error are checkpointed/restored. Regression tests cover waiting until the restored deadline and routing duration expiry during downtime to catch without another attempt; full normative edge-case and CTK verification remain pending.
 - [ ] Complete normative schema corpus, reusable component/reference validation, semantic constraints, and deterministic validation diagnostics.
