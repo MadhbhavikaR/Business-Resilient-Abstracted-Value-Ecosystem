@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 import threading
 import time
 import uuid
@@ -61,7 +62,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
 
     def _initialize(self) -> None:
         Path(self._path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
