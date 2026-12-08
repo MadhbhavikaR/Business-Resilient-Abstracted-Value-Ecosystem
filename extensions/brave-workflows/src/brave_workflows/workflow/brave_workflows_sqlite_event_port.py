@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from contextlib import closing
 import threading
+from contextlib import closing
 import time
 from pathlib import Path
 from typing import Any
@@ -42,7 +42,9 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
         poll_interval_seconds: float = 0.05,
     ) -> None:
         if retry_delay_seconds < 0 or visibility_timeout_seconds <= 0 or poll_interval_seconds <= 0:
-            raise ValueError("retry delay must be non-negative; visibility timeout and poll interval must be positive")
+            raise ValueError(
+                "retry delay must be non-negative; visibility timeout and poll interval must be positive"
+            )
         if max_delivery_attempts < 1:
             raise ValueError("max delivery attempts must be at least one")
         self._path = str(database_path)
@@ -112,7 +114,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
         """Fan out an event to every durable subscription, idempotently."""
         delivery_id, encoded = self._encode_event(event)
         now = time.time()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             subscriptions = connection.execute(
                 "SELECT subscription_id FROM workflow_subscriptions"
