@@ -912,7 +912,23 @@ class WorkflowTaskExecutor:
                 completed_paths=set(restored_paths),
             )
             executor_holder["executor"] = branch_executor
-            branch_executor.execute([branches[index]], branch_scope, branch_path, single_task_path=True)
+            try:
+                branch_executor.execute([branches[index]], branch_scope, branch_path, single_task_path=True)
+            except Exception as error:
+                with checkpoint_lock:
+                    branch_state = {
+                        "scope": self._snapshot_scope(branch_scope),
+                        "completedTaskPaths": sorted(branch_executor.completed_paths),
+                        "status": (
+                            "cancelled" if isinstance(error, WorkflowCancelledError) else "failed"
+                        ),
+                        "error": error.to_problem_details()
+                        if isinstance(error, WorkflowError)
+                        else {"detail": str(error)},
+                    }
+                    fork_progress.setdefault(path, {})[str(index)] = branch_state
+                    self._on_checkpoint(branch_path, self._snapshot_scope(scope))
+                raise
             with checkpoint_lock:
                 fork_progress.setdefault(path, {})[str(index)] = {
                     "scope": self._snapshot_scope(branch_scope),
