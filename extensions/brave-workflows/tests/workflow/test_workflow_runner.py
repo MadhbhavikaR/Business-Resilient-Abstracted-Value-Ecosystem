@@ -1860,3 +1860,91 @@ output:
     assert result.status is RunStatus.SUCCEEDED
     assert result.output is True
     assert len(harness.requests) == 2
+
+def test_competing_fork_ignores_failed_branch_when_another_branch_succeeds(tmp_path: Path) -> None:
+    class MixedOutcomeHarness(CapabilityPort):
+        def __init__(self) -> None:
+            self.barrier = threading.Barrier(2)
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            self.barrier.wait(timeout=5)
+            if arguments["prompt"] == "unavailable candidate":
+                return outcome("failed", error_message="candidate unavailable")
+            return outcome("completed", text='{"title": "winner"}')
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: compete-with-failure
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - unavailable:
+              call: brave://harness/invoke
+              with:
+                prompt: "unavailable candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+          - available:
+              call: brave://harness/invoke
+              with:
+                prompt: "available candidate"
+                outputSchema:
+                  type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+"""
+    (tmp_path / "compete-with-failure.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("compete-with-failure")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(MixedOutcomeHarness()).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.steps["race"]["data"]["title"] == "winner"
+
+
+def test_competing_fork_fails_when_every_branch_fails(tmp_path: Path) -> None:
+    class FailingHarness(CapabilityPort):
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            return outcome("failed", error_message=f"{arguments['prompt']} failed")
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: compete-all-fail
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - first:
+              call: brave://harness/invoke
+              with:
+                prompt: "first"
+          - second:
+              call: brave://harness/invoke
+              with:
+                prompt: "second"
+"""
+    (tmp_path / "compete-all-fail.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("compete-all-fail")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(FailingHarness()).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "all branches of fork task 'race' failed" in result.error_message
+    assert "first failed" in result.error_message
+    assert "second failed" in result.error_message
+
