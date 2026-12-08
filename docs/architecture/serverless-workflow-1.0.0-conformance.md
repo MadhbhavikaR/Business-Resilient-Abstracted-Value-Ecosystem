@@ -23,6 +23,9 @@ The workflow schema at the upstream `v1.0.0/schema/workflow.yaml` path currently
 
 ## Current implementation progress (not conformance sign-off)
 
+
+Standard non-HTTP protocol calls now validate resolved arguments and host results as strict JSON values (string object keys, finite numbers, no cycles or arbitrary Python objects), and refuse to begin a host call after run cancellation has been requested. This hardens the adapter boundary but does not implement the OpenAPI, gRPC, AsyncAPI, A2A, or MCP transports; those remain host-provided integrations.
+
 The branch has a recursive task-tree executor wired into `WorkflowRunner`. Implemented paths now include `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. Event, process, and non-HTTP standard-call integrations are explicit host ports; no arbitrary shell/container execution is performed by the engine itself. The runner also handles task-level `if`, task input mapping, workflow/task output and export mapping, JSON Schema 2020-12 validation for these data mappings, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
 
 Task timeout definitions resolve inline or by name through `use.timeouts`. Duration parsing accepts the schema's inline duration object and ISO 8601 duration expression, including calendar years and months. The normative 1.0.0 `wait` schema accepts durations, not absolute timestamps; timestamp waits are not a missing 1.0.0 feature. Parent deadlines are inherited by nested task lists, loop iterations, fork branches, and listen waits. The executor checks deadlines before and after task execution and during built-in wait/listen loops. A synchronous host adapter remains responsible for interrupting its own in-flight operation; timeout checks cannot pre-empt a blocking adapter. This is partial timeout enforcement, not full lifecycle conformance.
