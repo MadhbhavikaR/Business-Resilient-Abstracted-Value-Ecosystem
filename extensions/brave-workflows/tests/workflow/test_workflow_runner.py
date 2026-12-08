@@ -1072,6 +1072,8 @@ do:
     assert event_port.rejected == 0
     assert checkpoint is not None
     assert "0/event/1" in checkpoint["completedTaskPaths"]
+    assert checkpoint["workflowContext"]["eventProgress"]["0"]["deliveryIds"] == ["event-1"]
+    assert event_port.last_subscription_id == "run-test:0"
 
 
 def test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again(tmp_path: Path) -> None:
