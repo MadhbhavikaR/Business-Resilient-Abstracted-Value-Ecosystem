@@ -666,19 +666,38 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"task '{name}' listen strategy must contain at least one event filter")
         deadline = scope.get("_deadline")
         progress_map = scope.setdefault("eventProgress", {})
-        progress = progress_map.setdefault(path, {"events": [], "matchedFilters": [], "correlation": {}})
+        progress = progress_map.setdefault(
+            path, {"events": [], "matchedFilters": [], "correlation": {}, "deliveryIds": []}
+        )
         if not isinstance(progress, dict):
             raise WorkflowError(f"task '{name}' restored listen progress is invalid")
-        consumed: list[Any] = list(progress.get("events", []))
-        matched: set[int] = set(progress.get("matchedFilters", []))
-        correlation: dict[str, Any] = progress.setdefault("correlation", {})
+        consumed_raw = progress.get("events", [])
+        matched_raw = progress.get("matchedFilters", [])
+        delivery_ids_raw = progress.get("deliveryIds", [])
+        correlation_raw = progress.get("correlation", {})
+        if (
+            not isinstance(consumed_raw, list)
+            or not isinstance(matched_raw, list)
+            or any(isinstance(index, bool) or not isinstance(index, int) or index < 0 for index in matched_raw)
+            or not isinstance(delivery_ids_raw, list)
+            or any(not isinstance(delivery_id, str) or not delivery_id for delivery_id in delivery_ids_raw)
+            or len(delivery_ids_raw) != len(set(delivery_ids_raw))
+            or not isinstance(correlation_raw, dict)
+        ):
+            raise WorkflowError(f"task '{name}' restored listen progress has invalid delivery state")
+        consumed: list[Any] = copy.deepcopy(consumed_raw)
+        matched: set[int] = set(matched_raw)
+        correlation: dict[str, Any] = correlation_raw
+        acknowledged_ids: list[str] = list(delivery_ids_raw)
+        acknowledged_set = set(acknowledged_ids)
         until = strategy.get("until") if mode == "any" else None
         already_complete = bool(progress.get("complete")) or (
             (mode == "one" and bool(matched))
             or (mode == "all" and len(matched) == len(filters))
             or (mode == "any" and until is None and bool(matched))
         )
-        subscription = port.subscribe() if not already_complete else None
+        subscription_id = f"{scope['runId']}:{path}"
+        subscription = port.subscribe(subscription_id) if not already_complete else None
         try:
             while not already_complete:
                 if self._environment.cancel_token.is_cancelled:
@@ -694,12 +713,24 @@ class WorkflowTaskExecutor:
                     continue
                 try:
                     event = delivery.event
+                    delivery_id = delivery.delivery_id
+                    if not delivery_id:
+                        raise WorkflowError(f"task '{name}' received a delivery without a stable ID")
+                    if delivery_id in acknowledged_set:
+                        # A committed delivery can be redelivered if the broker did not
+                        # observe the ack before a crash. Its checkpointed ID makes replay safe.
+                        delivery.acknowledge()
+                        continue
                     event_scope = dict(scope)
                     event_scope["event"] = event
                     event_scope["data"] = event.get("data")
                     if isinstance(until, str) and self._condition(until, event_scope):
                         progress["complete"] = True
-                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        self._checkpoint_event_progress(
+                            path, progress, scope, len(consumed), delivery_id=delivery_id
+                        )
+                        acknowledged_ids.append(delivery_id)
+                        acknowledged_set.add(delivery_id)
                         delivery.acknowledge()
                         already_complete = True
                         break
@@ -743,7 +774,11 @@ class WorkflowTaskExecutor:
                     progress["events"] = copy.deepcopy(consumed)
                     progress["matchedFilters"] = sorted(matched)
                     progress["correlation"] = copy.deepcopy(correlation)
-                    self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                    acknowledged_ids.append(delivery_id)
+                    self._checkpoint_event_progress(
+                        path, progress, scope, len(consumed), delivery_id=delivery_id
+                    )
+                    acknowledged_set.add(delivery_id)
                     delivery.acknowledge()
 
                     if mode in {"one", "all"} and (mode == "one" or len(matched) == len(filters)):
@@ -811,9 +846,18 @@ class WorkflowTaskExecutor:
         return transformed
 
     def _checkpoint_event_progress(
-        self, path: str, progress: dict[str, Any], scope: dict[str, Any], sequence: int
+        self,
+        path: str,
+        progress: dict[str, Any],
+        scope: dict[str, Any],
+        sequence: int,
+        *,
+        delivery_id: str,
     ) -> None:
-        """Persist a consumed event before acknowledging its broker delivery."""
+        """Persist the event and stable broker ID before acknowledging delivery."""
+        delivery_ids = progress.setdefault("deliveryIds", [])
+        if delivery_id not in delivery_ids:
+            delivery_ids.append(delivery_id)
         scope.setdefault("eventProgress", {})[path] = copy.deepcopy(progress)
         self._on_checkpoint(f"{path}/event/{sequence}", self._snapshot_scope(scope))
 
@@ -1587,9 +1631,7 @@ class WorkflowTaskExecutor:
             for key in specified_parts[:-1]:
                 if "." in raw_parts[key]:
                     raise WorkflowError("only the smallest ISO 8601 duration unit may be fractional")
-            parts = {
-                key: float(amount) if amount is not None else 0.0 for key, amount in raw_parts.items()
-            }
+            parts = {key: float(amount) if amount is not None else 0.0 for key, amount in raw_parts.items()}
             if any(not math.isfinite(amount) or amount < 0 for amount in parts.values()):
                 raise WorkflowError("wait duration components must be finite and non-negative")
             start = datetime.now(timezone.utc)
