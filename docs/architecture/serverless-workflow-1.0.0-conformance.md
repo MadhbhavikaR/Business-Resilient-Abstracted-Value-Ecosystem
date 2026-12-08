@@ -17,6 +17,10 @@ Until the upstream project publishes a CTK explicitly aligned with the final 1.0
 
 Do not silently move to 1.0.1, 1.0.2, 1.0.3, or 1.1.0 semantics while claiming 1.0.0 conformance. A later specification version requires a separate, explicit compatibility decision.
 
+### Workflow schema provenance caveat
+
+The workflow schema at the upstream `v1.0.0/schema/workflow.yaml` path currently declares its `$id` as `https://serverlessworkflow.io/schemas/1.0.0-alpha5/workflow.yaml`. The vendored `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml` carries the same identifier. The schema is Draft 2020-12 and is used for structural validation, but its release identifier does not establish final-1.0.0 schema provenance. Do not mark the final schema corpus gate complete until the upstream release artifact or normative specification explicitly resolves this mismatch. Runtime task data schemas now use the full Draft 2020-12 validator; this does not certify the vendored workflow schema itself as final 1.0.0.
+
 ## Current implementation progress (not conformance sign-off)
 
 The branch has a recursive task-tree executor wired into `WorkflowRunner`. Implemented paths now include `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`. Event, process, and non-HTTP standard-call integrations are explicit host ports; no arbitrary shell/container execution is performed by the engine itself. The runner also handles task-level `if`, task input mapping, workflow/task output and export mapping, JSON Schema 2020-12 validation for these data mappings, iteration-local variables, and the basic flow directives `continue`, `exit`, `end`, and named task transitions.
@@ -33,11 +37,11 @@ Checkpoints preserve completed task paths, the previous task output/input, workf
 
 - [x] Vendor the official 1.0.0 workflow JSON Schema.
 - [x] Validate raw YAML against Draft 2020-12 before SDK model construction.
-- [ ] Run the schema's full positive and negative validation corpus.
-- [ ] Validate all schema-defined reusable components and references.
+- [ ] Run the schema's full positive and negative validation corpus (the runtime validator now supports Draft 2020-12; the upstream schema's `$id` remains alpha5 and final-release provenance is unresolved).
+- [ ] Validate all schema-defined reusable components and references against a verified final-1.0.0 schema artifact.
 - [ ] Verify semantic constraints not expressible in JSON Schema.
 - [ ] Verify YAML duplicate-key handling and reject ambiguous documents.
-- [ ] Verify deterministic, actionable validation diagnostics.
+- [x] Provide deterministic, actionable JSON Schema Draft 2020-12 data-validation diagnostics with escaped JSON-pointer paths; final workflow-schema provenance and corpus coverage remain open.
 - [ ] Preserve unknown extension metadata where the specification permits it.
 
 ### Required task kinds
