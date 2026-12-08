@@ -314,7 +314,9 @@ class WorkflowTaskExecutor:
                         )
                     )
                 ):
-                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters or deadlines")
+                    raise WorkflowError(
+                        f"task '{name}' restored retry progress has invalid counters or deadlines"
+                    )
                 last_error = restored_state.get("lastError")
                 if last_error is not None:
                     restored_error = self._restore_problem_details(
