@@ -1580,26 +1580,36 @@ class WorkflowTaskExecutor:
             match = re.fullmatch(pattern, value)
             if match is None:
                 raise WorkflowError(f"wait duration {value!r} must be a valid ISO 8601 duration")
+            raw_parts = match.groupdict()
+            specified_parts = [key for key, amount in raw_parts.items() if amount is not None]
+            if "weeks" in specified_parts and len(specified_parts) > 1:
+                raise WorkflowError("ISO 8601 week durations cannot be combined with other units")
+            for key in specified_parts[:-1]:
+                if "." in raw_parts[key]:
+                    raise WorkflowError("only the smallest ISO 8601 duration unit may be fractional")
             parts = {
-                key: float(amount) if amount is not None else 0.0 for key, amount in match.groupdict().items()
+                key: float(amount) if amount is not None else 0.0 for key, amount in raw_parts.items()
             }
             if any(not math.isfinite(amount) or amount < 0 for amount in parts.values()):
                 raise WorkflowError("wait duration components must be finite and non-negative")
             start = datetime.now(timezone.utc)
             target = start
-            whole_years = int(parts["years"])
-            target = cls._add_calendar_months(target, whole_years * 12)
-            fractional_year = parts["years"] - whole_years
-            if fractional_year:
-                next_year = cls._add_calendar_months(target, 12)
-                target += (next_year - target) * fractional_year
+            try:
+                whole_years = int(parts["years"])
+                target = cls._add_calendar_months(target, whole_years * 12)
+                fractional_year = parts["years"] - whole_years
+                if fractional_year:
+                    next_year = cls._add_calendar_months(target, 12)
+                    target += (next_year - target) * fractional_year
 
-            whole_months = int(parts["months"])
-            target = cls._add_calendar_months(target, whole_months)
-            fractional_month = parts["months"] - whole_months
-            if fractional_month:
-                next_month = cls._add_calendar_months(target, 1)
-                target += (next_month - target) * fractional_month
+                whole_months = int(parts["months"])
+                target = cls._add_calendar_months(target, whole_months)
+                fractional_month = parts["months"] - whole_months
+                if fractional_month:
+                    next_month = cls._add_calendar_months(target, 1)
+                    target += (next_month - target) * fractional_month
+            except (OverflowError, ValueError) as error:
+                raise WorkflowError("calendar duration exceeds the supported range") from error
 
             fixed_seconds = (
                 parts["weeks"] * 604800
