@@ -1195,6 +1195,7 @@ do:
     checkpoint["completedTaskPaths"].remove("0")
     checkpoint["workflowContext"]["eventProgress"]["0"]["complete"] = False
     checkpoint["status"] = RunStatus.TIMED_OUT.value
+    checkpoint["workflowContext"]["taskResults"].pop("0", None)
     FileCheckpointStore(tmp_path / "runs").save("run-test", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
     replay_port = _MemoryEventPort([event])
