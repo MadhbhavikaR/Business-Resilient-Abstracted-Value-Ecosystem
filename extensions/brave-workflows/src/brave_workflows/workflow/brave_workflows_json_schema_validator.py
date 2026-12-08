@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
 
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
@@ -32,7 +32,7 @@ class JsonSchemaValidator:
             location = self._pointer(error.absolute_path)
             raise WorkflowError(f"invalid JSON Schema at {location}: {error.message}") from error
 
-        validator = Draft202012Validator(schema)
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
         errors = sorted(
             validator.iter_errors(value),
             key=lambda error: (
