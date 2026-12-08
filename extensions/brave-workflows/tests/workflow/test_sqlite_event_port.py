@@ -131,6 +131,7 @@ def test_expired_delivery_cannot_settle_a_newer_lease(tmp_path):
     redelivered.acknowledge()
     subscription.close()
 
+
 def test_reusing_event_id_with_different_payload_is_rejected(tmp_path):
     port = _port(tmp_path)
     subscription = port.subscribe("run-7:0")
