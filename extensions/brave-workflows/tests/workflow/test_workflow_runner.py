@@ -4,6 +4,7 @@ import json
 import logging
 import pytest
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -1670,10 +1671,19 @@ do:
     resumed_harness = ScriptedHarnessPort(
         _HARNESS, [outcome("completed", text="recovered")]
     )
+    real_sleep = time.sleep
+    resumed_sleeps: list[float] = []
+
+    def record_resume_sleep(seconds: float) -> None:
+        resumed_sleeps.append(seconds)
+        real_sleep(seconds)
+
+    monkeypatch.setattr(time, "sleep", record_resume_sleep)
     resumed_result = _runner(resumed_harness).run(resumed_request)
 
     assert resumed_result.status is RunStatus.SUCCEEDED
     assert len(resumed_harness.requests) == 1
+    assert sum(resumed_sleeps) > 0.1
     final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert final_checkpoint is not None
     assert final_checkpoint["workflowContext"]["retryProgress"] == {}
