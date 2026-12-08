@@ -8,6 +8,7 @@ redelivery for rejected messages, and a bounded dead-letter policy.
 from __future__ import annotations
 
 import json
+from functools import partial
 import sqlite3
 import threading
 import time
@@ -238,8 +239,8 @@ class _SQLiteSubscription(WorkflowEventSubscription):
                     return EventDelivery(
                         event=event,
                         delivery_id=delivery_id,
-                        _acknowledge=lambda delivery_id=delivery_id, lease_token=lease_token: self._ack(delivery_id, lease_token),
-                        _reject=lambda delivery_id=delivery_id, lease_token=lease_token: self._reject(delivery_id, lease_token),
+                        _acknowledge=partial(self._ack, delivery_id, lease_token),
+                        _reject=partial(self._reject, delivery_id, lease_token),
                     )
                 connection.commit()
             if deadline is not None and time.monotonic() >= deadline:
