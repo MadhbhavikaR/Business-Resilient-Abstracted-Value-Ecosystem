@@ -295,6 +295,22 @@ class WorkflowRunner:
                 completed_paths if task_tree_enabled else None,
                 workflow_scope if task_tree_enabled else None,
             )
+        except Exception as error:
+            # Host adapters are extension boundaries. Normalize unexpected adapter
+            # failures so a process exception cannot escape the run lifecycle or
+            # leave non-awaited child processes running.
+            self._cancel_run_processes(request.run_id, str(error))
+            return self._finish(
+                request,
+                machine,
+                context,
+                emitter,
+                cursor,
+                RunStatus.FAILED,
+                f"workflow runtime adapter failed: {error}",
+                completed_paths if task_tree_enabled else None,
+                workflow_scope if task_tree_enabled else None,
+            )
         return self._finish(
             request,
             machine,

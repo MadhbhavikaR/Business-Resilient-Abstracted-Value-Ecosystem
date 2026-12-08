@@ -729,6 +729,51 @@ do:
     assert result.steps["execute"] == {"stdout": "completed", "stderr": "", "code": 0}
 
 
+def test_run_adapter_exception_fails_run_and_cancels_owned_processes(tmp_path: Path) -> None:
+    class FailingRunPort(RunPort):
+        def execute(self, configuration):
+            raise OSError("host process service unavailable")
+
+        def start(self, configuration, idempotency_key):
+            raise AssertionError("awaited run must not start asynchronously")
+
+        def get_result(self, process_id):
+            raise AssertionError("awaited run must not poll")
+
+        def set_expiry(self, process_id, expires_at):
+            raise AssertionError("awaited run must not set expiry")
+
+        def cleanup_orphans(self, run_id, active_idempotency_keys):
+            self.cleanup_calls = getattr(self, "cleanup_calls", [])
+            self.cleanup_calls.append((run_id, set(active_idempotency_keys)))
+
+        def cancel_run(self, run_id, reason):
+            self.cancelled_runs = getattr(self, "cancelled_runs", [])
+            self.cancelled_runs.append((run_id, reason))
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: run-adapter-failure
+  version: "1.0.0"
+do:
+  - execute:
+      run:
+        shell:
+          command: "echo hello"
+"""
+    (tmp_path / "run-adapter-failure.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("run-adapter-failure")
+    port = FailingRunPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "workflow runtime adapter failed: host process service unavailable" in result.error_message
+    assert port.cancelled_runs == [("run-test", "host process service unavailable")]
+
+
 def test_non_awaited_run_starts_and_checkpoints_handle(tmp_path: Path) -> None:
     class AsyncPort(RunPort):
         def __init__(self):
