@@ -1892,6 +1892,24 @@ def test_restored_problem_details_preserve_timeout_error_type() -> None:
     assert error.detail == "persisted task timeout"
 
 
+@pytest.mark.parametrize(
+    "problem",
+    [
+        {"status": 500, "detail": "missing type"},
+        {"type": "about:blank", "detail": "missing status"},
+        {"type": "", "status": 500, "detail": "empty type"},
+        {"type": "about:blank", "status": True, "detail": "boolean status"},
+        {"type": "about:blank", "status": 99, "detail": "status below HTTP range"},
+        {"type": "about:blank", "status": 600, "detail": "status above HTTP range"},
+    ],
+)
+def test_restored_problem_details_reject_incomplete_or_invalid_required_fields(problem: dict) -> None:
+    from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+    with pytest.raises(WorkflowError, match="invalid Problem Details fields"):
+        WorkflowTaskExecutor._restore_problem_details(problem, "test checkpoint")
+
+
 def test_retry_allowed_rejects_invalid_attempt_count() -> None:
     from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
     from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
