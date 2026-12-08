@@ -331,14 +331,13 @@ class WorkflowTaskExecutor:
                 catch_config = task.get("catch", {})
                 retry_policy = self._resolve_retry_policy(catch_config.get("retry"), scope)
                 retry_limit = retry_policy.get("limit", {}) if retry_policy is not None else {}
-                if (
+                retry_duration_expired = (
                     restored_error is not None
                     and isinstance(retry_limit, dict)
                     and retry_limit.get("duration") is not None
                     and time.time() - retry_started >= self._duration_seconds(retry_limit["duration"])
-                ):
-                    pass
-                else:
+                )
+                if not retry_duration_expired:
                     restored_error = None
             try:
                 if restored_error is not None:
@@ -1318,23 +1317,39 @@ class WorkflowTaskExecutor:
         backoff = policy.get("backoff") or {"constant": {}}
         if not isinstance(backoff, dict) or len(backoff) != 1:
             raise WorkflowError("retry policy backoff must select exactly one strategy")
-        if "linear" in backoff:
-            delay = base_delay * retry_number
-        elif "exponential" in backoff:
-            delay = base_delay * (2 ** (retry_number - 1))
-        elif "constant" in backoff:
-            delay = base_delay
-        else:
-            raise WorkflowError("retry policy backoff must be constant, linear, or exponential")
+        if isinstance(retry_number, bool) or not isinstance(retry_number, int) or retry_number < 1:
+            raise WorkflowError("retry number must be a positive integer")
+        if not math.isfinite(base_delay) or base_delay < 0:
+            raise WorkflowError("retry policy delay must be a finite non-negative duration")
+        try:
+            if "linear" in backoff:
+                delay = base_delay * retry_number
+            elif "exponential" in backoff:
+                delay = base_delay * (2 ** (retry_number - 1))
+            elif "constant" in backoff:
+                delay = base_delay
+            else:
+                raise WorkflowError("retry policy backoff must be constant, linear, or exponential")
+        except OverflowError as error:
+            raise WorkflowError("retry policy backoff exceeds the supported duration") from error
+        if not math.isfinite(delay):
+            raise WorkflowError("retry policy backoff exceeds the supported duration")
         jitter = policy.get("jitter")
         if jitter is not None:
             if not isinstance(jitter, dict) or "from" not in jitter or "to" not in jitter:
                 raise WorkflowError("retry policy jitter must define from and to durations")
             jitter_from = self._duration_seconds(jitter["from"])
             jitter_to = self._duration_seconds(jitter["to"])
-            if jitter_from > jitter_to:
-                raise WorkflowError("retry policy jitter.from must not exceed jitter.to")
+            if (
+                not math.isfinite(jitter_from)
+                or not math.isfinite(jitter_to)
+                or jitter_from < 0
+                or jitter_from > jitter_to
+            ):
+                raise WorkflowError("retry policy jitter must be finite and non-negative")
             delay += random.uniform(jitter_from, jitter_to)
+        if not math.isfinite(delay):
+            raise WorkflowError("retry policy delay exceeds the supported duration")
         return delay
 
     def _retry_attempt_duration(self, policy: dict[str, Any]) -> float | None:
