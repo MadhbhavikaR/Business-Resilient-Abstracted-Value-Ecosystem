@@ -1344,9 +1344,11 @@ class WorkflowTaskExecutor:
                 not math.isfinite(jitter_from)
                 or not math.isfinite(jitter_to)
                 or jitter_from < 0
-                or jitter_from > jitter_to
+                or jitter_to < 0
             ):
                 raise WorkflowError("retry policy jitter must be finite and non-negative")
+            if jitter_from > jitter_to:
+                raise WorkflowError("retry policy jitter.from must not exceed jitter.to")
             delay += random.uniform(jitter_from, jitter_to)
         if not math.isfinite(delay):
             raise WorkflowError("retry policy delay exceeds the supported duration")
