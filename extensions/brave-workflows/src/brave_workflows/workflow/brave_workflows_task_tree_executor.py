@@ -884,15 +884,11 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid progress")
             saved_status = saved_branch.get("status", "running")
             if saved_status not in {"running", "completed", "failed", "cancelled"}:
-                raise WorkflowError(
-                    f"fork task '{name}' branch '{branch_name}' has invalid status"
-                )
+                raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid status")
             if saved_status == "failed":
                 saved_error = saved_branch.get("error")
                 if not isinstance(saved_error, dict):
-                    raise WorkflowError(
-                        f"fork task '{name}' branch '{branch_name}' has no persisted failure"
-                    )
+                    raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has no persisted failure")
                 detail = str(saved_error.get("detail", "persisted fork branch failure"))
                 raise WorkflowError(
                     detail,
