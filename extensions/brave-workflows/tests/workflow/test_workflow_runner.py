@@ -1947,3 +1947,42 @@ do:
     assert "all branches of fork task 'race' failed" in result.error_message
     assert "first failed" in result.error_message
     assert "second failed" in result.error_message
+
+def test_fork_reports_branch_failure_instead_of_sibling_cancellation(tmp_path: Path) -> None:
+    class FailureAndCancellationHarness(CapabilityPort):
+        def __init__(self) -> None:
+            self.barrier = threading.Barrier(2)
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            self.barrier.wait(timeout=5)
+            if arguments["prompt"] == "primary failure":
+                return outcome("failed", error_message="primary branch failed")
+            return outcome("cancelled")
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-failure-cause
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - failing:
+              call: brave://harness/invoke
+              with:
+                prompt: "primary failure"
+          - interrupted:
+              call: brave://harness/invoke
+              with:
+                prompt: "sibling cancellation"
+"""
+    (tmp_path / "fork-failure-cause.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-failure-cause")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(FailureAndCancellationHarness()).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "primary branch failed" in result.error_message
+    assert "cancelled" not in result.error_message
