@@ -475,11 +475,16 @@ class WorkflowTaskExecutor:
                 or not error_type
                 or isinstance(status, bool)
                 or not isinstance(status, int)
+                or not 100 <= status <= 599
                 or (title is not None and not isinstance(title, str))
                 or (detail is not None and not isinstance(detail, str))
                 or not isinstance(instance, str)
+                or re.fullmatch(r"(?:/(?:[^~/]|~[01])*)*", instance) is None
             ):
-                raise WorkflowError(f"task '{name}' raise.error has invalid Problem Details fields")
+                raise WorkflowError(
+                    f"task '{name}' raise.error has invalid Problem Details fields "
+                    "(status must be an HTTP status and instance must be a JSON Pointer)"
+                )
             detail = detail or title or "workflow task raised"
             raise WorkflowError(
                 f"workflow task '{name}' raised: {detail}",
