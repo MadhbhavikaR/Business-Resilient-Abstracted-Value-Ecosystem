@@ -578,6 +578,43 @@ do:
     assert harness.requests[0]["prompt"].startswith("hello")
 
 
+def test_host_runtime_descriptors_are_available_to_task_output_and_not_checkpointed(
+    tmp_path: Path,
+) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: runtime-descriptors
+  version: "1.0.0"
+do:
+  - prepare:
+      set:
+        ready: true
+      output:
+        as: "${ { secret: $secrets.apiToken, principal: $authorization.subject } }"
+"""
+    (tmp_path / "runtime-descriptors.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("runtime-descriptors")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(
+        request,
+        secrets={"apiToken": "host-only-secret"},
+        authorization={"subject": "workflow-service"},
+    )
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == {"secret": "host-only-secret", "principal": "workflow-service"}
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    serialized = json.dumps(checkpoint)
+    assert "host-only-secret" not in serialized
+    assert "workflow-service" not in serialized
+    assert '"secrets"' not in checkpoint.get("workflowContext", {})
+    assert '"authorization"' not in checkpoint.get("workflowContext", {})
+
+
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"

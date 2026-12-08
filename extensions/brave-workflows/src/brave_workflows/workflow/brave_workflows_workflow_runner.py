@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 from typing import Any
 
@@ -109,6 +110,9 @@ class WorkflowRunner:
             ),
             "workflow": {"definition": request.definition.raw_document},
             "runtime": {"name": "BRAVE", "version": "2.0.0"},
+            # Runtime descriptors are host-injected and intentionally excluded from checkpoints.
+            "secrets": copy.deepcopy(dict(request.secrets)),
+            "authorization": copy.deepcopy(dict(request.authorization)),
         }
         if resume is not None:
             restored_scope = {
