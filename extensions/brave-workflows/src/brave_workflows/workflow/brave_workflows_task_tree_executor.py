@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, FIRST_EXCEPTION, Future, ThreadPoolExecutor, wait
 from collections.abc import Callable
 from typing import Any
 
