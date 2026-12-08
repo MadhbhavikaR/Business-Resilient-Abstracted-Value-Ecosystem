@@ -879,7 +879,11 @@ class WorkflowTaskExecutor:
             if not compete:
                 raise WorkflowError(f"fork task '{name}' has a winner checkpoint but compete is disabled")
             winner_state = saved_fork.get(str(saved_winner))
-            if not isinstance(winner_state, dict) or winner_state.get("status") not in {"running", "completed"}:
+            winner_path = f"{path}/fork/{saved_winner}"
+            winner_status = winner_state.get("status") if isinstance(winner_state, dict) else None
+            winner_paths = winner_state.get("completedTaskPaths", []) if isinstance(winner_state, dict) else []
+            resumable_cancel = winner_status == "cancelled" and winner_path in winner_paths
+            if winner_status not in {"running", "completed"} and not resumable_cancel:
                 raise WorkflowError(f"fork task '{name}' persisted winner branch is not resumable")
 
         def run_branch(index: int) -> tuple[dict[str, Any], set[str]]:
