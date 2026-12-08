@@ -1994,7 +1994,9 @@ do:
     assert branch_progress["1"]["status"] == "cancelled"
 
 
-def test_retry_duration_expiry_during_restart_runs_catch_without_another_attempt(tmp_path: Path, monkeypatch) -> None:
+def test_retry_duration_expiry_during_restart_runs_catch_without_another_attempt(
+    tmp_path: Path, monkeypatch
+) -> None:
     workflow = """document:
   dsl: "1.0.0"
   namespace: brave
@@ -2024,11 +2026,14 @@ output:
 """
     (tmp_path / "retry-duration-resume.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-duration-resume")
+
     class RetryClock:
         def __init__(self) -> None:
             self.current = time.time()
+
         def time(self) -> float:
             return self.current
+
         def sleep(self, seconds: float) -> None:
             self.current += seconds
     retry_clock = RetryClock()
@@ -2042,6 +2047,7 @@ output:
     )
     original_save = FileCheckpointStore.save
     interrupted = False
+
     def interrupt_after_retry_deadline(store, run_id, checkpoint):
         nonlocal interrupted
         original_save(store, run_id, checkpoint)
