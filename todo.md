@@ -9,8 +9,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ## Current status
 
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
-- Current PR #13 head: `1b38984a71b292dff7d64e1fef7e1c5e37b33077`.
-- Latest PR validation: [run 48018865042](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48018865042), run 575, is **in progress**. Completed jobs currently passing: changed-path classification, Ruff lint/format, Python 3.13 tests, dependency/Python security scans, and distribution builds. Python 3.14 compatibility is still running; the aggregate result is therefore not yet final. Do not record this run as fully green until all jobs finish.
+- Current PR #13 head: see the PR metadata; this TODO refresh is the latest documentation-only commit after the implementation head tested by run 575.
+- Latest implementation validation: [run 48018865042](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48018865042), run 575, was in progress at the time of this update. Completed jobs were passing: changed-path classification, Ruff lint/format, Python 3.13 tests, dependency/Python security scans, and distribution builds. Python 3.14 compatibility was still running; the aggregate result was not final. The documentation-only TODO commit has no associated PR run yet.
 - The preceding Ruff failure (`W292`, missing final newline in `test_workflow_runner.py`) was fixed in commit `1b38984`.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and official CTK execution remain open. Keep PR #13 Draft.
 - PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
