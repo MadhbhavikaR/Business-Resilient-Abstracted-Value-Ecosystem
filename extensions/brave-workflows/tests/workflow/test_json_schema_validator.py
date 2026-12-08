@@ -57,3 +57,16 @@ def test_invalid_schema_is_rejected_before_instance_validation() -> None:
 def test_non_object_schema_is_rejected() -> None:
     with pytest.raises(WorkflowError, match="must be an object"):
         JsonSchemaValidator().validate({}, ["type", "object"])  # type: ignore[arg-type]
+
+
+def test_format_keyword_is_asserted() -> None:
+    errors = JsonSchemaValidator().validate(
+        {"createdAt": "not-a-date"},
+        {
+            "type": "object",
+            "properties": {"createdAt": {"type": "string", "format": "date-time"}},
+        },
+    )
+
+    assert len(errors) == 1
+    assert "date-time" in errors[0]
