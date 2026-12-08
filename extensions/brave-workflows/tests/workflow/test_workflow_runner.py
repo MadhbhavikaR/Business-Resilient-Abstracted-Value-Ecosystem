@@ -1947,4 +1947,3 @@ do:
     assert "all branches of fork task 'race' failed" in result.error_message
     assert "first failed" in result.error_message
     assert "second failed" in result.error_message
-
