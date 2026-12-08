@@ -126,14 +126,31 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
             subscriptions = connection.execute(
                 "SELECT subscription_id FROM workflow_subscriptions"
             ).fetchall()
-            connection.executemany(
-                """
-                INSERT OR IGNORE INTO workflow_deliveries
-                    (subscription_id, delivery_id, event_json, attempts, available_at)
-                VALUES (?, ?, ?, 0, ?)
-                """,
-                [(row["subscription_id"], delivery_id, encoded, now) for row in subscriptions],
-            )
+            for row in subscriptions:
+                subscription_id = row["subscription_id"]
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO workflow_deliveries
+                        (subscription_id, delivery_id, event_json, attempts, available_at)
+                    VALUES (?, ?, ?, 0, ?)
+                    """,
+                    (subscription_id, delivery_id, encoded, now),
+                )
+                stored = connection.execute(
+                    """
+                    SELECT event_json FROM workflow_deliveries
+                    WHERE subscription_id = ? AND delivery_id = ?
+                    UNION ALL
+                    SELECT event_json FROM workflow_dead_letters
+                    WHERE subscription_id = ? AND delivery_id = ?
+                    LIMIT 1
+                    """,
+                    (subscription_id, delivery_id, subscription_id, delivery_id),
+                ).fetchone()
+                if stored is not None and stored["event_json"] != encoded:
+                    raise ValueError(
+                        f"CloudEvent id {delivery_id!r} was reused with a different payload"
+                    )
             connection.commit()
 
     def subscribe(self, subscription_id: str) -> WorkflowEventSubscription:
