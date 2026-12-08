@@ -1121,9 +1121,7 @@ class WorkflowTaskExecutor:
                         error for error in failures if not isinstance(error, WorkflowCancelledError)
                     ]
                     if not root_failures:
-                        raise next(
-                            error for error in failures if isinstance(error, WorkflowCancelledError)
-                        )
+                        raise next(error for error in failures if isinstance(error, WorkflowCancelledError))
                     if len(root_failures) == 1 and isinstance(root_failures[0], WorkflowError):
                         raise root_failures[0]
                     message = "; ".join(str(error) for error in root_failures)
