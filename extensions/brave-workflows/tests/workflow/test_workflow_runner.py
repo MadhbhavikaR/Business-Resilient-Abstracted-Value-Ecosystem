@@ -1697,3 +1697,62 @@ do:
     assert final_checkpoint is not None
     assert final_checkpoint["workflowContext"]["retryProgress"] == {}
     assert "0" in final_checkpoint["completedTaskPaths"]
+
+
+@pytest.mark.parametrize(
+    ("backoff", "expected"),
+    [
+        ({"constant": {}}, 13.0),
+        ({"linear": {}}, 23.0),
+        ({"exponential": {}}, 23.0),
+    ],
+)
+def test_retry_delay_applies_configured_backoff_and_jitter(backoff, expected, monkeypatch) -> None:
+    from brave_workflows.workflow import brave_workflows_task_tree_executor as executor_module
+    from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
+
+    monkeypatch.setattr(executor_module.random, "uniform", lambda lower, upper: 3.0)
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    delay = executor._retry_delay(
+        {
+            "delay": {"seconds": 10},
+            "backoff": backoff,
+            "jitter": {"from": {"seconds": 1}, "to": {"seconds": 5}},
+        },
+        2,
+    )
+
+    assert delay == expected
+
+
+def test_retry_delay_rejects_inverted_jitter_range() -> None:
+    from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
+    from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError, match="jitter.from must not exceed jitter.to"):
+        executor._retry_delay(
+            {
+                "delay": {"seconds": 1},
+                "jitter": {"from": {"seconds": 5}, "to": {"seconds": 2}},
+            },
+            1,
+        )
+
+
+def test_retry_delay_rejects_multiple_backoff_strategies() -> None:
+    from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
+    from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError, match="backoff must select exactly one strategy"):
+        executor._retry_delay(
+            {
+                "delay": {"seconds": 1},
+                "backoff": {"constant": {}, "linear": {}},
+            },
+            1,
+        )
