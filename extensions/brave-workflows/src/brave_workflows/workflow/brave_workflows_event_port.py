@@ -21,13 +21,13 @@ class EventDelivery:
     event: dict[str, Any]
     _acknowledge: Callable[[], None]
     _reject: Callable[[], None]
-    delivery_id: str = ""
+    delivery_id: str
 
     def __post_init__(self) -> None:
         if not isinstance(self.event, dict):
             raise TypeError("event delivery payload must be an object")
-        if not isinstance(self.delivery_id, str):
-            raise TypeError("event delivery ID must be a string")
+        if not isinstance(self.delivery_id, str) or not self.delivery_id:
+            raise ValueError("event delivery ID must be a non-empty string")
         if not callable(self._acknowledge) or not callable(self._reject):
             raise TypeError("event delivery settlement callbacks must be callable")
 
