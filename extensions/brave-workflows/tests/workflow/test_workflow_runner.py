@@ -1165,9 +1165,11 @@ do:
   - waitForReady:
       listen:
         to:
-          one:
-            with:
-              type: brave.workflow.ready
+          all:
+            - with:
+                type: brave.workflow.ready
+            - with:
+                type: brave.workflow.finished
         read: data
       then: end
 """
@@ -1180,34 +1182,43 @@ do:
         "type": "brave.workflow.ready",
         "data": {"ready": True},
     }
-    first_port = _MemoryEventPort([event])
+    finished_event = {
+        "id": "stable-event-43",
+        "specversion": "1.0",
+        "source": "https://brave.example",
+        "type": "brave.workflow.finished",
+        "data": {"finished": True},
+    }
+    first_port = _MemoryEventPort([event, finished_event])
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     first_result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=first_port).run(request)
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert first_result.status is RunStatus.SUCCEEDED
     assert checkpoint is not None
     progress = checkpoint["workflowContext"]["eventProgress"]["0"]
-    assert progress["deliveryIds"] == ["stable-event-42"]
-    assert first_port.acknowledged == 1
+    assert progress["deliveryIds"] == ["stable-event-42", "stable-event-43"]
+    assert first_port.acknowledged == 2
 
-    # Simulate the broker redelivering after the durable checkpoint was committed
-    # but its acknowledgement outcome was lost during the consumer restart.
+    # Recreate the durable checkpoint boundary after the first filter matched,
+    # before the second event was consumed or the first delivery was settled.
     checkpoint["completedTaskPaths"].remove("0")
-    checkpoint["workflowContext"]["eventProgress"]["0"]["complete"] = False
+    progress["events"] = [{"ready": True}]
+    progress["matchedFilters"] = [0]
+    progress["deliveryIds"] = ["stable-event-42"]
+    progress["complete"] = False
     checkpoint["status"] = RunStatus.TIMED_OUT.value
     checkpoint["workflowContext"]["taskResults"].pop("0", None)
     FileCheckpointStore(tmp_path / "runs").save("run-test", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
-    replay_port = _MemoryEventPort([event])
+    replay_port = _MemoryEventPort([event, finished_event])
     resumed_request = replace(request, resume_point=resume_point)
     resumed = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=replay_port).run(resumed_request)
 
     assert resumed.status is RunStatus.SUCCEEDED
-    assert resumed.steps["waitForReady"] == [{"ready": True}]
-    assert replay_port.acknowledged == 1
+    assert resumed.steps["waitForReady"] == [{"ready": True}, {"finished": True}]
+    assert replay_port.acknowledged == 2
     assert replay_port.rejected == 0
     assert replay_port.last_subscription_id == "run-test:0"
-    assert resumed.steps["waitForReady"] == [{"ready": True}]
 
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:

@@ -73,6 +73,8 @@ def test_duplicate_publish_is_idempotent_for_each_subscription(tmp_path):
     delivery.acknowledge()
     assert subscription.receive(timeout_seconds=0.03) is None
     subscription.close()
+
+
 def test_rejected_delivery_retries_then_moves_to_dead_letter(tmp_path):
     port = _port(tmp_path, max_delivery_attempts=2)
     subscription = port.subscribe("run-4:0")
