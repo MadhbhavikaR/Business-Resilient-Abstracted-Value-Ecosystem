@@ -443,20 +443,29 @@ class WorkflowTaskExecutor:
             error_definition = self._render_task_definition(error_definition, scope)
             if not isinstance(error_definition, dict):
                 raise WorkflowError(f"task '{name}' raise.error must resolve to an error object")
-            detail_value = (
-                error_definition.get("detail") or error_definition.get("title") or "workflow task raised"
-            )
-            detail = str(detail_value)
-            instance = error_definition.get("instance") or (
-                f"/do/{str(name).replace('~', '~0').replace('/', '~1')}"
-            )
+            error_type = error_definition.get("type")
+            status = error_definition.get("status")
+            title = error_definition.get("title")
+            detail = error_definition.get("detail")
+            instance = error_definition.get("instance", scope.get("_taskPointer"))
+            if (
+                not isinstance(error_type, str)
+                or not error_type
+                or isinstance(status, bool)
+                or not isinstance(status, int)
+                or (title is not None and not isinstance(title, str))
+                or (detail is not None and not isinstance(detail, str))
+                or not isinstance(instance, str)
+            ):
+                raise WorkflowError(f"task '{name}' raise.error has invalid Problem Details fields")
+            detail = detail or title or "workflow task raised"
             raise WorkflowError(
                 f"workflow task '{name}' raised: {detail}",
-                error_type=str(error_definition.get("type", WorkflowError.error_type)),
-                status=int(error_definition.get("status", WorkflowError.status_code)),
-                title=error_definition.get("title"),
+                error_type=error_type,
+                status=status,
+                title=title,
                 detail=detail,
-                instance=str(instance),
+                instance=instance,
             )
 
         if kind == "wait":
@@ -1461,6 +1470,24 @@ class WorkflowTaskExecutor:
         scope["inputs"] = parent["inputs"]
         scope["steps"] = parent["steps"]
         scope["task"] = {"name": name, "reference": path, "output": None}
+
+        parent_pointer = parent.get("_taskPointer")
+        parent_task = parent.get("task")
+        parent_reference = parent_task.get("reference") if isinstance(parent_task, dict) else None
+        path_parts = path.split("/")
+        if isinstance(parent_pointer, str) and isinstance(parent_reference, str):
+            reference_parts = parent_reference.split("/")
+            if path_parts[: len(reference_parts)] != reference_parts:
+                raise WorkflowError(f"task '{name}' has an inconsistent nested task path")
+            pointer_parts = [*path_parts[len(reference_parts) :], name]
+            pointer_prefix = parent_pointer
+        else:
+            pointer_parts = ["do", *path_parts, name]
+            pointer_prefix = ""
+        escaped_parts = [
+            str(part).replace("~", "~0").replace("/", "~1") for part in pointer_parts
+        ]
+        scope["_taskPointer"] = f"{pointer_prefix}/{'/'.join(escaped_parts)}"
         return scope
 
     @staticmethod

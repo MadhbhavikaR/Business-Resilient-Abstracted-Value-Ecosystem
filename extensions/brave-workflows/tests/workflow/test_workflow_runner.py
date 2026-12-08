@@ -591,7 +591,11 @@ do:
       set:
         ready: true
       output:
-        as: "${ { secretAvailable: ($secrets.apiToken == \"host-only-secret\"), authorized: ($authorization.subject == \"workflow-service\") } }"
+        as: >-
+          ${ {
+            secretAvailable: ($secrets.apiToken == "host-only-secret"),
+            authorized: ($authorization.subject == "workflow-service")
+          } }
 """
     (tmp_path / "runtime-descriptors.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("runtime-descriptors")
@@ -1530,6 +1534,40 @@ output:
 
     assert result.status is RunStatus.SUCCEEDED
     assert result.output == 503
+
+
+def test_raise_task_uses_full_nested_json_pointer_instance_path(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: raise-instance-path
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - fail:
+            raise:
+              error:
+                type: https://open-workflow-specification.org/spec/1.0.0/errors/communication
+                status: 404
+                title: Missing
+      catch:
+        as: failure
+        do:
+          - recover:
+              set:
+                instance: "${ $failure.instance }"
+output:
+  as: "${ $context.instance }"
+"""
+    (tmp_path / "raise-instance-path.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("raise-instance-path")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert result.output == "/do/0/guarded/try/0/fail"
 
 
 def test_try_does_not_catch_errors_that_do_not_match_static_filter(tmp_path: Path) -> None:
