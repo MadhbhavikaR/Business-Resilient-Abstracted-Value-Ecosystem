@@ -1194,6 +1194,7 @@ do:
     # but its acknowledgement outcome was lost during the consumer restart.
     checkpoint["completedTaskPaths"].remove("0")
     checkpoint["workflowContext"]["eventProgress"]["0"]["complete"] = False
+    checkpoint["status"] = RunStatus.TIMED_OUT.value
     FileCheckpointStore(tmp_path / "runs").save("run-test", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
     replay_port = _MemoryEventPort([event])
@@ -1205,6 +1206,7 @@ do:
     assert replay_port.acknowledged == 1
     assert replay_port.rejected == 0
     assert replay_port.last_subscription_id == "run-test:0"
+    assert resumed.steps["waitForReady"] == [{"ready": True}]
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
     class BarrierHarnessPort(CapabilityPort):
