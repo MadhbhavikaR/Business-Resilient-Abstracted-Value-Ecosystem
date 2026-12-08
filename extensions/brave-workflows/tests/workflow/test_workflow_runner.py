@@ -538,8 +538,9 @@ class _MemoryEventPort(WorkflowEventPort):
         def acknowledge(event_id: str) -> None:
             if self.checkpoint_store is not None:
                 checkpoint = self.checkpoint_store.load(self.run_id)
+                task_path = subscription_id.split(":", 1)[1]
                 progress = (
-                    checkpoint.get("workflowContext", {}).get("eventProgress", {}).get("0", {})
+                    checkpoint.get("workflowContext", {}).get("eventProgress", {}).get(task_path, {})
                     if checkpoint is not None
                     else {}
                 )
