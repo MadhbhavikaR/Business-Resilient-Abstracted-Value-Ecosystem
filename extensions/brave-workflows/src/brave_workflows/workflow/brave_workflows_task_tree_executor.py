@@ -1583,6 +1583,8 @@ class WorkflowTaskExecutor:
             parts = {
                 key: float(amount) if amount is not None else 0.0 for key, amount in match.groupdict().items()
             }
+            if any(not math.isfinite(amount) or amount < 0 for amount in parts.values()):
+                raise WorkflowError("wait duration components must be finite and non-negative")
             start = datetime.now(timezone.utc)
             target = start
             whole_years = int(parts["years"])
@@ -1606,7 +1608,10 @@ class WorkflowTaskExecutor:
                 + parts["minutes"] * 60
                 + parts["seconds"]
             )
-            return (target - start).total_seconds() + fixed_seconds
+            seconds = (target - start).total_seconds() + fixed_seconds
+            if not math.isfinite(seconds):
+                raise WorkflowError("wait duration exceeds the supported duration")
+            return seconds
 
         if not isinstance(value, dict) or not value:
             raise WorkflowError("wait duration must be a non-empty object or ISO 8601 duration string")
@@ -1624,5 +1629,10 @@ class WorkflowTaskExecutor:
         for unit, amount in value.items():
             if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
                 raise WorkflowError(f"wait duration '{unit}' must be a non-negative integer")
-            seconds += amount * units[unit]
+            try:
+                seconds += amount * units[unit]
+            except OverflowError as error:
+                raise WorkflowError("wait duration exceeds the supported duration") from error
+            if not math.isfinite(seconds):
+                raise WorkflowError("wait duration exceeds the supported duration")
         return seconds
