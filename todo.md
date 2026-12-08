@@ -107,7 +107,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Define the durable event adapter settlement contract: stable delivery IDs, stable run/task subscription identity, at-least-once redelivery, and idempotent acknowledgement requirements.
 - [x] Persist matched event delivery IDs with listen progress before acknowledgement; skip/deduplicate redelivery after checkpoint recovery and release unmatched deliveries without consuming them.
 - [x] Add listen tests for checkpoint-before-ack, stable subscription identity, and redelivery after an uncertain acknowledgement; validate restored delivery IDs, filter indexes, and completion state.
-- [ ] Verify the SQLite durable event adapter and integration tests in CI, including restart redelivery, idempotent publish/ack, retry visibility leases, and dead-letter handling. SQLite is the selected durable event backend; deployment is explicitly single-host.
+- [ ] Verify the SQLite durable event adapter and integration tests in CI, including restart redelivery, idempotent publish/ack, retry visibility leases, stale-lease settlement fencing, and dead-letter handling. SQLite is the selected durable event backend; deployment is explicitly single-host. Connection lifetimes are now explicitly closed, and an expired delivery token cannot acknowledge or reject a later claim.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
