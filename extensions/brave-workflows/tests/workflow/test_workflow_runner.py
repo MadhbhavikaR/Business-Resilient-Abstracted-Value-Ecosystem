@@ -1992,3 +1992,70 @@ do:
     assert branch_progress["0"]["status"] == "failed"
     assert branch_progress["0"]["error"]["detail"] == "primary branch failed"
     assert branch_progress["1"]["status"] == "cancelled"
+
+
+def test_retry_duration_expiry_during_restart_runs_catch_without_another_attempt(tmp_path: Path, monkeypatch) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: retry-duration-resume
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "retry must expire during downtime"
+      catch:
+        retry:
+          delay: PT0.2S
+          limit:
+            duration: PT1S
+            attempt:
+              count: 3
+        as: failure
+        do:
+          - recover:
+              set:
+                expiredStatus: "${ $failure.status }"
+output:
+  as: "${ $context.expiredStatus }"
+"""
+    (tmp_path / "retry-duration-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-duration-resume")
+    class RetryClock:
+        def __init__(self) -> None:
+            self.current = time.time()
+        def time(self) -> float:
+            return self.current
+        def sleep(self, seconds: float) -> None:
+            self.current += seconds
+    retry_clock = RetryClock()
+    monkeypatch.setattr(task_tree_executor_module, "time", SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic))
+    first_harness = ScriptedHarnessPort(_HARNESS, [outcome("failed", error_message="initial temporary failure")])
+    original_save = FileCheckpointStore.save
+    interrupted = False
+    def interrupt_after_retry_deadline(store, run_id, checkpoint):
+        nonlocal interrupted
+        original_save(store, run_id, checkpoint)
+        state = checkpoint.get("workflowContext", {}).get("retryProgress", {}).get("0", {})
+        if state.get("nextRetryAt") is not None and not interrupted:
+            interrupted = True
+            raise WorkflowCancelledError("simulated restart during retry delay")
+    monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_retry_deadline)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(request)
+    assert first_result.status is RunStatus.CANCELLED
+    assert interrupted
+    assert len(first_harness.requests) == 1
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"] == "initial temporary failure"
+    retry_clock.current += 2.0
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [])
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert resumed_result.output == 500
+    assert resumed_harness.requests == []
