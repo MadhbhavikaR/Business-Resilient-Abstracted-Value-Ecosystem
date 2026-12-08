@@ -64,3 +64,24 @@ def test_duration_rejects_values_outside_finite_float_range() -> None:
 
     with pytest.raises(WorkflowError, match="supported duration"):
         executor._duration_seconds({"seconds": 10**400})
+
+
+@pytest.mark.parametrize("duration", ["P1.5Y2M", "P1W2D"])
+def test_iso_duration_rejects_invalid_fractional_and_week_combinations(duration) -> None:
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError):
+        executor._duration_seconds(duration)
+
+
+def test_iso_duration_rejects_calendar_overflow() -> None:
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError, match="calendar duration"):
+        executor._duration_seconds("P999999999999999999Y")
+
+
+def test_iso_duration_accepts_fractional_smallest_unit() -> None:
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    assert executor._duration_seconds("PT1.5S") == pytest.approx(1.5)
