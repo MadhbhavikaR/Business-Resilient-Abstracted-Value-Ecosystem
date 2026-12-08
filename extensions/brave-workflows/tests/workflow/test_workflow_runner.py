@@ -615,6 +615,17 @@ do:
     assert "authorization" not in checkpoint.get("workflowContext", {})
 
 
+def test_workflow_request_rejects_non_json_runtime_descriptors(tmp_path: Path) -> None:
+    definition = _definition(tmp_path)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    with pytest.raises(ValueError, match="workflow runtime secrets must contain JSON-compatible values"):
+        replace(request, secrets={"token": object()})
+
+    with pytest.raises(ValueError, match="workflow runtime authorization must be a mapping with string keys"):
+        replace(request, authorization={1: "invalid"})
+
+
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
