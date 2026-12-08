@@ -1820,9 +1820,6 @@ do:
             with:
               prompt: "bounded attempt"
       catch:
-        errors:
-          with:
-            status: 408
         retry:
           delay: PT0S
           limit:
@@ -1841,14 +1838,21 @@ output:
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-attempt-timeout")
     clock = SimpleNamespace(current=100.0)
     monkeypatch.setattr(task_tree_executor_module.time, "monotonic", lambda: clock.current)
-    harness = ScriptedHarnessPort(
+
+    class AdvancingHarness(ScriptedHarnessPort):
+        def invoke(self, capability, arguments):
+            result = super().invoke(capability, arguments)
+            if len(self.requests) == 2:
+                clock.current += 2.0
+            return result
+
+    harness = AdvancingHarness(
         _HARNESS,
         [
-            outcome("completed", text="first attempt"),
-            outcome("completed", text="second attempt"),
+            outcome("failed", error_message="initial failure"),
+            outcome("completed", text="retry exceeded its deadline"),
         ],
     )
-    harness.before_next_invoke(lambda: setattr(clock, "current", clock.current + 2.0))
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
     result = _runner(harness).run(request)
