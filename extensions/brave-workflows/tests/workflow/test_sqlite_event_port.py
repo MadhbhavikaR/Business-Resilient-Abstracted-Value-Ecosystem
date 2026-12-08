@@ -130,3 +130,17 @@ def test_expired_delivery_cannot_settle_a_newer_lease(tmp_path):
     redelivered.acknowledge()
     subscription.close()
 
+def test_reusing_event_id_with_different_payload_is_rejected(tmp_path):
+    port = _port(tmp_path)
+    subscription = port.subscribe("run-7:0")
+    port.publish({"id": "stable-id", "type": "created", "data": {"value": 1}})
+
+    with pytest.raises(ValueError, match="reused with a different payload"):
+        port.publish({"id": "stable-id", "type": "created", "data": {"value": 2}})
+
+    delivery = subscription.receive(timeout_seconds=0.1)
+    assert delivery is not None
+    assert delivery.event["data"] == {"value": 1}
+    delivery.acknowledge()
+    subscription.close()
+
