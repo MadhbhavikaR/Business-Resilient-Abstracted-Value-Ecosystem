@@ -44,6 +44,7 @@ from brave_workflows.workflow.brave_workflows_unavailable_command_port import Un
 from brave_workflows.workflow.brave_workflows_validate_step_handler import ValidateStepHandler
 from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
 import brave_workflows.workflow.brave_workflows_task_tree_executor as task_tree_executor_module
@@ -1787,6 +1788,22 @@ def test_retry_allowed_enforces_attempt_and_elapsed_duration_limits(
     )
 
     assert allowed is expected
+
+
+def test_restored_problem_details_preserve_timeout_error_type() -> None:
+    error = WorkflowTaskExecutor._restore_problem_details(
+        {
+            "type": WorkflowTimeoutError.error_type,
+            "status": 408,
+            "title": "Workflow Timeout",
+            "detail": "persisted task timeout",
+        },
+        "test checkpoint",
+    )
+
+    assert isinstance(error, WorkflowTimeoutError)
+    assert error.status == 408
+    assert error.detail == "persisted task timeout"
 
 
 def test_retry_allowed_rejects_invalid_attempt_count() -> None:

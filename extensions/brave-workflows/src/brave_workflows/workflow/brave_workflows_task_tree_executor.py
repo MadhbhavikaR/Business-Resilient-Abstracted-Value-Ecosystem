@@ -314,14 +314,8 @@ class WorkflowTaskExecutor:
                     and time.time() - retry_started >= self._duration_seconds(retry_limit["duration"])
                     and isinstance(last_error, dict)
                 ):
-                    detail = str(last_error.get("detail", "retry duration limit expired"))
-                    restored_error = WorkflowError(
-                        detail,
-                        error_type=str(last_error.get("type", WorkflowError.error_type)),
-                        status=last_error.get("status", WorkflowError.status_code),
-                        title=last_error.get("title"),
-                        detail=detail,
-                        instance=last_error.get("instance"),
+                    restored_error = self._restore_problem_details(
+                        last_error, f"task '{name}' restored retry error"
                     )
             try:
                 if restored_error is not None:
@@ -906,14 +900,8 @@ class WorkflowTaskExecutor:
                 saved_error = saved_branch.get("error")
                 if not isinstance(saved_error, dict):
                     raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has no persisted failure")
-                detail = str(saved_error.get("detail", "persisted fork branch failure"))
-                raise WorkflowError(
-                    detail,
-                    error_type=str(saved_error.get("type", WorkflowError.error_type)),
-                    status=saved_error.get("status", WorkflowError.status_code),
-                    title=saved_error.get("title"),
-                    detail=detail,
-                    instance=saved_error.get("instance"),
+                raise self._restore_problem_details(
+                    saved_error, f"fork task '{name}' branch '{branch_name}' persisted error"
                 )
             branch_scope = copy.deepcopy(scope)
             branch_scope.setdefault("forkProgress", {}).pop(path, None)
@@ -1195,6 +1183,39 @@ class WorkflowTaskExecutor:
         for source in completed_sources:
             del scope["taskTransitions"][source]
         self._on_checkpoint(path, self._snapshot_scope(scope))
+
+    @staticmethod
+    def _restore_problem_details(problem: Any, context: str) -> WorkflowError:
+        """Recreate the concrete workflow error represented by a checkpoint."""
+        if not isinstance(problem, dict):
+            raise WorkflowError(f"{context} is invalid")
+        error_type = problem.get("type", WorkflowError.error_type)
+        status = problem.get("status", WorkflowError.status_code)
+        title = problem.get("title")
+        detail = problem.get("detail", "persisted workflow failure")
+        instance = problem.get("instance")
+        if (
+            not isinstance(error_type, str)
+            or isinstance(status, bool)
+            or not isinstance(status, int)
+            or (title is not None and not isinstance(title, str))
+            or not isinstance(detail, str)
+            or (instance is not None and not isinstance(instance, str))
+        ):
+            raise WorkflowError(f"{context} has invalid Problem Details fields")
+        error_class = (
+            WorkflowTimeoutError
+            if error_type == WorkflowTimeoutError.error_type
+            else WorkflowError
+        )
+        return error_class(
+            detail,
+            error_type=error_type,
+            status=status,
+            title=title,
+            detail=detail,
+            instance=instance,
+        )
 
     @staticmethod
     def _matches_error_filter(configuration: Any, error: WorkflowError) -> bool:
