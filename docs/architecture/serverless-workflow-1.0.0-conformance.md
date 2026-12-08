@@ -7,7 +7,13 @@ This document is the acceptance contract for the BRAVE workflow runtime migratio
 - Specification release: [v1.0.0](https://github.com/open-workflow-specification/specification/tree/v1.0.0)
 - Pinned specification commit: `9de4c031fa08023e7a6863a2769910c6654f7df3`
 - Normative workflow schema: `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml`
-- Conformance Test Kit (CTK): [v1.0.0 CTK](https://github.com/open-workflow-specification/specification/tree/v1.0.0/ctk)
+- Pinned upstream CTK source: [CTK directory at the pinned specification commit](https://github.com/open-workflow-specification/specification/tree/9de4c031fa08023e7a6863a2769910c6654f7df3/ctk)
+
+### CTK version caveat
+
+The CTK files present at the pinned repository commit are **not a verified Serverless Workflow 1.0.0 conformance suite**. Inspection of the feature files (including `branch.feature`, `call.feature`, `data-flow.feature`, `do.feature`, `emit.feature`, `flow.feature`, `for.feature`, `raise.feature`, `set.feature`, `switch.feature`, and `try.feature`) shows their feature declarations target DSL `1.0.0-alpha5`. Consequently, those scenarios must not be reported as passing 1.0.0 conformance, and the CTK directory link above is a source reference only—not a 1.0.0 test-suite certification.
+
+Until the upstream project publishes a CTK explicitly aligned with the final 1.0.0 release, BRAVE must maintain a versioned 1.0.0 scenario suite derived from the final normative specification and schema. Each scenario must trace to a normative requirement, include expected outcomes, and be run in CI. Alpha5 scenarios may be adapted only after reviewing their behavior against the final 1.0.0 text; carry-over must not be assumed. The conformance report must state this limitation and distinguish adapted BRAVE tests from official upstream CTK tests.
 
 Do not silently move to 1.0.1, 1.0.2, 1.0.3, or 1.1.0 semantics while claiming 1.0.0 conformance. A later specification version requires a separate, explicit compatibility decision.
 
