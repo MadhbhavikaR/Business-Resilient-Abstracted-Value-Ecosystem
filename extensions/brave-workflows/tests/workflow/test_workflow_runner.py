@@ -1614,7 +1614,6 @@ do:
     assert len(harness.requests) == 2
 
 
-
 def test_retry_wait_resumes_before_reinvoking_failed_task(tmp_path: Path, monkeypatch) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -1641,9 +1640,7 @@ do:
 """
     (tmp_path / "retry-resume.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-resume")
-    first_harness = ScriptedHarnessPort(
-        _HARNESS, [outcome("failed", error_message="temporary failure")]
-    )
+    first_harness = ScriptedHarnessPort(_HARNESS, [outcome("failed", error_message="temporary failure")])
     original_save = FileCheckpointStore.save
     interrupted = False
 
@@ -1670,14 +1667,12 @@ do:
     assert isinstance(deadline, (int, float))
 
     resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
-    resumed_harness = ScriptedHarnessPort(
-        _HARNESS, [outcome("completed", text="recovered")]
-    )
+    resumed_harness = ScriptedHarnessPort(_HARNESS, [outcome("completed", text="recovered")])
     resumed_sleeps: list[float] = []
 
     class RetryClock:
         def __init__(self) -> None:
-            self.current = time.time()
+            self.current = float(deadline) - 0.15
 
         def time(self) -> float:
             return self.current

@@ -410,9 +410,7 @@ class WorkflowTaskExecutor:
             if not isinstance(error_definition, dict):
                 raise WorkflowError(f"task '{name}' raise.error must resolve to an error object")
             detail_value = (
-                error_definition.get("detail")
-                or error_definition.get("title")
-                or "workflow task raised"
+                error_definition.get("detail") or error_definition.get("title") or "workflow task raised"
             )
             detail = str(detail_value)
             instance = error_definition.get("instance") or (
