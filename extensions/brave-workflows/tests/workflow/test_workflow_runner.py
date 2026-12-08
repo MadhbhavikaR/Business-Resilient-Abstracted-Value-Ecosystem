@@ -591,7 +591,7 @@ do:
       set:
         ready: true
       output:
-        as: "${ { secret: $secrets.apiToken, principal: $authorization.subject } }"
+        as: "${ { secretAvailable: ($secrets.apiToken == \"host-only-secret\"), authorized: ($authorization.subject == \"workflow-service\") } }"
 """
     (tmp_path / "runtime-descriptors.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("runtime-descriptors")
@@ -605,7 +605,7 @@ do:
     result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert result.output == {"secret": "host-only-secret", "principal": "workflow-service"}
+    assert result.output == {"secretAvailable": True, "authorized": True}
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert checkpoint is not None
     serialized = json.dumps(checkpoint)
