@@ -25,10 +25,10 @@ def test_supports_composition_formats_and_object_constraints() -> None:
     errors = validator.validate({"name": "br", "count": 0, "extra": True}, schema)
 
     assert len(errors) == 4
-    assert any("minLength" in error or "shorter" in error for error in errors)
+    assert any("minLength" in error or "too short" in error for error in errors)
     assert any("pattern" in error or "does not match" in error for error in errors)
     assert any("minimum" in error or "less than" in error for error in errors)
-    assert any("Additional properties" in error for error in errors)
+    assert any("Unevaluated properties" in error for error in errors)
 
 
 def test_nested_validation_paths_are_stable_json_pointers() -> None:
