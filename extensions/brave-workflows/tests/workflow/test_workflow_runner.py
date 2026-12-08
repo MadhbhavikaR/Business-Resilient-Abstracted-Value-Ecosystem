@@ -1812,6 +1812,8 @@ def test_retry_attempt_duration_times_out_attempt_and_allows_retry(tmp_path: Pat
   version: "1.0.0"
 do:
   - guarded:
+      timeout:
+        after: PT10S
       try:
         - invoke:
             call: brave://harness/invoke
