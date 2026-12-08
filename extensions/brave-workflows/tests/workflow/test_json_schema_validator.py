@@ -13,9 +13,7 @@ def test_supports_composition_formats_and_object_constraints() -> None:
         "type": "object",
         "allOf": [
             {
-                "properties": {
-                    "name": {"type": "string", "minLength": 3, "pattern": "^[A-Z]"}
-                },
+                "properties": {"name": {"type": "string", "minLength": 3, "pattern": "^[A-Z]"}},
                 "required": ["name"],
             },
             {"properties": {"count": {"type": "integer", "minimum": 1}}},
