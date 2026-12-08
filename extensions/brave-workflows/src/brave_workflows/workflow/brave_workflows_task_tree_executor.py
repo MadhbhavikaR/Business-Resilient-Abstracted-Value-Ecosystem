@@ -288,6 +288,18 @@ class WorkflowTaskExecutor:
             return results, self._directive(task)
 
         if kind == "try":
+            retry_progress = scope.get("retryProgress", {})
+            restored_state = retry_progress.get(path) if isinstance(retry_progress, dict) else None
+            if restored_state is not None:
+                if not isinstance(restored_state, dict):
+                    raise WorkflowError(f"task '{name}' restored retry progress is invalid") from None
+                restored_deadline = restored_state.get("nextRetryAt")
+                if restored_deadline is not None:
+                    if isinstance(restored_deadline, bool) or not isinstance(restored_deadline, (int, float)):
+                        raise WorkflowError(f"task '{name}' restored retry deadline is invalid")
+                    self._wait_for_retry_until(float(restored_deadline), name, scope)
+                    restored_state["nextRetryAt"] = None
+                    self._checkpoint_retry_progress(path, scope)
             try:
                 directive = self.execute(task["try"], scope, f"{path}/try")
                 self._clear_retry_progress(path, scope)
