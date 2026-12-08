@@ -2212,6 +2212,37 @@ do:
     assert "second failed" in result.error_message
 
 
+def test_fork_preserves_single_branch_problem_details_error(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: fork-preserve-error
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - failing:
+              do:
+                - fail:
+                    raise:
+                      error:
+                        type: https://example.test/errors/unavailable
+                        status: 503
+                        title: Service Unavailable
+                        detail: upstream service is unavailable
+"""
+    (tmp_path / "fork-preserve-error.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("fork-preserve-error")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert result.error_message == "workflow task 'fail' raised: upstream service is unavailable"
+    assert "fork task 'parallel' failed" not in result.error_message
+
+
 def test_fork_reports_branch_failure_instead_of_sibling_cancellation(tmp_path: Path) -> None:
     class FailureAndCancellationHarness(CapabilityPort):
         def __init__(self) -> None:

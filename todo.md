@@ -120,7 +120,7 @@ The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0
 - [x] Validate standard protocol adapter inputs and outputs as strict JSON and reject new host calls after run cancellation; actual OpenAPI, gRPC, AsyncAPI, A2A, and MCP transports remain host integrations.
 - [x] Define the durable event-delivery deployment scope as single-host and implement SQLiteWorkflowEventPort. Multi-host broker support is an explicit non-goal, not a pending requirement.
 - [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation.
-- [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases.
+- [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases. Non-competing forks now preserve the original typed Problem Details error when exactly one branch fails; multiple root failures remain aggregated. Regression coverage is added; current-head CI verification is pending.
 - [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
 - [ ] Complete suspend/resume and idempotency guarantees for every suspendable task and side-effecting recovery path.
 - [ ] Establish and run a final-1.0.0-aligned conformance scenario suite. The pinned upstream CTK feature files declare DSL `1.0.0-alpha5`; do not count them as final 1.0.0 coverage. Review/adapt scenarios against the final normative specification and record traceability.
