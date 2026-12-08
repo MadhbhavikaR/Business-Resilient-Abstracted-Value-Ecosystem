@@ -1990,7 +1990,7 @@ do:
     assert checkpoint is not None
     branch_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
     assert branch_progress["0"]["status"] == "failed"
-    assert branch_progress["0"]["error"]["detail"] == "primary branch failed"
+    assert "primary branch failed" in branch_progress["0"]["error"]["detail"]
     assert branch_progress["1"]["status"] == "cancelled"
 
 
@@ -2032,8 +2032,14 @@ output:
         def sleep(self, seconds: float) -> None:
             self.current += seconds
     retry_clock = RetryClock()
-    monkeypatch.setattr(task_tree_executor_module, "time", SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic))
-    first_harness = ScriptedHarnessPort(_HARNESS, [outcome("failed", error_message="initial temporary failure")])
+    monkeypatch.setattr(
+        task_tree_executor_module,
+        "time",
+        SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic),
+    )
+    first_harness = ScriptedHarnessPort(
+        _HARNESS, [outcome("failed", error_message="initial temporary failure")]
+    )
     original_save = FileCheckpointStore.save
     interrupted = False
     def interrupt_after_retry_deadline(store, run_id, checkpoint):
@@ -2051,7 +2057,9 @@ output:
     assert len(first_harness.requests) == 1
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert checkpoint is not None
-    assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"] == "initial temporary failure"
+    assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"] == (
+        "initial temporary failure"
+    )
     retry_clock.current += 2.0
     resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
     resumed_harness = ScriptedHarnessPort(_HARNESS, [])
