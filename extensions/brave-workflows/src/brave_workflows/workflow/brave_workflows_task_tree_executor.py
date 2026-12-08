@@ -738,7 +738,11 @@ class WorkflowTaskExecutor:
                         until, event, event_scope, correlation
                     ):
                         progress["complete"] = True
-                        self._checkpoint_event_progress(path, progress, scope, len(consumed))
+                        acknowledged_ids.append(delivery_id)
+                        self._checkpoint_event_progress(
+                            path, progress, scope, len(consumed), delivery_id=delivery_id
+                        )
+                        acknowledged_set.add(delivery_id)
                         delivery.acknowledge()
                         already_complete = True
                         break
@@ -757,9 +761,9 @@ class WorkflowTaskExecutor:
                         None,
                     )
                     if matched_index is None:
-                        # A subscription is an independent stream; acknowledging a non-match
-                        # releases it for other listeners without affecting their deliveries.
-                        delivery.acknowledge()
+                        # This listener's checkpoint does not own unmatched messages. Reject
+                        # rather than ack so another matching subscription can receive it.
+                        delivery.reject()
                         continue
 
                     matched.add(matched_index)
