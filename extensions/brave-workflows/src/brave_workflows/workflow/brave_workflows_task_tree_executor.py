@@ -882,6 +882,26 @@ class WorkflowTaskExecutor:
             saved_branch = saved_fork.get(str(index), {})
             if not isinstance(saved_branch, dict):
                 raise WorkflowError(f"fork task '{name}' branch '{branch_name}' has invalid progress")
+            saved_status = saved_branch.get("status", "running")
+            if saved_status not in {"running", "completed", "failed", "cancelled"}:
+                raise WorkflowError(
+                    f"fork task '{name}' branch '{branch_name}' has invalid status"
+                )
+            if saved_status == "failed":
+                saved_error = saved_branch.get("error")
+                if not isinstance(saved_error, dict):
+                    raise WorkflowError(
+                        f"fork task '{name}' branch '{branch_name}' has no persisted failure"
+                    )
+                detail = str(saved_error.get("detail", "persisted fork branch failure"))
+                raise WorkflowError(
+                    detail,
+                    error_type=str(saved_error.get("type", WorkflowError.error_type)),
+                    status=saved_error.get("status", WorkflowError.status_code),
+                    title=saved_error.get("title"),
+                    detail=detail,
+                    instance=saved_error.get("instance"),
+                )
             branch_scope = copy.deepcopy(scope)
             branch_scope.setdefault("forkProgress", {}).pop(path, None)
             saved_scope = saved_branch.get("scope")
