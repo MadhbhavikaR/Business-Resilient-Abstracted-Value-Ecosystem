@@ -973,19 +973,44 @@ class WorkflowTaskExecutor:
                     wait(pending)
                 results_by_index[winner_index] = winner_result
             else:
-                failures = []
-                for future, index in futures.items():
-                    try:
-                        results_by_index[index] = future.result()
-                    except Exception as error:
-                        failures.append(error)
+                failures: list[Exception] = []
+                pending = set(futures)
+                while pending:
+                    completed, pending = wait(pending, return_when=FIRST_EXCEPTION)
+                    for future in completed:
+                        index = futures[future]
+                        try:
+                            results_by_index[index] = future.result()
+                        except Exception as error:
+                            failures.append(error)
+                    if failures:
                         for token in branch_tokens:
                             token.cancel()
+                        for future in pending:
+                            future.cancel()
+                        if pending:
+                            wait(pending)
+                            for future in pending:
+                                if future.cancelled():
+                                    continue
+                                try:
+                                    results_by_index[futures[future]] = future.result()
+                                except Exception as error:
+                                    failures.append(error)
+                        break
                 if failures:
-                    for error in failures:
-                        if isinstance(error, WorkflowCancelledError | WorkflowTimeoutError):
-                            raise error
-                    message = "; ".join(str(error) for error in failures)
+                    timeout_error = next(
+                        (error for error in failures if isinstance(error, WorkflowTimeoutError)),
+                        None,
+                    )
+                    if timeout_error is not None:
+                        raise timeout_error
+                    root_failures = [
+                        error for error in failures if not isinstance(error, WorkflowCancelledError)
+                    ]
+                    if not root_failures:
+                        raise next(error for error in failures if isinstance(error, WorkflowCancelledError))
+                    message = "; ".join(str(error) for error in root_failures)
                     raise WorkflowError(f"fork task '{name}' failed: {message}")
 
         results = [results_by_index[index] for index in sorted(results_by_index)]
