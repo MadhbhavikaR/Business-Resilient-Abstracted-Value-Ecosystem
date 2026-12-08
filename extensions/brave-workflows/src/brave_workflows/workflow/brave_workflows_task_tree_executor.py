@@ -685,13 +685,18 @@ class WorkflowTaskExecutor:
             or not isinstance(correlation_raw, dict)
         ):
             raise WorkflowError(f"task '{name}' restored listen progress has invalid delivery state")
+        if any(index >= len(filters) for index in matched_raw):
+            raise WorkflowError(f"task '{name}' restored listen progress references an unknown filter")
+        complete_raw = progress.get("complete", False)
+        if not isinstance(complete_raw, bool):
+            raise WorkflowError(f"task '{name}' restored listen completion flag must be a boolean")
         consumed: list[Any] = copy.deepcopy(consumed_raw)
         matched: set[int] = set(matched_raw)
         correlation: dict[str, Any] = correlation_raw
         acknowledged_ids: list[str] = list(delivery_ids_raw)
         acknowledged_set = set(acknowledged_ids)
         until = strategy.get("until") if mode == "any" else None
-        already_complete = bool(progress.get("complete")) or (
+        already_complete = complete_raw or (
             (mode == "one" and bool(matched))
             or (mode == "all" and len(matched) == len(filters))
             or (mode == "any" and until is None and bool(matched))
