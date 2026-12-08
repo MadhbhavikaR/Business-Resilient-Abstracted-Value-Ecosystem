@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "cryptography>=50.0.2,<51",
     "defusedxml>=0.7.1",
-    "jsonschema==4.26.0",
+    "jsonschema[format]==4.26.0",
     "packaging>=26.4",
     "pydantic>=2.14.4",
     "pyte>=0.8.2",

@@ -683,7 +683,10 @@ class WorkflowTaskExecutor:
         if (
             not isinstance(consumed_raw, list)
             or not isinstance(matched_raw, list)
-            or any(isinstance(index, bool) or not isinstance(index, int) or index < 0 for index in matched_raw)
+            or any(
+                isinstance(index, bool) or not isinstance(index, int) or index < 0
+                for index in matched_raw
+            )
             or not isinstance(delivery_ids_raw, list)
             or any(not isinstance(delivery_id, str) or not delivery_id for delivery_id in delivery_ids_raw)
             or len(delivery_ids_raw) != len(set(delivery_ids_raw))
@@ -809,7 +812,6 @@ class WorkflowTaskExecutor:
                 subscription.close()
         foreach = config.get("foreach")
         if foreach is None:
-            progress_map.pop(path, None)
             return consumed
         if not isinstance(foreach, dict) or not isinstance(foreach.get("do"), list):
             raise WorkflowError(f"task '{name}' listen.foreach must define a nested task list")
@@ -856,7 +858,6 @@ class WorkflowTaskExecutor:
             )
             scope["taskTransitions"].update(iterator_scope["taskTransitions"])
             transformed.append(value)
-        progress_map.pop(path, None)
         return transformed
 
     def _checkpoint_event_progress(

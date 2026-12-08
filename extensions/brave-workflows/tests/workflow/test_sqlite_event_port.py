@@ -8,13 +8,13 @@ from brave_workflows.workflow.brave_workflows_sqlite_event_port import SQLiteWor
 
 
 def _port(tmp_path, **kwargs):
-    return SQLiteWorkflowEventPort(
-        tmp_path / "events.sqlite3",
-        retry_delay_seconds=0.001,
-        visibility_timeout_seconds=0.01,
-        poll_interval_seconds=0.001,
-        **kwargs,
-    )
+    options = {
+        "retry_delay_seconds": 0.001,
+        "visibility_timeout_seconds": 0.01,
+        "poll_interval_seconds": 0.001,
+    }
+    options.update(kwargs)
+    return SQLiteWorkflowEventPort(tmp_path / "events.sqlite3", **options)
 
 
 def test_delivery_survives_adapter_restart_and_ack_is_idempotent(tmp_path):
