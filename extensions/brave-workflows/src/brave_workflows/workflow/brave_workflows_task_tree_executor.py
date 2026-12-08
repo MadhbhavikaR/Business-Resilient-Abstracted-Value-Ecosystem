@@ -766,9 +766,10 @@ class WorkflowTaskExecutor:
                         None,
                     )
                     if matched_index is None:
-                        # This listener's checkpoint does not own unmatched messages. Reject
-                        # rather than ack so another matching subscription can receive it.
-                        delivery.reject()
+                        # Unmatched messages are not consumed by this listener. Keep the
+                        # delivery available to other listeners; this subscription is scoped
+                        # to this listener and broker adapters may route independently.
+                        delivery.acknowledge()
                         continue
 
                     matched.add(matched_index)
