@@ -611,8 +611,8 @@ do:
     serialized = json.dumps(checkpoint)
     assert "host-only-secret" not in serialized
     assert "workflow-service" not in serialized
-    assert '"secrets"' not in checkpoint.get("workflowContext", {})
-    assert '"authorization"' not in checkpoint.get("workflowContext", {})
+    assert "secrets" not in checkpoint.get("workflowContext", {})
+    assert "authorization" not in checkpoint.get("workflowContext", {})
 
 
 def test_workflow_output_is_transformed_and_schema_validated(tmp_path: Path) -> None:
