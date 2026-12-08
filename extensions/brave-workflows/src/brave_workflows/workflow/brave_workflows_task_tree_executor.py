@@ -875,6 +875,12 @@ class WorkflowTaskExecutor:
             not isinstance(saved_winner, int) or saved_winner < 0 or saved_winner >= len(branches)
         ):
             raise WorkflowError(f"fork task '{name}' has an invalid persisted winner index")
+        if saved_winner is not None:
+            if not compete:
+                raise WorkflowError(f"fork task '{name}' has a winner checkpoint but compete is disabled")
+            winner_state = saved_fork.get(str(saved_winner))
+            if not isinstance(winner_state, dict) or winner_state.get("status") not in {"running", "completed"}:
+                raise WorkflowError(f"fork task '{name}' persisted winner branch is not resumable")
 
         def run_branch(index: int) -> tuple[dict[str, Any], set[str]]:
             branch_name = branch_names[index]
