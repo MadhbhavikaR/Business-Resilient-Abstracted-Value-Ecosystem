@@ -108,3 +108,25 @@ def test_publish_requires_cloud_event_id_and_finite_json(tmp_path):
         port.publish({"type": "missing-id"})
     with pytest.raises(ValueError, match="finite JSON"):
         port.publish({"id": "nan", "data": float("nan")})
+
+def test_expired_delivery_cannot_settle_a_newer_lease(tmp_path):
+    port = _port(tmp_path, visibility_timeout_seconds=0.01)
+    subscription = port.subscribe("run-6:0")
+    port.publish({"id": "lease-fence", "type": "ready", "data": {}})
+
+    stale = subscription.receive(timeout_seconds=0.1)
+    assert stale is not None
+    time.sleep(0.02)
+    current = subscription.receive(timeout_seconds=0.1)
+    assert current is not None
+    assert current.delivery_id == stale.delivery_id
+
+    stale.acknowledge()
+    time.sleep(0.02)
+    redelivered = subscription.receive(timeout_seconds=0.1)
+
+    assert redelivered is not None
+    assert redelivered.delivery_id == current.delivery_id
+    redelivered.acknowledge()
+    subscription.close()
+
