@@ -766,10 +766,9 @@ class WorkflowTaskExecutor:
                         None,
                     )
                     if matched_index is None:
-                        # Unmatched messages are not consumed by this listener. Keep the
-                        # delivery available to other listeners; this subscription is scoped
-                        # to this listener and broker adapters may route independently.
-                        delivery.acknowledge()
+                        # This listener did not consume the event. Release it for redelivery
+                        # rather than advancing the subscription's durable offset.
+                        delivery.reject()
                         continue
 
                     matched.add(matched_index)
