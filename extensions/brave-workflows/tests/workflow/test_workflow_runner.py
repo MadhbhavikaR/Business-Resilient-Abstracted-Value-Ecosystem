@@ -2192,6 +2192,19 @@ output:
     assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"].endswith(
         "initial temporary failure"
     )
+    for invalid_state in ("retryCount", "startedAt", "nextRetryAt", "lastError"):
+        malformed = json.loads(json.dumps(checkpoint))
+        retry_state = malformed["workflowContext"]["retryProgress"]["0"]
+        if invalid_state == "retryCount":
+            retry_state[invalid_state] = True
+        elif invalid_state in {"startedAt", "nextRetryAt"}:
+            retry_state[invalid_state] = float("inf")
+        else:
+            retry_state[invalid_state] = {"status": 500, "detail": "missing required type"}
+        malformed_request = replace(request, resume_point=ResumePoint.from_checkpoint(malformed))
+        malformed_result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(malformed_request)
+        assert malformed_result.status is RunStatus.FAILED
+        assert "restored retry" in malformed_result.error_message
     retry_clock.current += 2.0
     resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
     resumed_harness = ScriptedHarnessPort(_HARNESS, [])
