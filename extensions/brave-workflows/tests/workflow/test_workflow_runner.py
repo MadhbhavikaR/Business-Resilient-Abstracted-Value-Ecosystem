@@ -1910,7 +1910,7 @@ do:
     result = _runner(MixedOutcomeHarness()).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert result.steps["race"]["data"]["title"] == "winner"
+    assert result.steps["available"]["data"]["title"] == "winner"
 
 
 def test_competing_fork_fails_when_every_branch_fails(tmp_path: Path) -> None:
