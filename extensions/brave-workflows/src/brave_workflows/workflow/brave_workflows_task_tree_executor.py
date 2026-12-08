@@ -315,7 +315,9 @@ class WorkflowTaskExecutor:
                     or isinstance(retry_started, bool)
                     or not isinstance(retry_started, (int, float))
                 ):
-                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters") from None
+                    raise WorkflowError(
+                        f"task '{name}' restored retry progress has invalid counters"
+                    ) from None
                 try:
                     retry_policy = self._resolve_retry_policy(catch.get("retry"), scope)
                     while True:

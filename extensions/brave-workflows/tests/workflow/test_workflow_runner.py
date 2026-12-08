@@ -6,6 +6,7 @@ import pytest
 import threading
 import time
 from dataclasses import replace
+from types import SimpleNamespace
 from pathlib import Path
 
 from brave_workflows.composition.brave_workflows_workflow_runner_factory import WorkflowRunnerFactory
@@ -45,6 +46,7 @@ from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import Wo
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_run_request import WorkflowRunRequest
 from brave_workflows.workflow.brave_workflows_workflow_runner import WorkflowRunner
+import brave_workflows.workflow.brave_workflows_task_tree_executor as task_tree_executor_module
 from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
 from brave_core_sdk.workflow import ServerlessWorkflowCatalog
 from fakes.no_capability_port import NoCapabilityPort
@@ -1671,14 +1673,25 @@ do:
     resumed_harness = ScriptedHarnessPort(
         _HARNESS, [outcome("completed", text="recovered")]
     )
-    real_sleep = time.sleep
     resumed_sleeps: list[float] = []
 
-    def record_resume_sleep(seconds: float) -> None:
-        resumed_sleeps.append(seconds)
-        real_sleep(seconds)
+    class RetryClock:
+        def __init__(self) -> None:
+            self.current = time.time()
 
-    monkeypatch.setattr(time, "sleep", record_resume_sleep)
+        def time(self) -> float:
+            return self.current
+
+        def sleep(self, seconds: float) -> None:
+            resumed_sleeps.append(seconds)
+            self.current += seconds
+
+    retry_clock = RetryClock()
+    monkeypatch.setattr(
+        task_tree_executor_module,
+        "time",
+        SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic),
+    )
     resumed_result = _runner(resumed_harness).run(resumed_request)
 
     assert resumed_result.status is RunStatus.SUCCEEDED
