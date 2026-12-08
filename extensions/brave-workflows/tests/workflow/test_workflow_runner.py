@@ -2418,3 +2418,51 @@ do:
     assert malformed_result.status is RunStatus.FAILED
     assert "persisted winner has invalid completed paths" in malformed_result.error_message
     assert harness.calls == 1
+
+@pytest.mark.parametrize("status", [0, 99, 600])
+def test_raise_task_rejects_non_http_problem_status(tmp_path: Path, status: int) -> None:
+    workflow = f"""document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid-raised-status
+  version: "1.0.0"
+do:
+  - fail:
+      raise:
+        error:
+          type: https://example.com/errors/invalid
+          status: {status}
+"""
+    (tmp_path / "invalid-raised-status.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-raised-status")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "status must be an HTTP status" in result.error_message
+
+
+def test_raise_task_rejects_runtime_instance_that_is_not_json_pointer(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid-raised-instance
+  version: "1.0.0"
+do:
+  - fail:
+      raise:
+        error:
+          type: https://example.com/errors/invalid
+          status: 400
+          instance: 'not-a-pointer'
+"""
+    (tmp_path / "invalid-raised-instance.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-raised-instance")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "instance must be a JSON Pointer" in result.error_message
+
