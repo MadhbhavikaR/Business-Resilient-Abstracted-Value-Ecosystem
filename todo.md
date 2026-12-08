@@ -106,7 +106,8 @@ This is the active repository-level engineering checklist. Completed work is gro
 ### Completed implementation and CI fixes on PR #13
 - [x] Define the durable event adapter settlement contract: stable delivery IDs, stable run/task subscription identity, at-least-once redelivery, and idempotent acknowledgement requirements.
 - [x] Persist matched event delivery IDs with listen progress before acknowledgement; skip/deduplicate redelivery after checkpoint recovery and release unmatched deliveries without consuming them.
-- [x] Add listen tests for checkpoint-before-ack, stable subscription identity, and redelivery after an uncertain acknowledgement; validate restored delivery IDs, filter indexes, and completion state. Host broker implementation and end-to-end fault-injection against a real durable broker remain required.
+- [x] Add listen tests for checkpoint-before-ack, stable subscription identity, and redelivery after an uncertain acknowledgement; validate restored delivery IDs, filter indexes, and completion state.
+- [ ] Verify the new SQLite durable event adapter and integration tests in CI, including restart redelivery, idempotent publish/ack, retry visibility leases, and dead-letter handling. The adapter targets single-host local-storage deployments; multi-host broker integration and failure-injection remain open.
 
 ### Still TODO — PR #13 merge blockers
 The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
@@ -117,7 +118,7 @@ The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0
 - [ ] Complete normative schema corpus, reusable component/reference validation, and semantic constraints. Runtime data-schema validation now supports Draft 2020-12 composition, unevaluated-property checks, format assertions, and deterministic escaped JSON-pointer diagnostics; the upstream workflow schema still declares an alpha5 `$id`, so final-1.0.0 provenance and corpus coverage remain open.
 - [ ] Implement concrete OpenAPI, gRPC, AsyncAPI, A2A, and MCP protocol adapters; the host StandardCallPort contract alone is not an adapter implementation.
 - [x] Validate standard protocol adapter inputs and outputs as strict JSON and reject new host calls after run cancellation; actual OpenAPI, gRPC, AsyncAPI, A2A, and MCP transports remain host integrations.
-- [ ] Provide a concrete durable event-broker adapter and verify broker redelivery, idempotent acknowledgement, consumer restart, and poison-message/retry policy against a real broker. The engine-side port now requires stable delivery IDs and subscription identity, persists matched IDs before ack, and deduplicates re-deliveries; this is not a broker implementation or an end-to-end durability certification.
+- [ ] Add a multi-host durable broker adapter (for example, a managed queue or broker) and run failure-injection against that deployment. SQLiteWorkflowEventPort provides a concrete single-host durable adapter, not distributed broker semantics.
 - [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation.
 - [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases.
 - [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
