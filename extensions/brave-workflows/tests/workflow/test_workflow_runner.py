@@ -1756,3 +1756,50 @@ def test_retry_delay_rejects_multiple_backoff_strategies() -> None:
             },
             1,
         )
+
+
+@pytest.mark.parametrize(
+    ("limit", "retry_count", "elapsed", "expected"),
+    [
+        ({"attempt": {"count": 0}}, 0, 0.0, False),
+        ({"attempt": {"count": 1}}, 0, 0.0, True),
+        ({"attempt": {"count": 1}}, 1, 0.0, False),
+        ({"duration": "PT5S"}, 0, 4.9, True),
+        ({"duration": "PT5S"}, 0, 5.0, False),
+        ({"duration": "PT5S"}, 0, 6.0, False),
+    ],
+)
+def test_retry_allowed_enforces_attempt_and_elapsed_duration_limits(
+    limit, retry_count, elapsed, expected, monkeypatch
+) -> None:
+    from brave_workflows.workflow import brave_workflows_task_tree_executor as executor_module
+    from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
+
+    monkeypatch.setattr(executor_module.time, "time", lambda: 100.0 + elapsed)
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    allowed = executor._retry_allowed(
+        {"limit": limit},
+        {},
+        "failure",
+        retry_count,
+        100.0,
+    )
+
+    assert allowed is expected
+
+
+def test_retry_allowed_rejects_invalid_attempt_count() -> None:
+    from brave_workflows.workflow.brave_workflows_task_tree_executor import WorkflowTaskExecutor
+    from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError, match="attempt.count must be a non-negative integer"):
+        executor._retry_allowed(
+            {"limit": {"attempt": {"count": True}}},
+            {},
+            "failure",
+            0,
+            100.0,
+        )
