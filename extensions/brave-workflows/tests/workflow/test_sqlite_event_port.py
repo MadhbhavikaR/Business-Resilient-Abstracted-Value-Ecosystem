@@ -142,4 +142,3 @@ def test_reusing_event_id_with_different_payload_is_rejected(tmp_path):
     assert delivery.event["data"] == {"value": 1}
     delivery.acknowledge()
     subscription.close()
-

@@ -2466,4 +2466,3 @@ do:
 
     assert result.status is RunStatus.FAILED
     assert "instance must be a JSON Pointer" in result.error_message
-
