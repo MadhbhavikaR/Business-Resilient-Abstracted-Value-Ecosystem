@@ -1660,6 +1660,56 @@ output:
     assert result.output == "/do/0/guarded/try/0/fail"
 
 
+@pytest.mark.parametrize(
+    ("filter_key", "expression", "expected_status"),
+    [
+        ("when", "${ $failure.status == 503 }", RunStatus.SUCCEEDED),
+        ("when", "${ $failure.status == 404 }", RunStatus.FAILED),
+        ("exceptWhen", "${ $failure.status == 503 }", RunStatus.FAILED),
+        ("exceptWhen", "${ $failure.status == 404 }", RunStatus.SUCCEEDED),
+    ],
+)
+def test_try_catch_when_and_except_when_use_problem_details_alias(
+    tmp_path: Path, filter_key: str, expression: str, expected_status: RunStatus
+) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: conditional-catch
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - fail:
+            raise:
+              error:
+                type: https://example.test/errors/unavailable
+                status: 503
+                title: Unavailable
+      catch:
+        as: failure
+        FILTER_KEY: 'FILTER_EXPRESSION'
+        do:
+          - recover:
+              set:
+                recoveredStatus: "${ $failure.status }"
+output:
+  as: "${ $context.recoveredStatus }"
+"""
+    workflow = workflow.replace("FILTER_KEY", filter_key).replace("FILTER_EXPRESSION", expression)
+    (tmp_path / "conditional-catch.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("conditional-catch")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is expected_status
+    if expected_status is RunStatus.SUCCEEDED:
+        assert result.output == 503
+    else:
+        assert "workflow task 'fail' raised: Unavailable" in result.error_message
+
+
 def test_try_does_not_catch_errors_that_do_not_match_static_filter(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
