@@ -1203,11 +1203,7 @@ class WorkflowTaskExecutor:
             or (instance is not None and not isinstance(instance, str))
         ):
             raise WorkflowError(f"{context} has invalid Problem Details fields")
-        error_class = (
-            WorkflowTimeoutError
-            if error_type == WorkflowTimeoutError.error_type
-            else WorkflowError
-        )
+        error_class = WorkflowTimeoutError if error_type == WorkflowTimeoutError.error_type else WorkflowError
         return error_class(
             detail,
             error_type=error_type,
