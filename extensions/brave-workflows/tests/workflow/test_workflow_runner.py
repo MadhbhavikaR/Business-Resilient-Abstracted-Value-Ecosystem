@@ -1986,3 +1986,9 @@ do:
     assert result.status is RunStatus.FAILED
     assert "primary branch failed" in result.error_message
     assert "cancelled" not in result.error_message
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    branch_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
+    assert branch_progress["0"]["status"] == "failed"
+    assert branch_progress["0"]["error"]["detail"] == "primary branch failed"
+    assert branch_progress["1"]["status"] == "cancelled"
