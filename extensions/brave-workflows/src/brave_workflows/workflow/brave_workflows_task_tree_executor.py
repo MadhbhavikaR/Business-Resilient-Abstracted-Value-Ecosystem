@@ -290,6 +290,7 @@ class WorkflowTaskExecutor:
         if kind == "try":
             try:
                 directive = self.execute(task["try"], scope, f"{path}/try")
+                self._clear_retry_progress(path, scope)
             except WorkflowCancelledError:
                 raise
             except WorkflowError as error:
@@ -297,38 +298,66 @@ class WorkflowTaskExecutor:
                 error_name = str(catch.get("as", "error"))
                 previous_variables = tuple(scope.get("_expressionVariables", ()))
                 scope["_expressionVariables"] = tuple(dict.fromkeys((*previous_variables, error_name)))
+                retry_progress = scope.setdefault("retryProgress", {})
+                state = retry_progress.get(path)
+                if state is None:
+                    state = {"retryCount": 0, "startedAt": time.time(), "nextRetryAt": None}
+                    retry_progress[path] = state
+                    self._checkpoint_retry_progress(path, scope)
+                if not isinstance(state, dict):
+                    raise WorkflowError(f"task '{name}' restored retry progress is invalid")
+                retry_count = state.get("retryCount", 0)
+                retry_started = state.get("startedAt")
+                if (
+                    isinstance(retry_count, bool)
+                    or not isinstance(retry_count, int)
+                    or retry_count < 0
+                    or isinstance(retry_started, bool)
+                    or not isinstance(retry_started, (int, float))
+                ):
+                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters")
                 try:
                     retry_policy = self._resolve_retry_policy(catch.get("retry"), scope)
-                    retry_started = time.monotonic()
-                    retry_count = 0
                     while True:
                         scope[error_name] = error.to_problem_details()
                         if not self._matches_error_filter(catch.get("errors"), error):
+                            self._clear_retry_progress(path, scope)
                             raise error
                         when = catch.get("when")
                         except_when = catch.get("exceptWhen")
                         if when is not None and not self._condition(when, scope, (error_name,)):
+                            self._clear_retry_progress(path, scope)
                             raise error
                         if except_when is not None and self._condition(except_when, scope, (error_name,)):
+                            self._clear_retry_progress(path, scope)
                             raise error
                         if retry_policy is None or not self._retry_allowed(
                             retry_policy, scope, error_name, retry_count, retry_started
                         ):
                             break
-                        retry_count += 1
-                        delay = self._retry_delay(retry_policy, retry_count)
-                        retry_limit = retry_policy.get("limit", {})
-                        retry_duration = (
-                            self._duration_seconds(retry_limit["duration"])
-                            if isinstance(retry_limit, dict) and "duration" in retry_limit
-                            else None
-                        )
-                        if (
-                            retry_duration is not None
-                            and time.monotonic() - retry_started + delay > retry_duration
-                        ):
-                            break
-                        self._wait_for_retry(delay, name, scope)
+                        next_retry_at = state.get("nextRetryAt")
+                        if next_retry_at is None:
+                            retry_count += 1
+                            delay = self._retry_delay(retry_policy, retry_count)
+                            retry_limit = retry_policy.get("limit", {})
+                            retry_duration = (
+                                self._duration_seconds(retry_limit["duration"])
+                                if isinstance(retry_limit, dict) and "duration" in retry_limit
+                                else None
+                            )
+                            if (
+                                retry_duration is not None
+                                and time.time() - retry_started + delay > retry_duration
+                            ):
+                                break
+                            next_retry_at = time.time() + delay
+                            state.update(retryCount=retry_count, nextRetryAt=next_retry_at)
+                            self._checkpoint_retry_progress(path, scope)
+                        elif isinstance(next_retry_at, bool) or not isinstance(next_retry_at, (int, float)):
+                            raise WorkflowError(f"task '{name}' restored retry deadline is invalid")
+                        self._wait_for_retry_until(float(next_retry_at), name, scope)
+                        state["nextRetryAt"] = None
+                        self._checkpoint_retry_progress(path, scope)
                         attempt_duration = self._retry_attempt_duration(retry_policy)
                         parent_deadline = scope.get("_deadline")
                         if attempt_duration is not None:
@@ -346,12 +375,14 @@ class WorkflowTaskExecutor:
                             raise
                         except WorkflowError as retry_error:
                             error = retry_error
+                            state = retry_progress[path]
                         finally:
                             if attempt_duration is not None:
                                 if parent_deadline is None:
                                     scope.pop("_deadline", None)
                                 else:
                                     scope["_deadline"] = parent_deadline
+                    self._clear_retry_progress(path, scope)
                     if error is not None:
                         catch_tasks = catch.get("do")
                         if catch_tasks is None:
@@ -376,7 +407,12 @@ class WorkflowTaskExecutor:
             error_definition = self._render_task_definition(error_definition, scope)
             if not isinstance(error_definition, dict):
                 raise WorkflowError(f"task '{name}' raise.error must resolve to an error object")
-            detail = str(error_definition.get("detail") or error_definition.get("title") or "workflow task raised")
+            detail_value = (
+                error_definition.get("detail")
+                or error_definition.get("title")
+                or "workflow task raised"
+            )
+            detail = str(detail_value)
             instance = error_definition.get("instance") or (
                 f"/do/{str(name).replace('~', '~0').replace('/', '~1')}"
             )
@@ -1109,7 +1145,7 @@ class WorkflowTaskExecutor:
             if retry_count >= count:
                 return False
         duration = limit.get("duration")
-        if duration is not None and time.monotonic() - retry_started >= self._duration_seconds(duration):
+        if duration is not None and time.time() - retry_started >= self._duration_seconds(duration):
             return False
         return True
 
@@ -1145,14 +1181,23 @@ class WorkflowTaskExecutor:
             return self._duration_seconds(attempt["duration"])
         return None
 
-    def _wait_for_retry(self, delay: float, name: str, scope: dict[str, Any]) -> None:
-        """Wait between attempts while remaining responsive to cancellation and deadlines."""
-        deadline = time.monotonic() + delay
+    def _checkpoint_retry_progress(self, path: str, scope: dict[str, Any]) -> None:
+        """Persist retry state without recording the enclosing try task as complete."""
+        self._on_checkpoint(f"{path}/retry/state", self._snapshot_scope(scope))
+
+    def _clear_retry_progress(self, path: str, scope: dict[str, Any]) -> None:
+        progress = scope.setdefault("retryProgress", {})
+        if path in progress:
+            del progress[path]
+            self._checkpoint_retry_progress(path, scope)
+
+    def _wait_for_retry_until(self, deadline: float, name: str, scope: dict[str, Any]) -> None:
+        """Wait until an absolute wall-clock deadline, preserving remaining delay on resume."""
         while True:
             if self._environment.cancel_token.is_cancelled:
                 raise WorkflowCancelledError("workflow run was cancelled")
             self._check_deadline(name, scope)
-            remaining = deadline - time.monotonic()
+            remaining = deadline - time.time()
             if remaining <= 0:
                 return
             time.sleep(min(remaining, 0.1))
@@ -1303,6 +1348,7 @@ class WorkflowTaskExecutor:
             "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
             "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
             "runProgress": copy.deepcopy(scope.get("runProgress", {})),
+            "retryProgress": copy.deepcopy(scope.get("retryProgress", {})),
         }
 
     @staticmethod

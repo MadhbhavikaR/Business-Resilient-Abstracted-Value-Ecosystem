@@ -91,6 +91,7 @@ class WorkflowRunner:
             "waitProgress": dict(resume.workflow_context.get("waitProgress", {})) if resume else {},
             "forkProgress": dict(resume.workflow_context.get("forkProgress", {})) if resume else {},
             "runProgress": dict(resume.workflow_context.get("runProgress", {})) if resume else {},
+            "retryProgress": dict(resume.workflow_context.get("retryProgress", {})) if resume else {},
             "timeouts": (
                 dict((request.definition.raw_document.get("use") or {}).get("timeouts", {}))
                 if isinstance(request.definition.raw_document, dict)
@@ -186,10 +187,12 @@ class WorkflowRunner:
             is_branch_checkpoint = any(path.startswith(f"{fork_path}/fork/") for fork_path in fork_progress)
             run_progress = snapshot.get("runProgress", {}).get(path, {})
             is_starting_run = run_progress.get("status") == "starting"
+            is_retry_checkpoint = "/retry/" in path
             if (
                 path not in snapshot.get("waitProgress", {})
                 and not is_branch_checkpoint
                 and not is_starting_run
+                and not is_retry_checkpoint
             ):
                 completed_paths.add(path)
             workflow_scope.update(snapshot)
@@ -445,6 +448,7 @@ class WorkflowRunner:
                 "waitProgress": workflow_scope.get("waitProgress", {}),
                 "forkProgress": workflow_scope.get("forkProgress", {}),
                 "runProgress": workflow_scope.get("runProgress", {}),
+                "retryProgress": workflow_scope.get("retryProgress", {}),
             }
         request.checkpoint_store.save(request.run_id, checkpoint)
 
