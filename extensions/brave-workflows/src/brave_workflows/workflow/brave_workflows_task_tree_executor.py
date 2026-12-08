@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import calendar
 import copy
+import math
 import random
 import re
 import threading
@@ -294,29 +295,49 @@ class WorkflowTaskExecutor:
             if restored_state is not None:
                 if not isinstance(restored_state, dict):
                     raise WorkflowError(f"task '{name}' restored retry progress is invalid") from None
+                restored_count = restored_state.get("retryCount")
+                retry_started = restored_state.get("startedAt")
                 restored_deadline = restored_state.get("nextRetryAt")
+                if (
+                    isinstance(restored_count, bool)
+                    or not isinstance(restored_count, int)
+                    or restored_count < 0
+                    or isinstance(retry_started, bool)
+                    or not isinstance(retry_started, (int, float))
+                    or not math.isfinite(retry_started)
+                    or (
+                        restored_deadline is not None
+                        and (
+                            isinstance(restored_deadline, bool)
+                            or not isinstance(restored_deadline, (int, float))
+                            or not math.isfinite(restored_deadline)
+                        )
+                    )
+                ):
+                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters or deadlines")
+                last_error = restored_state.get("lastError")
+                if last_error is not None:
+                    restored_error = self._restore_problem_details(
+                        last_error, f"task '{name}' restored retry error"
+                    )
+                elif restored_deadline is not None:
+                    raise WorkflowError(f"task '{name}' restored retry deadline has no persisted error")
                 if restored_deadline is not None:
-                    if isinstance(restored_deadline, bool) or not isinstance(restored_deadline, (int, float)):
-                        raise WorkflowError(f"task '{name}' restored retry deadline is invalid")
                     self._wait_for_retry_until(float(restored_deadline), name, scope)
                     restored_state["nextRetryAt"] = None
                     self._checkpoint_retry_progress(path, scope)
                 catch_config = task.get("catch", {})
                 retry_policy = self._resolve_retry_policy(catch_config.get("retry"), scope)
                 retry_limit = retry_policy.get("limit", {}) if retry_policy is not None else {}
-                retry_started = restored_state.get("startedAt")
-                last_error = restored_state.get("lastError")
                 if (
-                    isinstance(retry_limit, dict)
+                    restored_error is not None
+                    and isinstance(retry_limit, dict)
                     and retry_limit.get("duration") is not None
-                    and isinstance(retry_started, (int, float))
-                    and not isinstance(retry_started, bool)
                     and time.time() - retry_started >= self._duration_seconds(retry_limit["duration"])
-                    and isinstance(last_error, dict)
                 ):
-                    restored_error = self._restore_problem_details(
-                        last_error, f"task '{name}' restored retry error"
-                    )
+                    pass
+                else:
+                    restored_error = None
             try:
                 if restored_error is not None:
                     raise restored_error
