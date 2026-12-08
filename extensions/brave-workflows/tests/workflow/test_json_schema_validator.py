@@ -18,7 +18,7 @@ def test_supports_composition_formats_and_object_constraints() -> None:
             },
             {"properties": {"count": {"type": "integer", "minimum": 1}}},
         ],
-        "additionalProperties": False,
+        "unevaluatedProperties": False,
     }
 
     assert validator.validate({"name": "BRAVE", "count": 2}, schema) == []
