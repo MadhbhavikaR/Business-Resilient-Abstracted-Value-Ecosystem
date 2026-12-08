@@ -1804,6 +1804,7 @@ def test_retry_allowed_rejects_invalid_attempt_count() -> None:
             100.0,
         )
 
+
 def test_retry_attempt_duration_times_out_attempt_and_allows_retry(tmp_path: Path, monkeypatch) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -1860,6 +1861,7 @@ output:
     assert result.status is RunStatus.SUCCEEDED
     assert result.output is True
     assert len(harness.requests) == 2
+
 
 def test_competing_fork_ignores_failed_branch_when_another_branch_succeeds(tmp_path: Path) -> None:
     class MixedOutcomeHarness(CapabilityPort):
@@ -1947,6 +1949,7 @@ do:
     assert "all branches of fork task 'race' failed" in result.error_message
     assert "first failed" in result.error_message
     assert "second failed" in result.error_message
+
 
 def test_fork_reports_branch_failure_instead_of_sibling_cancellation(tmp_path: Path) -> None:
     class FailureAndCancellationHarness(CapabilityPort):
@@ -2074,7 +2077,10 @@ output:
     assert resumed_result.output == 500
     assert resumed_harness.requests == []
 
-def test_failed_fork_branch_is_not_replayed_after_resume(tmp_path: Path) -> None:
+
+def test_failed_fork_branch_is_not_replayed_after_resume(
+    tmp_path: Path,
+) -> None:
     class CountingFailureHarness(CapabilityPort):
         def __init__(self) -> None:
             self.calls = 0
@@ -2098,7 +2104,9 @@ do:
                 prompt: "perform operation then fail"
 """
     (tmp_path / "failed-fork-resume.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("failed-fork-resume")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get(
+        "failed-fork-resume"
+    )
     harness = CountingFailureHarness()
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
