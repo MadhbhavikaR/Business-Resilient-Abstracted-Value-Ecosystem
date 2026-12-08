@@ -25,7 +25,7 @@ def test_retry_delay_requires_a_positive_integer_attempt(retry_number) -> None:
 def test_retry_delay_rejects_negative_or_non_finite_base_delay(delay) -> None:
     executor = object.__new__(WorkflowTaskExecutor)
 
-    with pytest.raises(WorkflowError, match="finite non-negative"):
+    with pytest.raises(WorkflowError, match="non-negative integer"):
         executor._retry_delay({"delay": delay}, 1)
 
 
@@ -39,7 +39,7 @@ def test_retry_delay_rejects_negative_or_non_finite_base_delay(delay) -> None:
 def test_retry_delay_rejects_negative_or_non_finite_jitter(jitter) -> None:
     executor = object.__new__(WorkflowTaskExecutor)
 
-    with pytest.raises(WorkflowError, match="jitter must be finite and non-negative"):
+    with pytest.raises(WorkflowError, match="non-negative integer"):
         executor._retry_delay(
             {"delay": {"seconds": 1}, "jitter": jitter},
             1,
@@ -52,8 +52,15 @@ def test_retry_delay_rejects_exponential_overflow() -> None:
     with pytest.raises(WorkflowError, match="supported duration"):
         executor._retry_delay(
             {
-                "delay": {"seconds": 1e308},
+                "delay": {"seconds": 1},
                 "backoff": {"exponential": {}},
             },
-            1024,
+            1026,
         )
+
+
+def test_duration_rejects_values_outside_finite_float_range() -> None:
+    executor = object.__new__(WorkflowTaskExecutor)
+
+    with pytest.raises(WorkflowError, match="supported duration"):
+        executor._duration_seconds({"seconds": 10**400})
