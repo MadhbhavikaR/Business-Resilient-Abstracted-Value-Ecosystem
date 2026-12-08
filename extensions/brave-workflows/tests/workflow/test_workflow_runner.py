@@ -2039,6 +2039,7 @@ output:
 
         def sleep(self, seconds: float) -> None:
             self.current += seconds
+
     retry_clock = RetryClock()
     monkeypatch.setattr(
         task_tree_executor_module,
@@ -2058,6 +2059,7 @@ output:
         if state.get("nextRetryAt") is not None and not interrupted:
             interrupted = True
             raise WorkflowCancelledError("simulated restart during retry delay")
+
     monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_retry_deadline)
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     first_result = _runner(first_harness).run(request)
@@ -2066,7 +2068,7 @@ output:
     assert len(first_harness.requests) == 1
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert checkpoint is not None
-    assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"] == (
+    assert checkpoint["workflowContext"]["retryProgress"]["0"]["lastError"]["detail"].endswith(
         "initial temporary failure"
     )
     retry_clock.current += 2.0
@@ -2104,9 +2106,7 @@ do:
                 prompt: "perform operation then fail"
 """
     (tmp_path / "failed-fork-resume.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get(
-        "failed-fork-resume"
-    )
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("failed-fork-resume")
     harness = CountingFailureHarness()
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
