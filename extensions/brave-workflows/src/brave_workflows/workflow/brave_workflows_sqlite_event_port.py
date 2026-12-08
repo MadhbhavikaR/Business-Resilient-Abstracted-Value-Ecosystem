@@ -12,6 +12,7 @@ import sqlite3
 import threading
 from contextlib import closing
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +79,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
                     attempts INTEGER NOT NULL DEFAULT 0,
                     available_at REAL NOT NULL,
                     acknowledged_at REAL,
+                    lease_token TEXT,
                     PRIMARY KEY (subscription_id, delivery_id),
                     FOREIGN KEY (subscription_id)
                         REFERENCES workflow_subscriptions(subscription_id)
@@ -94,6 +96,9 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
                 );
                 """
             )
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(workflow_deliveries)")}
+            if "lease_token" not in columns:
+                connection.execute("ALTER TABLE workflow_deliveries ADD COLUMN lease_token TEXT")
 
     @staticmethod
     def _encode_event(event: dict[str, Any]) -> tuple[str, str]:
@@ -193,27 +198,29 @@ class _SQLiteSubscription(WorkflowEventSubscription):
                 ).fetchone()
                 if row is not None:
                     attempts = int(row["attempts"]) + 1
+                    delivery_id = str(row["delivery_id"])
+                    lease_token = uuid.uuid4().hex
                     connection.execute(
                         """
                         UPDATE workflow_deliveries
-                        SET attempts = ?, available_at = ?
+                        SET attempts = ?, available_at = ?, lease_token = ?
                         WHERE subscription_id = ? AND delivery_id = ?
                         """,
                         (
                             attempts,
                             now + self._port._visibility_timeout,
+                            lease_token,
                             self._subscription_id,
-                            row["delivery_id"],
+                            delivery_id,
                         ),
                     )
                     connection.commit()
-                    delivery_id = str(row["delivery_id"])
                     event = json.loads(row["event_json"])
                     return EventDelivery(
                         event=event,
                         delivery_id=delivery_id,
-                        _acknowledge=lambda: self._ack(delivery_id),
-                        _reject=lambda: self._reject(delivery_id),
+                        _acknowledge=lambda: self._ack(delivery_id, lease_token),
+                        _reject=lambda: self._reject(delivery_id, lease_token),
                     )
                 connection.commit()
             if deadline is not None and time.monotonic() >= deadline:
@@ -224,25 +231,28 @@ class _SQLiteSubscription(WorkflowEventSubscription):
             time.sleep(sleep_for)
         return None
 
-    def _ack(self, delivery_id: str) -> None:
+    def _ack(self, delivery_id: str, lease_token: str) -> None:
         with self._lock, closing(self._port._connect()) as connection:
             connection.execute(
                 """
-                UPDATE workflow_deliveries SET acknowledged_at = ?
-                WHERE subscription_id = ? AND delivery_id = ? AND acknowledged_at IS NULL
+                UPDATE workflow_deliveries
+                SET acknowledged_at = ?, lease_token = NULL
+                WHERE subscription_id = ? AND delivery_id = ?
+                  AND acknowledged_at IS NULL AND lease_token = ?
                 """,
-                (time.time(), self._subscription_id, delivery_id),
+                (time.time(), self._subscription_id, delivery_id, lease_token),
             )
 
-    def _reject(self, delivery_id: str) -> None:
+    def _reject(self, delivery_id: str, lease_token: str) -> None:
         with self._lock, closing(self._port._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 """
                 SELECT event_json, attempts FROM workflow_deliveries
-                WHERE subscription_id = ? AND delivery_id = ? AND acknowledged_at IS NULL
+                WHERE subscription_id = ? AND delivery_id = ?
+                  AND acknowledged_at IS NULL AND lease_token = ?
                 """,
-                (self._subscription_id, delivery_id),
+                (self._subscription_id, delivery_id, lease_token),
             ).fetchone()
             if row is None:
                 connection.commit()
@@ -270,10 +280,16 @@ class _SQLiteSubscription(WorkflowEventSubscription):
             else:
                 connection.execute(
                     """
-                    UPDATE workflow_deliveries SET available_at = ?
-                    WHERE subscription_id = ? AND delivery_id = ?
+                    UPDATE workflow_deliveries
+                    SET available_at = ?, lease_token = NULL
+                    WHERE subscription_id = ? AND delivery_id = ? AND lease_token = ?
                     """,
-                    (time.time() + self._port._retry_delay, self._subscription_id, delivery_id),
+                    (
+                        time.time() + self._port._retry_delay,
+                        self._subscription_id,
+                        delivery_id,
+                        lease_token,
+                    ),
                 )
             connection.commit()
 
