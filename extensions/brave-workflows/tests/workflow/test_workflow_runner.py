@@ -1609,3 +1609,70 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 2
+
+def test_retry_wait_resumes_before_reinvoking_failed_task(tmp_path: Path, monkeypatch) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: retry-resume
+  version: "1.0.0"
+do:
+  - guarded:
+      try:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "retry after restart"
+      catch:
+        errors:
+          with:
+            status: 500
+        retry:
+          delay: PT0.2S
+          limit:
+            attempt:
+              count: 1
+        as: failure
+"""
+    (tmp_path / "retry-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-resume")
+    first_harness = ScriptedHarnessPort(
+        _HARNESS, [outcome("failed", error_message="temporary failure")]
+    )
+    original_save = FileCheckpointStore.save
+    interrupted = False
+
+    def interrupt_after_retry_deadline(store, run_id, checkpoint):
+        nonlocal interrupted
+        original_save(store, run_id, checkpoint)
+        state = checkpoint.get("workflowContext", {}).get("retryProgress", {}).get("0", {})
+        if state.get("nextRetryAt") is not None and not interrupted:
+            interrupted = True
+            raise WorkflowCancelledError("simulated restart after retry checkpoint")
+
+    monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_retry_deadline)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    first_result = _runner(first_harness).run(request)
+
+    assert first_result.status is RunStatus.CANCELLED
+    assert interrupted
+    assert len(first_harness.requests) == 1
+
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    assert "0" not in checkpoint["completedTaskPaths"]
+    deadline = checkpoint["workflowContext"]["retryProgress"]["0"]["nextRetryAt"]
+    assert isinstance(deadline, (int, float))
+
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
+    resumed_harness = ScriptedHarnessPort(
+        _HARNESS, [outcome("completed", text="recovered")]
+    )
+    resumed_result = _runner(resumed_harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.SUCCEEDED
+    assert len(resumed_harness.requests) == 1
+    final_checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert final_checkpoint is not None
+    assert final_checkpoint["workflowContext"]["retryProgress"] == {}
+    assert "0" in final_checkpoint["completedTaskPaths"]

@@ -305,7 +305,7 @@ class WorkflowTaskExecutor:
                     retry_progress[path] = state
                     self._checkpoint_retry_progress(path, scope)
                 if not isinstance(state, dict):
-                    raise WorkflowError(f"task '{name}' restored retry progress is invalid")
+                    raise WorkflowError(f"task '{name}' restored retry progress is invalid") from None
                 retry_count = state.get("retryCount", 0)
                 retry_started = state.get("startedAt")
                 if (
@@ -315,7 +315,7 @@ class WorkflowTaskExecutor:
                     or isinstance(retry_started, bool)
                     or not isinstance(retry_started, (int, float))
                 ):
-                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters")
+                    raise WorkflowError(f"task '{name}' restored retry progress has invalid counters") from None
                 try:
                     retry_policy = self._resolve_retry_policy(catch.get("retry"), scope)
                     while True:
