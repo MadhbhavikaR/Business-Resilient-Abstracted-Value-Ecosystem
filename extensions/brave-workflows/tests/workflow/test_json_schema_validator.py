@@ -26,8 +26,9 @@ def test_supports_composition_formats_and_object_constraints() -> None:
     assert validator.validate({"name": "BRAVE", "count": 2}, schema) == []
     errors = validator.validate({"name": "br", "count": 0, "extra": True}, schema)
 
-    assert len(errors) == 3
+    assert len(errors) == 4
     assert any("minLength" in error or "shorter" in error for error in errors)
+    assert any("pattern" in error or "does not match" in error for error in errors)
     assert any("minimum" in error or "less than" in error for error in errors)
     assert any("Additional properties" in error for error in errors)
 
