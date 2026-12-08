@@ -525,16 +525,31 @@ class _MemoryEventPort(WorkflowEventPort):
         self.rejected = 0
         self._events = list(events or [])
         self.last_subscription_id: str | None = None
+        self.checkpoint_store: FileCheckpointStore | None = None
+        self.run_id = "run-test"
+        self.acknowledgement_checkpoint_verified = True
 
     def publish(self, event: dict) -> None:
         self.published.append(event)
 
     def subscribe(self, subscription_id: str) -> WorkflowEventSubscription:
         self.last_subscription_id = subscription_id
+        def acknowledge(event_id: str) -> None:
+            if self.checkpoint_store is not None:
+                checkpoint = self.checkpoint_store.load(self.run_id)
+                progress = (
+                    checkpoint.get("workflowContext", {}).get("eventProgress", {}).get("0", {})
+                    if checkpoint is not None
+                    else {}
+                )
+                if event_id not in progress.get("deliveryIds", []):
+                    self.acknowledgement_checkpoint_verified = False
+            self.acknowledged += 1
+
         deliveries = [
             EventDelivery(
                 event=event,
-                _acknowledge=lambda: setattr(self, "acknowledged", self.acknowledged + 1),
+                _acknowledge=lambda event_id=str(event["id"]): acknowledge(event_id),
                 _reject=lambda: setattr(self, "rejected", self.rejected + 1),
                 delivery_id=str(event["id"]),
             )
@@ -1061,6 +1076,7 @@ do:
             }
         ]
     )
+    event_port.checkpoint_store = FileCheckpointStore(tmp_path / "runs")
     request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
     result = _runner(ScriptedHarnessPort(_HARNESS, []), event_port=event_port).run(request)
@@ -1070,6 +1086,7 @@ do:
     assert result.steps["waitForReady"] == [{"ready": True}]
     assert event_port.acknowledged == 1
     assert event_port.rejected == 0
+    assert event_port.acknowledgement_checkpoint_verified is True
     assert checkpoint is not None
     assert "0/event/1" in checkpoint["completedTaskPaths"]
     assert checkpoint["workflowContext"]["eventProgress"]["0"]["deliveryIds"] == ["event-1"]
