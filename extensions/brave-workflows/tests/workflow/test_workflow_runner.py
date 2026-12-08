@@ -1155,7 +1155,6 @@ do:
     assert second_port.acknowledged == 1
 
 
-
 def test_listen_redelivery_after_checkpoint_is_acked_without_duplicate_consumption(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -1209,6 +1208,7 @@ do:
     assert replay_port.rejected == 0
     assert replay_port.last_subscription_id == "run-test:0"
     assert resumed.steps["waitForReady"] == [{"ready": True}]
+
 
 def test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated(tmp_path: Path) -> None:
     class BarrierHarnessPort(CapabilityPort):
@@ -2419,6 +2419,7 @@ do:
     assert "persisted winner has invalid completed paths" in malformed_result.error_message
     assert harness.calls == 1
 
+
 @pytest.mark.parametrize("status", [0, 99, 600])
 def test_raise_task_rejects_non_http_problem_status(tmp_path: Path, status: int) -> None:
     workflow = f"""document:
@@ -2455,7 +2456,7 @@ do:
         error:
           type: https://example.com/errors/invalid
           status: 400
-          instance: 'not-a-pointer'
+          instance: '\${ "not-a-pointer" }'
 """
     (tmp_path / "invalid-raised-instance.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-raised-instance")

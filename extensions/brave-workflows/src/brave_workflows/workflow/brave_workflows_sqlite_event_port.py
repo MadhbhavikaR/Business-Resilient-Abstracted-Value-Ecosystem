@@ -97,9 +97,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
                 );
                 """
             )
-            columns = {
-                row["name"] for row in connection.execute("PRAGMA table_info(workflow_deliveries)")
-            }
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(workflow_deliveries)")}
             if "lease_token" not in columns:
                 connection.execute("ALTER TABLE workflow_deliveries ADD COLUMN lease_token TEXT")
 
@@ -111,9 +109,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
         if not isinstance(event_id, str) or not event_id.strip():
             raise ValueError("published CloudEvent must contain a non-empty string id")
         try:
-            encoded = json.dumps(
-                event, ensure_ascii=False, allow_nan=False, separators=(",", ":")
-            )
+            encoded = json.dumps(event, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         except (TypeError, ValueError) as exc:
             raise ValueError("published event must be finite JSON data") from exc
         return event_id, encoded
@@ -149,9 +145,7 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
                     (subscription_id, delivery_id, subscription_id, delivery_id),
                 ).fetchone()
                 if stored is not None and stored["event_json"] != encoded:
-                    raise ValueError(
-                        f"CloudEvent id {delivery_id!r} was reused with a different payload"
-                    )
+                    raise ValueError(f"CloudEvent id {delivery_id!r} was reused with a different payload")
             connection.commit()
 
     def subscribe(self, subscription_id: str) -> WorkflowEventSubscription:

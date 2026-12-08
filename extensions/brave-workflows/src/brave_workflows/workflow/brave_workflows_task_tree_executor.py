@@ -684,8 +684,7 @@ class WorkflowTaskExecutor:
             not isinstance(consumed_raw, list)
             or not isinstance(matched_raw, list)
             or any(
-                isinstance(index, bool) or not isinstance(index, int) or index < 0
-                for index in matched_raw
+                isinstance(index, bool) or not isinstance(index, int) or index < 0 for index in matched_raw
             )
             or not isinstance(delivery_ids_raw, list)
             or any(not isinstance(delivery_id, str) or not delivery_id for delivery_id in delivery_ids_raw)
