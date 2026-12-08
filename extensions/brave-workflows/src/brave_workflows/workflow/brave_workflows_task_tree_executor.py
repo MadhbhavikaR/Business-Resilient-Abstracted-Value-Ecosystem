@@ -1484,9 +1484,7 @@ class WorkflowTaskExecutor:
         else:
             pointer_parts = ["do", *path_parts, name]
             pointer_prefix = ""
-        escaped_parts = [
-            str(part).replace("~", "~0").replace("/", "~1") for part in pointer_parts
-        ]
+        escaped_parts = [str(part).replace("~", "~0").replace("/", "~1") for part in pointer_parts]
         scope["_taskPointer"] = f"{pointer_prefix}/{'/'.join(escaped_parts)}"
         return scope
 
