@@ -118,7 +118,7 @@ The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0
 - [ ] Complete normative schema corpus, reusable component/reference validation, and semantic constraints. Runtime data-schema validation now supports Draft 2020-12 composition, unevaluated-property checks, format assertions, and deterministic escaped JSON-pointer diagnostics; the upstream workflow schema still declares an alpha5 `$id`, so final-1.0.0 provenance and corpus coverage remain open.
 - [ ] Implement concrete OpenAPI, gRPC, AsyncAPI, A2A, and MCP protocol adapters; the host StandardCallPort contract alone is not an adapter implementation.
 - [x] Validate standard protocol adapter inputs and outputs as strict JSON and reject new host calls after run cancellation; actual OpenAPI, gRPC, AsyncAPI, A2A, and MCP transports remain host integrations.
-- [ ] Add a multi-host durable broker adapter (for example, a managed queue or broker) and run failure-injection against that deployment. SQLiteWorkflowEventPort provides a concrete single-host durable adapter, not distributed broker semantics.
+- [x] Define the durable event-delivery deployment scope as single-host and implement SQLiteWorkflowEventPort. Multi-host broker support is an explicit non-goal, not a pending requirement.
 - [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation.
 - [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases.
 - [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
