@@ -30,9 +30,7 @@ class JsonSchemaValidator:
             Draft202012Validator.check_schema(schema)
         except SchemaError as error:
             location = self._pointer(error.absolute_path)
-            raise WorkflowError(
-                f"invalid JSON Schema at {location}: {error.message}"
-            ) from error
+            raise WorkflowError(f"invalid JSON Schema at {location}: {error.message}") from error
 
         validator = Draft202012Validator(schema)
         errors = sorted(
@@ -43,16 +41,10 @@ class JsonSchemaValidator:
                 error.message,
             ),
         )
-        return [
-            f"{self._pointer(error.absolute_path)}: {error.message}"
-            for error in errors
-        ]
+        return [f"{self._pointer(error.absolute_path)}: {error.message}" for error in errors]
 
     @staticmethod
     def _pointer(path: Any) -> str:
         """Render a deterministic JSON Pointer rooted at '$'."""
-        tokens = [
-            str(token).replace("~", "~0").replace("/", "~1")
-            for token in path
-        ]
+        tokens = [str(token).replace("~", "~0").replace("/", "~1") for token in path]
         return "$" + "".join(f"/{token}" for token in tokens)
