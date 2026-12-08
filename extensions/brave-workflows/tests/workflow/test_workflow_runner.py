@@ -1610,6 +1610,8 @@ do:
     assert result.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == 2
 
+
+
 def test_retry_wait_resumes_before_reinvoking_failed_task(tmp_path: Path, monkeypatch) -> None:
     workflow = """document:
   dsl: "1.0.0"
