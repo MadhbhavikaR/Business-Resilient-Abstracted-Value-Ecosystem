@@ -2191,3 +2191,17 @@ do:
     assert resumed_result.status is RunStatus.FAILED
     assert "persisted winner branch is not resumable" in resumed_result.error_message
     assert harness.calls == 1
+
+    # Corrupt checkpoint collections must fail as a workflow error, not leak a
+    # Python TypeError from membership testing during resume.
+    malformed = json.loads(json.dumps(checkpoint))
+    malformed_fork = malformed["workflowContext"]["forkProgress"]["0"]
+    malformed_winner = malformed_fork["winner"]
+    malformed_fork[str(malformed_winner)]["status"] = "cancelled"
+    malformed_fork[str(malformed_winner)]["completedTaskPaths"] = None
+    malformed_request = replace(request, resume_point=ResumePoint.from_checkpoint(malformed))
+    malformed_result = _runner(harness).run(malformed_request)
+
+    assert malformed_result.status is RunStatus.FAILED
+    assert "persisted winner has invalid completed paths" in malformed_result.error_message
+    assert harness.calls == 1

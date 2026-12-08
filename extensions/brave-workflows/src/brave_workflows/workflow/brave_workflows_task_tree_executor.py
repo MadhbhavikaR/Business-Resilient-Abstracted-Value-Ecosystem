@@ -872,7 +872,10 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"fork task '{name}' has invalid persisted branch progress")
         saved_winner = saved_fork.get("winner")
         if saved_winner is not None and (
-            not isinstance(saved_winner, int) or saved_winner < 0 or saved_winner >= len(branches)
+            isinstance(saved_winner, bool)
+            or not isinstance(saved_winner, int)
+            or saved_winner < 0
+            or saved_winner >= len(branches)
         ):
             raise WorkflowError(f"fork task '{name}' has an invalid persisted winner index")
         if saved_winner is not None:
@@ -884,6 +887,8 @@ class WorkflowTaskExecutor:
             winner_paths = (
                 winner_state.get("completedTaskPaths", []) if isinstance(winner_state, dict) else []
             )
+            if not isinstance(winner_paths, list) or not all(isinstance(item, str) for item in winner_paths):
+                raise WorkflowError(f"fork task '{name}' persisted winner has invalid completed paths")
             resumable_cancel = winner_status == "cancelled" and winner_path in winner_paths
             if winner_status not in {"running", "completed"} and not resumable_cancel:
                 raise WorkflowError(f"fork task '{name}' persisted winner branch is not resumable")
