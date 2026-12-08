@@ -2128,9 +2128,7 @@ do:
 
 
 
-def test_competing_fork_rejects_non_resumable_persisted_winner(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_competing_fork_rejects_non_resumable_persisted_winner(tmp_path: Path, monkeypatch) -> None:
     class CountingHarness(CapabilityPort):
         def __init__(self) -> None:
             self.calls = 0
