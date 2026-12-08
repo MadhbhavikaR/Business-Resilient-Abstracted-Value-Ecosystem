@@ -947,9 +947,7 @@ class WorkflowTaskExecutor:
                     branch_state = {
                         "scope": self._snapshot_scope(branch_scope),
                         "completedTaskPaths": sorted(branch_executor.completed_paths),
-                        "status": (
-                            "cancelled" if isinstance(error, WorkflowCancelledError) else "failed"
-                        ),
+                        "status": ("cancelled" if isinstance(error, WorkflowCancelledError) else "failed"),
                         "error": error.to_problem_details()
                         if isinstance(error, WorkflowError)
                         else {"detail": str(error)},
