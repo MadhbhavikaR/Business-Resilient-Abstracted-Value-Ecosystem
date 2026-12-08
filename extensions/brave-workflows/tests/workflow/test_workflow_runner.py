@@ -2212,6 +2212,53 @@ do:
     assert "second failed" in result.error_message
 
 
+def test_competing_fork_reports_root_failure_instead_of_cancellation(tmp_path: Path) -> None:
+    class FailureAndCancellationHarness(CapabilityPort):
+        def __init__(self) -> None:
+            self.barrier = threading.Barrier(2)
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            self.barrier.wait(timeout=5)
+            if arguments["prompt"] == "primary failure":
+                return outcome("failed", error_message="primary candidate failed")
+            return outcome("cancelled")
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: compete-failure-cause
+  version: "1.0.0"
+do:
+  - race:
+      fork:
+        compete: true
+        branches:
+          - failing:
+              call: brave://harness/invoke
+              with:
+                prompt: "primary failure"
+          - interrupted:
+              call: brave://harness/invoke
+              with:
+                prompt: "sibling cancellation"
+"""
+    (tmp_path / "compete-failure-cause.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("compete-failure-cause")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(FailureAndCancellationHarness()).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "primary candidate failed" in result.error_message
+    assert "cancelled" not in result.error_message
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    branch_progress = checkpoint["workflowContext"]["forkProgress"]["0"]
+    assert branch_progress["0"]["status"] == "failed"
+    assert "primary candidate failed" in branch_progress["0"]["error"]["detail"]
+    assert branch_progress["1"]["status"] == "cancelled"
+
+
 def test_fork_preserves_single_branch_problem_details_error(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
