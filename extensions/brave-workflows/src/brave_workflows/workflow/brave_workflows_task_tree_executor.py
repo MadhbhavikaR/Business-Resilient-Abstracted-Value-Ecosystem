@@ -1198,15 +1198,17 @@ class WorkflowTaskExecutor:
         """Recreate the concrete workflow error represented by a checkpoint."""
         if not isinstance(problem, dict):
             raise WorkflowError(f"{context} is invalid")
-        error_type = problem.get("type", WorkflowError.error_type)
-        status = problem.get("status", WorkflowError.status_code)
+        error_type = problem.get("type")
+        status = problem.get("status")
         title = problem.get("title")
         detail = problem.get("detail", "persisted workflow failure")
         instance = problem.get("instance")
         if (
             not isinstance(error_type, str)
+            or not error_type.strip()
             or isinstance(status, bool)
             or not isinstance(status, int)
+            or not 100 <= status <= 599
             or (title is not None and not isinstance(title, str))
             or not isinstance(detail, str)
             or (instance is not None and not isinstance(instance, str))
