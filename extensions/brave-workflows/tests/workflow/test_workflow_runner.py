@@ -1640,6 +1640,25 @@ do:
 """
     (tmp_path / "retry-resume.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("retry-resume")
+    resumed_sleeps: list[float] = []
+
+    class RetryClock:
+        def __init__(self) -> None:
+            self.current = time.time()
+
+        def time(self) -> float:
+            return self.current
+
+        def sleep(self, seconds: float) -> None:
+            resumed_sleeps.append(seconds)
+            self.current += seconds
+
+    retry_clock = RetryClock()
+    monkeypatch.setattr(
+        task_tree_executor_module,
+        "time",
+        SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic),
+    )
     first_harness = ScriptedHarnessPort(_HARNESS, [outcome("failed", error_message="temporary failure")])
     original_save = FileCheckpointStore.save
     interrupted = False
@@ -1668,25 +1687,7 @@ do:
 
     resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
     resumed_harness = ScriptedHarnessPort(_HARNESS, [outcome("completed", text="recovered")])
-    resumed_sleeps: list[float] = []
-
-    class RetryClock:
-        def __init__(self) -> None:
-            self.current = float(deadline) - 0.15
-
-        def time(self) -> float:
-            return self.current
-
-        def sleep(self, seconds: float) -> None:
-            resumed_sleeps.append(seconds)
-            self.current += seconds
-
-    retry_clock = RetryClock()
-    monkeypatch.setattr(
-        task_tree_executor_module,
-        "time",
-        SimpleNamespace(time=retry_clock.time, sleep=retry_clock.sleep, monotonic=time.monotonic),
-    )
+    assert retry_clock.current < float(deadline)
     resumed_result = _runner(resumed_harness).run(resumed_request)
 
     assert resumed_result.status is RunStatus.SUCCEEDED
