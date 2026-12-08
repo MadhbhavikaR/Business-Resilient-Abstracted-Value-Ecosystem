@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from contextlib import closing
 import time
 import uuid
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -96,7 +96,9 @@ class SQLiteWorkflowEventPort(WorkflowEventPort):
                 );
                 """
             )
-            columns = {row["name"] for row in connection.execute("PRAGMA table_info(workflow_deliveries)")}
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(workflow_deliveries)")
+            }
             if "lease_token" not in columns:
                 connection.execute("ALTER TABLE workflow_deliveries ADD COLUMN lease_token TEXT")
 
