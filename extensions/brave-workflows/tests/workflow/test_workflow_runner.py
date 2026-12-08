@@ -2073,3 +2073,47 @@ output:
     assert resumed_result.status is RunStatus.SUCCEEDED
     assert resumed_result.output == 500
     assert resumed_harness.requests == []
+
+def test_failed_fork_branch_is_not_replayed_after_resume(tmp_path: Path) -> None:
+    class CountingFailureHarness(CapabilityPort):
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def invoke(self, capability: str, arguments: dict) -> dict:
+            self.calls += 1
+            return outcome("failed", error_message="side effect completed before failure")
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: failed-fork-resume
+  version: "1.0.0"
+do:
+  - parallel:
+      fork:
+        branches:
+          - failedBranch:
+              call: brave://harness/invoke
+              with:
+                prompt: "perform operation then fail"
+"""
+    (tmp_path / "failed-fork-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("failed-fork-resume")
+    harness = CountingFailureHarness()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first_result = _runner(harness).run(request)
+
+    assert first_result.status is RunStatus.FAILED
+    assert harness.calls == 1
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    branch = checkpoint["workflowContext"]["forkProgress"]["0"]["0"]
+    assert branch["status"] == "failed"
+
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
+    resumed_result = _runner(harness).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.FAILED
+    assert "side effect completed before failure" in resumed_result.error_message
+    assert harness.calls == 1
