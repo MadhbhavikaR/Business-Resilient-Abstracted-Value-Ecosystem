@@ -2128,7 +2128,9 @@ do:
 
 
 
-def test_competing_fork_rejects_non_resumable_persisted_winner(tmp_path: Path) -> None:
+def test_competing_fork_rejects_non_resumable_persisted_winner(
+    tmp_path: Path, monkeypatch
+) -> None:
     class CountingHarness(CapabilityPort):
         def __init__(self) -> None:
             self.calls = 0
@@ -2155,19 +2157,31 @@ do:
     (tmp_path / "invalid-winner-resume.yaml").write_text(workflow, encoding="utf-8")
     definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-winner-resume")
     harness = CountingHarness()
-    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    original_save = FileCheckpointStore.save
+    interrupted = False
 
+    def interrupt_after_winner(store: FileCheckpointStore, run_id: str, checkpoint: dict) -> None:
+        nonlocal interrupted
+        original_save(store, run_id, checkpoint)
+        fork_state = checkpoint.get("workflowContext", {}).get("forkProgress", {}).get("0", {})
+        if fork_state.get("winner") is not None and not interrupted:
+            interrupted = True
+            raise WorkflowCancelledError("simulated interruption after winner checkpoint")
+
+    monkeypatch.setattr(FileCheckpointStore, "save", interrupt_after_winner)
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
     first_result = _runner(harness).run(request)
 
-    assert first_result.status is RunStatus.SUCCEEDED
+    assert first_result.status is RunStatus.CANCELLED
+    assert interrupted
     assert harness.calls == 1
     checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
     assert checkpoint is not None
     restored = json.loads(json.dumps(checkpoint))
-    restored["completedTaskPaths"].remove("0")
-    restored["workflowContext"]["taskResults"].pop("0", None)
-    restored["workflowContext"]["forkProgress"]["0"]["0"]["status"] = "failed"
-    restored["workflowContext"]["forkProgress"]["0"]["0"]["error"] = {
+    fork_state = restored["workflowContext"]["forkProgress"]["0"]
+    winner = fork_state["winner"]
+    fork_state[str(winner)]["status"] = "failed"
+    fork_state[str(winner)]["error"] = {
         "type": "about:blank",
         "title": "Persisted branch failure",
         "status": 500,
