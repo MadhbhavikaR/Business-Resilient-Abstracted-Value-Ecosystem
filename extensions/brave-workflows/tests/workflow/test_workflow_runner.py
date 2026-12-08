@@ -534,6 +534,7 @@ class _MemoryEventPort(WorkflowEventPort):
 
     def subscribe(self, subscription_id: str) -> WorkflowEventSubscription:
         self.last_subscription_id = subscription_id
+
         def acknowledge(event_id: str) -> None:
             if self.checkpoint_store is not None:
                 checkpoint = self.checkpoint_store.load(self.run_id)
