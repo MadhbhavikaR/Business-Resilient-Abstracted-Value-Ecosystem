@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from brave_workflows.kernel.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_operation_kind import OperationKind
 from brave_workflows.workflow.brave_workflows_standard_call_port import StandardCallPort
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
