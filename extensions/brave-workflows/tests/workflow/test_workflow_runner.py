@@ -2127,7 +2127,6 @@ do:
     assert harness.calls == 1
 
 
-
 def test_competing_fork_rejects_non_resumable_persisted_winner(tmp_path: Path, monkeypatch) -> None:
     class CountingHarness(CapabilityPort):
         def __init__(self) -> None:
