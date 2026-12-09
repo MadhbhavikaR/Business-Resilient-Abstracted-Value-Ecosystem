@@ -2650,3 +2650,71 @@ do:
 
     assert result.status is RunStatus.FAILED
     assert "instance must be a JSON Pointer" in result.error_message
+
+
+
+def test_async_run_checkpoint_rejects_completed_state_without_result(tmp_path: Path) -> None:
+    class RecordingRunPort(RunPort):
+        def __init__(self) -> None:
+            self.started: list[str] = []
+            self.lookups: list[str] = []
+            self.cleaned: list[set[str]] = []
+
+        def execute(self, configuration: dict) -> ProcessResult:
+            raise AssertionError("await:false must use start")
+
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            self.started.append(idempotency_key)
+            return ProcessHandle("process-1")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            self.lookups.append(process_id)
+            return None
+
+        def set_expiry(self, process_id: str, expires_at: str) -> None:
+            return None
+
+        def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
+            self.cleaned.append(set(active_idempotency_keys))
+
+        def cancel_run(self, run_id: str, reason: str) -> None:
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-checkpoint
+  version: "1.0.0"
+do:
+  - Background:
+      run:
+        await: false
+        shell:
+          command: "echo managed-by-host"
+"""
+    (tmp_path / "async-run-checkpoint.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-checkpoint")
+    port = RecordingRunPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first_result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+
+    assert first_result.status is RunStatus.SUCCEEDED
+    assert port.started == ["run-test:0"]
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+    progress = checkpoint["workflowContext"]["runProgress"]["0"]
+    assert progress["status"] == "running"
+    assert progress["processId"] == "process-1"
+
+    malformed = json.loads(json.dumps(checkpoint))
+    malformed_progress = malformed["workflowContext"]["runProgress"]["0"]
+    malformed_progress["status"] = "completed"
+    malformed_progress.pop("result", None)
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(malformed))
+
+    resumed_result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+
+    assert resumed_result.status is RunStatus.FAILED
+    assert "restored completed run task '0' has an invalid result" in resumed_result.error_message
+    assert port.lookups == []

@@ -557,20 +557,41 @@ class WorkflowTaskExecutor:
                 "checkpoint contains asynchronous run tasks but no host run port is configured"
             )
         for path, progress in list(progress_map.items()):
-            if not isinstance(progress, dict) or progress.get("status") not in {
-                "starting",
-                "running",
-                "completed",
-            }:
+            if not isinstance(path, str) or not path or not isinstance(progress, dict):
                 raise WorkflowError(f"restored run progress for task '{path}' is invalid")
-            if progress.get("status") != "running":
-                continue
+            status = progress.get("status")
+            if status not in {"starting", "running", "completed"}:
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            expected_key = f"{scope['runId']}:{path}"
+            if progress.get("idempotencyKey") != expected_key:
+                raise WorkflowError(f"restored run progress for task '{path}' has an invalid idempotencyKey")
             process_id = progress.get("processId")
+            if status == "starting":
+                if process_id is not None:
+                    raise WorkflowError(f"restored starting run task '{path}' must not have a processId")
+                continue
             if not isinstance(process_id, str) or not process_id:
                 raise WorkflowError(f"restored run progress for task '{path}' has no processId")
+            if status == "completed":
+                completed_result = progress.get("result")
+                if (
+                    not isinstance(completed_result, dict)
+                    or not isinstance(completed_result.get("stdout"), str)
+                    or not isinstance(completed_result.get("stderr"), str)
+                    or isinstance(completed_result.get("code"), bool)
+                    or not isinstance(completed_result.get("code"), int)
+                ):
+                    raise WorkflowError(f"restored completed run task '{path}' has an invalid result")
+                continue
             result = port.get_result(process_id)
             if result is not None:
-                if not isinstance(result, ProcessResult):
+                if (
+                    not isinstance(result, ProcessResult)
+                    or not isinstance(result.stdout, str)
+                    or not isinstance(result.stderr, str)
+                    or isinstance(result.code, bool)
+                    or not isinstance(result.code, int)
+                ):
                     raise WorkflowError(f"run port returned an invalid result for process '{process_id}'")
                 progress["status"] = "completed"
                 progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
