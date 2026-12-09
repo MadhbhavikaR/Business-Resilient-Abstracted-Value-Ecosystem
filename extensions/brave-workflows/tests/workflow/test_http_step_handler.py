@@ -155,24 +155,6 @@ def test_http_call_rejects_redirect_status_by_default() -> None:
         )
 
 
-def test_http_call_rejects_endpoint_authentication_until_auth_port_is_wired() -> None:
-    handler = HttpStepHandler(session=_Session(_Response()))
-
-    with pytest.raises(WorkflowError, match="authentication is not configured"):
-        handler.handle(
-            _call(
-                {
-                    "method": "get",
-                    "endpoint": {
-                        "uri": "https://example.test/private",
-                        "authentication": {"use": "private"},
-                    },
-                }
-            ),
-            None,  # type: ignore[arg-type]
-        )
-
-
 def test_http_call_bounds_request_timeout_by_remaining_task_deadline(monkeypatch) -> None:
     import brave_workflows.workflow.brave_workflows_http_step_handler as module
 

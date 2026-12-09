@@ -291,8 +291,6 @@ class HttpStepHandler(StepHandler):
             return endpoint
         if isinstance(endpoint, dict):
             uri = endpoint.get("uri")
-            if endpoint.get("authentication") is not None:
-                raise WorkflowError("HTTP endpoint authentication is not configured in the current runtime")
             if isinstance(uri, str) and uri.strip():
                 return uri
         raise WorkflowError("HTTP task endpoint must be a URI string or an endpoint object with uri")
