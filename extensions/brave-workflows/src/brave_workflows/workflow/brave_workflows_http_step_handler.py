@@ -48,7 +48,8 @@ class HttpStepHandler(StepHandler):
         self._check_runtime(call, env)
         arguments = call.arguments
         method = arguments.get("method")
-        endpoint = self._endpoint_uri(arguments.get("endpoint"))
+        raw_endpoint = arguments.get("endpoint")
+        endpoint = self._endpoint_uri(raw_endpoint)
         if not isinstance(method, str) or not method.strip():
             raise WorkflowError(f"HTTP task '{call.step_name}' requires a non-empty method")
 
@@ -58,12 +59,13 @@ class HttpStepHandler(StepHandler):
             raise WorkflowError(f"HTTP task '{call.step_name}' headers and query must be objects")
         headers = dict(headers)
         authentication, request_auth = self._resolve_authentication(
-            endpoint if isinstance(arguments.get("endpoint"), dict) else {}, env, call.step_name
+            raw_endpoint if isinstance(raw_endpoint, dict) else {}, env, call.step_name
         )
         if authentication is not None:
             if any(str(name).lower() == "authorization" for name in headers):
                 raise WorkflowError(
-                    f"HTTP task '{call.step_name}' cannot combine endpoint authentication with an Authorization header",
+                    f"HTTP task '{call.step_name}' cannot combine endpoint authentication "
+                    "with an Authorization header",
                     error_type=_VALIDATION_ERROR,
                     status=400,
                     title="Workflow Validation Error",
@@ -213,13 +215,15 @@ class HttpStepHandler(StepHandler):
                 )
             if "use" in policy:
                 raise WorkflowError(
-                    f"HTTP task '{task_name}' reusable authentication policies cannot reference another policy",
+                    f"HTTP task '{task_name}' reusable authentication policies "
+                    "cannot reference another policy",
                     error_type=_VALIDATION_ERROR,
                     status=400,
                     title="Workflow Validation Error",
                 )
 
-        schemes = [name for name in ("basic", "bearer", "digest", "certificate", "oauth2", "oidc") if name in policy]
+        supported_schemes = ("basic", "bearer", "digest", "certificate", "oauth2", "oidc")
+        schemes = [name for name in supported_schemes if name in policy]
         if len(schemes) != 1:
             raise WorkflowError(
                 f"HTTP task '{task_name}' authentication must select exactly one scheme",
