@@ -6,6 +6,7 @@ import base64
 import math
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 from requests.auth import HTTPBasicAuth, HTTPDigestAuth
@@ -61,6 +62,21 @@ class HttpStepHandler(StepHandler):
         authentication, request_auth = self._resolve_authentication(
             raw_endpoint if isinstance(raw_endpoint, dict) else {}, env, call.step_name
         )
+        parsed_endpoint = urlsplit(endpoint)
+        if parsed_endpoint.username is not None or parsed_endpoint.password is not None:
+            raise WorkflowError(
+                f"HTTP task '{call.step_name}' endpoint must not embed user credentials",
+                error_type=_VALIDATION_ERROR,
+                status=400,
+                title="Workflow Validation Error",
+            )
+        if authentication is not None and parsed_endpoint.scheme.lower() != "https":
+            raise WorkflowError(
+                f"HTTP task '{call.step_name}' requires HTTPS when endpoint authentication is configured",
+                error_type=_VALIDATION_ERROR,
+                status=400,
+                title="Insecure Authentication Transport",
+            )
         if authentication is not None:
             if any(str(name).lower() == "authorization" for name in headers):
                 raise WorkflowError(

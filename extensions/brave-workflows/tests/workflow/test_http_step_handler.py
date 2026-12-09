@@ -429,3 +429,44 @@ def test_http_call_rejects_authorization_header_with_basic_authentication() -> N
         )
 
     assert session.calls == []
+
+
+def test_http_call_rejects_authentication_over_plain_http() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="requires HTTPS") as error:
+        handler.handle(
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": {
+                        "uri": "http://example.test/private",
+                        "authentication": {"bearer": {"token": "do-not-send"}},
+                    },
+                }
+            ),
+            _environment(),
+        )
+
+    assert error.value.status == 400
+    assert session.calls == []
+
+
+def test_http_call_rejects_userinfo_embedded_in_endpoint_uri() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="must not embed user credentials") as error:
+        handler.handle(
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": "https://user:password@example.test/private",
+                }
+            ),
+            _environment(),
+        )
+
+    assert error.value.status == 400
+    assert session.calls == []
