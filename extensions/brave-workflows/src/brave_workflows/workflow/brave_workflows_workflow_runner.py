@@ -262,8 +262,10 @@ class WorkflowRunner:
                     on_step_completed=on_step_completed,
                     completed_paths=completed_paths,
                 )
-                executor.cleanup_orphaned_runs(workflow_scope)
+                # Validate the restored journal before allowing the host to terminate
+                # processes. Invalid checkpoint data must never drive orphan cleanup.
                 executor.reconcile_run_progress(workflow_scope)
+                executor.cleanup_orphaned_runs(workflow_scope)
                 executor.execute(tree_document["do"], workflow_scope)
                 for step_name, output in workflow_scope["steps"].items():
                     context.record_step(step_name, output)

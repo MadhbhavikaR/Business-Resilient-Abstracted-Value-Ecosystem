@@ -2767,6 +2767,9 @@ do:
     assert resumed_result.status is RunStatus.FAILED
     assert "restored completed run task '0' has an invalid result" in resumed_result.error_message
     assert port.lookups == []
+    # The invalid checkpoint must be rejected before host cleanup can terminate
+    # processes using an untrusted/incomplete ownership set.
+    assert port.cleaned == [set()]
 
 
 @pytest.mark.parametrize("return_type", ["invalid", "", 1, None])

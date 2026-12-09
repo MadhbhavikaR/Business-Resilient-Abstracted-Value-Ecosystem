@@ -285,6 +285,7 @@ The following list is the detailed implementation backlog. “In progress” mea
   - Cancel all owned processes on run cancellation, timeout, failure, or shutdown; make cancellation and cleanup idempotent.
   - Define output capture limits, stdout/stderr truncation policy, exit-code validation, process-tree termination, and secret/environment redaction.
   - Current engine validates idempotency keys, process handles, restored result shapes, and awaited results; actual durable host supervisor, orphan cleanup, maximum lifetime, and end-to-end process recovery remain open.
+  - Recovery ordering hardening: restored asynchronous process journal state is now reconciled and strictly validated before the host's orphan cleanup hook is invoked. This prevents malformed checkpoint entries from influencing which host processes are terminated. A regression asserts that an invalid completed record fails before cleanup; this is an engine safety correction, not a durable host registry implementation.
 - [ ] **Complete fork/loop/retry recovery.**
   - Verify branch/iteration identity remains stable across restart and cannot collide across repeated task paths.
   - Restore only validated branch/iteration progress and avoid replaying completed side effects.
