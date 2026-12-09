@@ -4,8 +4,14 @@ from __future__ import annotations
 
 import base64
 from typing import Any
+from types import SimpleNamespace
 
 import pytest
+import requests
+
+from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
 from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
 from brave_workflows.workflow.brave_workflows_operation_kind import OperationKind
@@ -43,13 +49,18 @@ class _Session:
         return self.response
 
 
-def _call(arguments: dict[str, Any]) -> StepCall:
+def _call(arguments: dict[str, Any], deadline_monotonic: float | None = None) -> StepCall:
     return StepCall(
         step_name="request",
         state_name="request",
         operation=OperationReference(OperationKind.HTTP),
         arguments=arguments,
+        deadline_monotonic=deadline_monotonic,
     )
+
+
+def _environment(token: CancelToken | None = None) -> SimpleNamespace:
+    return SimpleNamespace(cancel_token=token or CancelToken())
 
 
 def test_operation_parser_accepts_standard_http_call_target() -> None:
@@ -152,3 +163,66 @@ def test_http_call_rejects_endpoint_authentication_until_auth_port_is_wired() ->
             ),
             None,  # type: ignore[arg-type]
         )
+
+
+def test_http_call_bounds_request_timeout_by_remaining_task_deadline(monkeypatch) -> None:
+    import brave_workflows.workflow.brave_workflows_http_step_handler as module
+
+    monkeypatch.setattr(module.time, "monotonic", lambda: 10.0)
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session, timeout_seconds=30.0)
+
+    handler.handle(
+        _call({"method": "get", "endpoint": "https://example.test/status"}, deadline_monotonic=12.5),
+        _environment(),
+    )
+
+    assert session.calls[0][2]["timeout"] == 2.5
+
+
+def test_http_call_rejects_expired_deadline_before_dispatch(monkeypatch) -> None:
+    import brave_workflows.workflow.brave_workflows_http_step_handler as module
+
+    monkeypatch.setattr(module.time, "monotonic", lambda: 20.0)
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowTimeoutError, match="exceeded its timeout"):
+        handler.handle(
+            _call({"method": "get", "endpoint": "https://example.test/status"}, deadline_monotonic=20.0),
+            _environment(),
+        )
+
+    assert session.calls == []
+
+
+def test_http_call_rejects_cancelled_run_before_dispatch() -> None:
+    token = CancelToken()
+    token.cancel()
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowCancelledError):
+        handler.handle(
+            _call({"method": "get", "endpoint": "https://example.test/status"}),
+            _environment(token),
+        )
+
+    assert session.calls == []
+
+
+def test_http_call_maps_socket_timeout_to_communication_problem_details() -> None:
+    class _TimeoutSession:
+        def request(self, method: str, url: str, **kwargs: Any) -> _Response:
+            raise requests.Timeout("read timed out")
+
+    handler = HttpStepHandler(session=_TimeoutSession())  # type: ignore[arg-type]
+
+    with pytest.raises(WorkflowError) as raised:
+        handler.handle(
+            _call({"method": "get", "endpoint": "https://example.test/status"}),
+            _environment(),
+        )
+
+    assert raised.value.type == "https://serverlessworkflow.io/spec/1.0.0/errors/communication"
+    assert raised.value.status == 504

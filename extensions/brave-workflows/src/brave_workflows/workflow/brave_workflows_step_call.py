@@ -17,9 +17,12 @@ class StepCall:
         state_name: Serverless state that contains the action.
         operation: Parsed operation of the action.
         arguments: Resolved JSON arguments.
+        deadline_monotonic: Effective task deadline in the executor's monotonic clock,
+            when the call is running under a task/workflow timeout.
     """
 
     step_name: str
     state_name: str
     operation: OperationReference
     arguments: dict[str, Any]
+    deadline_monotonic: float | None = None

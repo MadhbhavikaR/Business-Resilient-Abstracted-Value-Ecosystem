@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import math
+import time
 from typing import Any
 
 import requests
@@ -11,7 +13,9 @@ from brave_workflows.workflow.brave_workflows_operation_kind import OperationKin
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler import StepHandler
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
 _COMMUNICATION_ERROR = "https://serverlessworkflow.io/spec/1.0.0/errors/communication"
 
@@ -24,8 +28,12 @@ class HttpStepHandler(StepHandler):
         session: requests.Session | None = None,
         timeout_seconds: float = 30.0,
     ) -> None:
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
+            raise ValueError("HTTP timeout_seconds must be a finite positive number")
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("HTTP timeout_seconds must be a finite positive number")
         self._session = session or requests.Session()
-        self._timeout_seconds = timeout_seconds
+        self._timeout_seconds = float(timeout_seconds)
 
     @property
     def kind(self) -> OperationKind:
@@ -34,6 +42,7 @@ class HttpStepHandler(StepHandler):
 
     def handle(self, call: StepCall, env: StepEnvironment) -> Any:
         """Send the HTTP request and return the selected specification output."""
+        self._check_runtime(call, env)
         arguments = call.arguments
         method = arguments.get("method")
         endpoint = self._endpoint_uri(arguments.get("endpoint"))
@@ -55,7 +64,7 @@ class HttpStepHandler(StepHandler):
             "headers": headers,
             "params": query,
             "allow_redirects": bool(arguments.get("redirect", False)),
-            "timeout": self._timeout_seconds,
+            "timeout": self._effective_timeout(call),
         }
         if body is not None:
             if isinstance(body, str | bytes):
@@ -65,16 +74,31 @@ class HttpStepHandler(StepHandler):
 
         try:
             response = self._session.request(method.upper(), endpoint, **request_kwargs)
+        except requests.Timeout as error:
+            self._check_deadline(call)
+            raise WorkflowError(
+                f"{_COMMUNICATION_ERROR}: HTTP request for task '{call.step_name}' timed out: {error}",
+                error_type=_COMMUNICATION_ERROR,
+                status=504,
+                title="HTTP Communication Timeout",
+            ) from error
         except requests.RequestException as error:
             raise WorkflowError(
-                f"{_COMMUNICATION_ERROR}: HTTP request for task '{call.step_name}' failed: {error}"
+                f"{_COMMUNICATION_ERROR}: HTTP request for task '{call.step_name}' failed: {error}",
+                error_type=_COMMUNICATION_ERROR,
+                status=502,
+                title="HTTP Communication Error",
             ) from error
 
+        self._check_runtime(call, env)
         allow_redirects = bool(arguments.get("redirect", False))
         accepted = 200 <= response.status_code < (400 if allow_redirects else 300)
         if not accepted:
             raise WorkflowError(
-                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received status {response.status_code}"
+                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received status {response.status_code}",
+                error_type=_COMMUNICATION_ERROR,
+                status=502,
+                title="HTTP Communication Error",
             )
 
         content = self._response_content(response)
@@ -91,6 +115,29 @@ class HttpStepHandler(StepHandler):
                 "content": content,
             }
         raise WorkflowError(f"HTTP task '{call.step_name}' has unsupported output mode '{output_mode}'")
+
+    def _effective_timeout(self, call: StepCall) -> float:
+        """Bound the socket timeout by the remaining workflow/task deadline."""
+        deadline = call.deadline_monotonic
+        if deadline is None:
+            return self._timeout_seconds
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise WorkflowTimeoutError(f"task '{call.step_name}' exceeded its timeout")
+        return min(self._timeout_seconds, remaining)
+
+    @staticmethod
+    def _check_deadline(call: StepCall) -> None:
+        deadline = call.deadline_monotonic
+        if deadline is not None and time.monotonic() >= deadline:
+            raise WorkflowTimeoutError(f"task '{call.step_name}' exceeded its timeout")
+
+    @classmethod
+    def _check_runtime(cls, call: StepCall, env: StepEnvironment) -> None:
+        cancel_token = getattr(env, "cancel_token", None)
+        if cancel_token is not None and cancel_token.is_cancelled:
+            raise WorkflowCancelledError("workflow run was cancelled")
+        cls._check_deadline(call)
 
     @staticmethod
     def _endpoint_uri(endpoint: Any) -> str:
