@@ -401,3 +401,8 @@ These findings are carried forward from an earlier static security and architect
 - Added a runner regression that cancels immediately after the first loop iteration's nested call is checkpointed, restores from the persisted checkpoint, and resumes the remaining iterations.
 - The acceptance assertion verifies the first iteration's side effect is not replayed and the aggregate invocation sequence remains exactly `1, 2, 3`. This covers interruption between iterations with a completed nested task; crash windows inside an adapter call and broader loop/retry/fork recovery remain open.
 - Exact-head CI must validate this regression; no completion claim is made for the wider durable-recovery requirement.
+
+### PR #13 follow-up — nested checkpoint input isolation
+- The loop restart regression exposed that merging a nested task snapshot into the runner's root scope could replace the workflow-level `input` with an iteration-local value. The runner now preserves the workflow input for nested task checkpoints; top-level task checkpoints retain their existing merge behavior.
+- Regression coverage uses the workflow input's `items` array during resumed loop evaluation, so restoration fails if the nested input leaks into the root scope.
+- Fix commit: `5000ad394f842bf2cebf77ca6302029cc545028f`. Exact-head CI remains the acceptance gate.
