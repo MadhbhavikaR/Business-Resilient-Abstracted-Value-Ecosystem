@@ -69,6 +69,13 @@ class WorkflowRunner:
             cancel_token=request.cancel_token,
             event_port=self._event_port,
             run_port=self._run_port,
+            authentications=(
+                dict((request.definition.raw_document.get("use") or {}).get("authentications", {}))
+                if isinstance(request.definition.raw_document, dict)
+                and isinstance(request.definition.raw_document.get("use") or {}, dict)
+                else {}
+            ),
+            secrets=request.secrets,
         )
         workflow_id = request.definition.workflow_id
         machine.transition_to(RunStatus.RUNNING)

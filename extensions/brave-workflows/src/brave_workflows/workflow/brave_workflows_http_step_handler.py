@@ -8,6 +8,7 @@ import time
 from typing import Any
 
 import requests
+from requests.auth import HTTPBasicAuth, HTTPDigestAuth
 
 from brave_workflows.workflow.brave_workflows_operation_kind import OperationKind
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
@@ -18,6 +19,8 @@ from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowErro
 from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
 _COMMUNICATION_ERROR = "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+_AUTHENTICATION_ERROR = "https://serverlessworkflow.io/spec/1.0.0/errors/authentication"
+_VALIDATION_ERROR = "https://serverlessworkflow.io/spec/1.0.0/errors/validation"
 
 
 class HttpStepHandler(StepHandler):
@@ -53,6 +56,20 @@ class HttpStepHandler(StepHandler):
         query = arguments.get("query") or {}
         if not isinstance(headers, dict) or not isinstance(query, dict):
             raise WorkflowError(f"HTTP task '{call.step_name}' headers and query must be objects")
+        headers = dict(headers)
+        authentication, request_auth = self._resolve_authentication(
+            endpoint if isinstance(arguments.get("endpoint"), dict) else {}, env, call.step_name
+        )
+        if authentication is not None:
+            if any(str(name).lower() == "authorization" for name in headers):
+                raise WorkflowError(
+                    f"HTTP task '{call.step_name}' cannot combine endpoint authentication with an Authorization header",
+                    error_type=_VALIDATION_ERROR,
+                    status=400,
+                    title="Workflow Validation Error",
+                )
+            if authentication[0] == "bearer":
+                headers["Authorization"] = f"Bearer {authentication[1]}"
 
         body = arguments.get("body")
         request: dict[str, Any] = {
@@ -66,6 +83,8 @@ class HttpStepHandler(StepHandler):
             "allow_redirects": bool(arguments.get("redirect", False)),
             "timeout": self._effective_timeout(call),
         }
+        if request_auth is not None:
+            request_kwargs["auth"] = request_auth
         if body is not None:
             if isinstance(body, str | bytes):
                 request_kwargs["data"] = body
@@ -152,6 +171,116 @@ class HttpStepHandler(StepHandler):
         if cancel_token is not None and cancel_token.is_cancelled:
             raise WorkflowCancelledError("workflow run was cancelled")
         cls._check_deadline(call)
+
+    @staticmethod
+    def _resolve_authentication(
+        endpoint: dict[str, Any], env: StepEnvironment, task_name: str
+    ) -> tuple[tuple[str, str] | None, Any | None]:
+        """Resolve the HTTP endpoint's inline or named Basic/Bearer/Digest policy.
+
+        Secret-backed Basic credentials are looked up only in host-injected run
+        secrets; workflow documents never supply secret values through this path.
+        """
+        policy = endpoint.get("authentication")
+        if policy is None:
+            return None, None
+        if not isinstance(policy, dict):
+            raise WorkflowError(
+                f"HTTP task '{task_name}' authentication must be an object",
+                error_type=_VALIDATION_ERROR,
+                status=400,
+                title="Workflow Validation Error",
+            )
+        if "use" in policy:
+            name = policy.get("use")
+            if not isinstance(name, str) or not name:
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' authentication use must name a reusable policy",
+                    error_type=_VALIDATION_ERROR,
+                    status=400,
+                    title="Workflow Validation Error",
+                )
+            policy = env.authentications.get(name)
+            if not isinstance(policy, dict):
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' references an unknown authentication policy",
+                    error_type=_VALIDATION_ERROR,
+                    status=400,
+                    title="Workflow Validation Error",
+                )
+            if "use" in policy:
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' reusable authentication policies cannot reference another policy",
+                    error_type=_VALIDATION_ERROR,
+                    status=400,
+                    title="Workflow Validation Error",
+                )
+
+        schemes = [name for name in ("basic", "bearer", "digest", "certificate", "oauth2", "oidc") if name in policy]
+        if len(schemes) != 1:
+            raise WorkflowError(
+                f"HTTP task '{task_name}' authentication must select exactly one scheme",
+                error_type=_VALIDATION_ERROR,
+                status=400,
+                title="Workflow Validation Error",
+            )
+        scheme = schemes[0]
+        config = policy[scheme]
+        if not isinstance(config, dict):
+            raise WorkflowError(
+                f"HTTP task '{task_name}' authentication scheme configuration must be an object",
+                error_type=_VALIDATION_ERROR,
+                status=400,
+                title="Workflow Validation Error",
+            )
+        if scheme == "basic":
+            if "use" in config:
+                secret_name = config.get("use")
+                secret = env.secrets.get(secret_name) if isinstance(secret_name, str) else None
+                if not isinstance(secret, dict):
+                    raise WorkflowError(
+                        f"HTTP task '{task_name}' Basic authentication secret is unavailable",
+                        error_type=_AUTHENTICATION_ERROR,
+                        status=401,
+                        title="Authentication Failed",
+                    )
+                username, password = secret.get("username"), secret.get("password")
+            else:
+                username, password = config.get("username"), config.get("password")
+            if not isinstance(username, str) or not username or not isinstance(password, str) or not password:
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' Basic authentication credentials are incomplete",
+                    error_type=_AUTHENTICATION_ERROR,
+                    status=401,
+                    title="Authentication Failed",
+                )
+            return None, HTTPBasicAuth(username, password)
+        if scheme == "bearer":
+            token = config.get("token")
+            if not isinstance(token, str) or not token:
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' Bearer authentication token is unavailable",
+                    error_type=_AUTHENTICATION_ERROR,
+                    status=401,
+                    title="Authentication Failed",
+                )
+            return ("bearer", token), None
+        if scheme == "digest":
+            username, password = config.get("username"), config.get("password")
+            if not isinstance(username, str) or not username or not isinstance(password, str) or not password:
+                raise WorkflowError(
+                    f"HTTP task '{task_name}' Digest authentication credentials are incomplete",
+                    error_type=_AUTHENTICATION_ERROR,
+                    status=401,
+                    title="Authentication Failed",
+                )
+            return None, HTTPDigestAuth(username, password)
+        raise WorkflowError(
+            f"HTTP task '{task_name}' authentication scheme '{scheme}' is not supported by this adapter",
+            error_type=_VALIDATION_ERROR,
+            status=400,
+            title="Unsupported Authentication Scheme",
+        )
 
     @staticmethod
     def _endpoint_uri(endpoint: Any) -> str:

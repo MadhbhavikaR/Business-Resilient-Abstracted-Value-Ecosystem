@@ -58,8 +58,17 @@ def _call(arguments: dict[str, Any], deadline_monotonic: float | None = None) ->
     )
 
 
-def _environment(token: CancelToken | None = None) -> SimpleNamespace:
-    return SimpleNamespace(cancel_token=token or CancelToken())
+def _environment(
+    token: CancelToken | None = None,
+    *,
+    authentications: dict[str, Any] | None = None,
+    secrets: dict[str, Any] | None = None,
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        cancel_token=token or CancelToken(),
+        authentications=authentications or {},
+        secrets=secrets or {},
+    )
 
 
 def test_operation_parser_accepts_standard_http_call_target() -> None:
@@ -235,6 +244,112 @@ def test_http_call_rejects_malformed_deadline_before_dispatch(deadline) -> None:
     with pytest.raises(WorkflowError, match="invalid monotonic deadline"):
         handler.handle(
             _call({"method": "get", "endpoint": "https://example.test/status"}, deadline_monotonic=deadline),
+            _environment(),
+        )
+
+    assert session.calls == []
+
+
+def test_http_call_applies_inline_basic_authentication_without_exposing_credentials() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {
+                "uri": "https://example.test/private",
+                "authentication": {"basic": {"username": "svc", "password": "top-secret"}},
+            },
+        }),
+        _environment(),
+    )
+
+    auth = session.calls[0][2]["auth"]
+    assert auth.username == "svc"
+    assert auth.password == "top-secret"
+    assert "top-secret" not in repr(session.calls[0][2].get("headers", {}))
+
+
+def test_http_call_applies_bearer_authentication_header() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {"uri": "https://example.test/private", "authentication": {"bearer": {"token": "opaque-token"}}},
+        }),
+        _environment(),
+    )
+
+    assert session.calls[0][2]["headers"]["Authorization"] == "Bearer opaque-token"
+
+
+def test_http_call_resolves_reusable_authentication_policy() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {"uri": "https://example.test/private", "authentication": {"use": "service"}},
+        }),
+        _environment(authentications={"service": {"bearer": {"token": "shared-token"}}}),
+    )
+
+    assert session.calls[0][2]["headers"]["Authorization"] == "Bearer shared-token"
+
+
+def test_http_call_resolves_basic_credentials_from_host_secret() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {"uri": "https://example.test/private", "authentication": {"basic": {"use": "service-login"}}},
+        }),
+        _environment(secrets={"service-login": {"username": "svc", "password": "secret-from-host"}}),
+    )
+
+    assert session.calls[0][2]["auth"].username == "svc"
+    assert session.calls[0][2]["auth"].password == "secret-from-host"
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        {"use": "missing"},
+        {"basic": {"username": "svc"}},
+        {"basic": {"username": "svc", "password": "x"}, "bearer": {"token": "x"}},
+        {"oauth2": {"authority": "https://identity.example.test"}},
+    ],
+)
+def test_http_call_fails_closed_for_unavailable_or_unsupported_authentication(policy) -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError):
+        handler.handle(
+            _call({"method": "get", "endpoint": {"uri": "https://example.test/private", "authentication": policy}}),
+            _environment(),
+        )
+
+    assert session.calls == []
+
+
+def test_http_call_rejects_ambiguous_authorization_header_with_auth_policy() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="cannot combine endpoint authentication"):
+        handler.handle(
+            _call({
+                "method": "get",
+                "endpoint": {"uri": "https://example.test/private", "authentication": {"bearer": {"token": "token"}}},
+                "headers": {"authorization": "Basic conflicting"},
+            }),
             _environment(),
         )
 
