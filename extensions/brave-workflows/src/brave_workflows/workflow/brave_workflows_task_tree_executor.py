@@ -764,7 +764,34 @@ class WorkflowTaskExecutor:
         envelope = copy.deepcopy(event)
         envelope.setdefault("specversion", "1.0")
         envelope.setdefault("id", str(uuid.uuid5(uuid.NAMESPACE_URL, scope["runId"] + ":" + path)))
+
+        progress_map = scope.setdefault("eventProgress", {})
+        progress = progress_map.get(path)
+        if progress is not None:
+            if (
+                not isinstance(progress, dict)
+                or progress.get("idempotencyKey") != f"{scope['runId']}:{path}"
+                or progress.get("status") not in {"dispatching", "completed"}
+                or not isinstance(progress.get("event"), dict)
+            ):
+                raise WorkflowError(f"task '{name}' restored emit progress is invalid")
+            envelope = copy.deepcopy(progress["event"])
+            if progress["status"] == "completed":
+                return envelope
+        else:
+            progress = {
+                "idempotencyKey": f"{scope['runId']}:{path}",
+                "status": "dispatching",
+                "event": copy.deepcopy(envelope),
+            }
+            progress_map[path] = progress
+            self._on_checkpoint(path, self._snapshot_scope(scope))
+
+        # A restored dispatching record republishes the same CloudEvent ID. The
+        # host event adapter must deduplicate that ID to make uncertain publishes safe.
         port.publish(envelope)
+        progress["status"] = "completed"
+        self._on_checkpoint(path, self._snapshot_scope(scope))
         return envelope
 
     def _execute_listen(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> list[Any]:

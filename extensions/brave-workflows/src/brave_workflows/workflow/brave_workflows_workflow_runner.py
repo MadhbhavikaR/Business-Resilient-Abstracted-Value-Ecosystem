@@ -206,6 +206,12 @@ class WorkflowRunner:
                 and operation_progress.get("status") in {"dispatching", "completed"}
                 and path not in snapshot.get("taskResults", {})
             )
+            event_progress = snapshot.get("eventProgress", {}).get(path, {})
+            is_emit_dispatch_checkpoint = (
+                isinstance(event_progress, dict)
+                and event_progress.get("status") in {"dispatching", "completed"}
+                and path not in snapshot.get("taskResults", {})
+            )
             is_retry_checkpoint = "/retry/" in path
             is_runtime_checkpoint = path == "workflow/timeout" or path.endswith("/timeout/deadline")
             if (
@@ -213,6 +219,7 @@ class WorkflowRunner:
                 and not is_branch_checkpoint
                 and not is_starting_run
                 and not is_call_dispatch_checkpoint
+                and not is_emit_dispatch_checkpoint
                 and not is_retry_checkpoint
                 and not is_runtime_checkpoint
             ):

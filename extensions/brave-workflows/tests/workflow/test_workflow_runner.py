@@ -3347,3 +3347,108 @@ def test_call_dispatching_checkpoint_reuses_the_same_idempotency_key_on_restart(
     assert result == {"accepted": True}
     assert handler.calls[0].idempotency_key == "run-call-recovery:0"
     assert scope["operationProgress"]["0"]["status"] == "completed"
+
+
+
+def test_emit_result_checkpoint_is_reused_after_restart() -> None:
+    class RecordingEventPort:
+        def __init__(self) -> None:
+            self.published = []
+
+        def publish(self, event):
+            self.published.append(copy.deepcopy(event))
+
+    event_port = RecordingEventPort()
+    checkpoints = []
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([]),
+        renderer=TemplateRenderer(),
+        parser=OperationParser(),
+        environment=SimpleNamespace(event_port=event_port),
+        on_checkpoint=lambda path, snapshot: checkpoints.append((path, snapshot)),
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    scope = {
+        "runId": "run-emit-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "eventProgress": {},
+    }
+    task = {
+        "emit": {
+            "event": {
+                "with": {
+                    "source": "https://brave.example/workflows",
+                    "type": "brave.workflow.completed",
+                    "data": {"result": "ready"},
+                }
+            }
+        }
+    }
+
+    first_result = executor._execute_emit("Publish", task, scope, "0")
+
+    assert len(event_port.published) == 1
+    assert checkpoints[0][1]["eventProgress"]["0"]["status"] == "dispatching"
+    assert checkpoints[1][1]["eventProgress"]["0"]["status"] == "completed"
+    assert checkpoints[1][1]["eventProgress"]["0"]["event"] == first_result
+
+    resumed_result = executor._execute_emit("Publish", task, scope, "0")
+
+    assert resumed_result == first_result
+    assert len(event_port.published) == 1
+
+
+def test_emit_dispatching_checkpoint_republishes_same_cloud_event_id() -> None:
+    class RecordingEventPort:
+        def __init__(self) -> None:
+            self.published = []
+
+        def publish(self, event):
+            self.published.append(copy.deepcopy(event))
+
+    event_port = RecordingEventPort()
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([]),
+        renderer=TemplateRenderer(),
+        parser=OperationParser(),
+        environment=SimpleNamespace(event_port=event_port),
+        on_checkpoint=lambda *_args: None,
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    event = {
+        "source": "https://brave.example/workflows",
+        "type": "brave.workflow.completed",
+        "data": {"result": "ready"},
+    }
+    task = {"emit": {"event": {"with": event}}}
+    scope = {
+        "runId": "run-emit-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "eventProgress": {
+            "0": {
+                "idempotencyKey": "run-emit-recovery:0",
+                "status": "dispatching",
+                "event": {
+                    **event,
+                    "specversion": "1.0",
+                    "id": str(uuid.uuid5(uuid.NAMESPACE_URL, "run-emit-recovery:0")),
+                },
+            }
+        },
+    }
+
+    result = executor._execute_emit("Publish", task, scope, "0")
+
+    assert event_port.published == [result]
+    assert result["id"] == scope["eventProgress"]["0"]["event"]["id"]
+    assert scope["eventProgress"]["0"]["status"] == "completed"

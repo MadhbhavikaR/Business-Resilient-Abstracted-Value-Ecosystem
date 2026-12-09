@@ -415,3 +415,11 @@ These findings are carried forward from an earlier static security and architect
 - Existing adapters remain source-compatible: the default keyed method delegates to `invoke`. Such adapters remain **at-least-once** across a crash after remote success and before checkpoint commit; hosts must override the keyed method and atomically deduplicate to close that window.
 - Added handler tests for keyed dispatch and blank-key rejection. This is interface/key propagation only, not proof of exactly-once behavior or a complete crash-recovery journal. Adapter-specific failure-injection/restart tests and broader `emit`/extension/listen settlement coverage remain open.
 - Implementation commit: `fe65deeb50d7604f2f61d0658fdda49c84197458`. Exact-head CI verification is pending.
+
+
+
+### Latest PR #13 implementation slice — CloudEvent emit recovery
+- `emit` now checkpoints the fully rendered CloudEvent envelope and stable `runId:task-path` key before publication, then checkpoints `completed` immediately after adapter success. Restart after the result checkpoint reuses the saved envelope without publishing again; restart from `dispatching` republishes the identical CloudEvent ID.
+- The runner excludes these intermediate emit journal checkpoints from completed task paths, so a restart cannot skip the emit task before its task result is committed.
+- Duplicate suppression after an uncertain publish remains a host-adapter responsibility: the event port must atomically deduplicate CloudEvent IDs. This engine behavior is at-least-once if the adapter does not enforce that contract. Focused executor recovery tests were added; tests and exact-head CI have not yet been run.
+- Implementation commit: pending.
