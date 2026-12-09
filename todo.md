@@ -422,4 +422,4 @@ These findings are carried forward from an earlier static security and architect
 - `emit` now checkpoints the fully rendered CloudEvent envelope and stable `runId:task-path` key before publication, then checkpoints `completed` immediately after adapter success. Restart after the result checkpoint reuses the saved envelope without publishing again; restart from `dispatching` republishes the identical CloudEvent ID.
 - The runner excludes these intermediate emit journal checkpoints from completed task paths, so a restart cannot skip the emit task before its task result is committed.
 - Duplicate suppression after an uncertain publish remains a host-adapter responsibility: the event port must atomically deduplicate CloudEvent IDs. This engine behavior is at-least-once if the adapter does not enforce that contract. Focused executor recovery tests were added; tests and exact-head CI have not yet been run.
-- Implementation commit: pending.
+- Implementation commit: `e105fa8132c7d7f2c2b52b33f963013820a7dfc9`; test import correction: `68253908ce18c534a3416f696a4708a3ba813aa7`.
