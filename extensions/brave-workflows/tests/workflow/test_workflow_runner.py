@@ -2651,6 +2651,7 @@ do:
     assert result.status is RunStatus.FAILED
     assert "instance must be a JSON Pointer" in result.error_message
 
+
 def test_workflow_timeout_is_enforced_for_nested_task_execution(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"
@@ -2697,6 +2698,7 @@ def test_workflow_deadline_is_included_in_task_checkpoints() -> None:
     snapshot = WorkflowTaskExecutor._snapshot_scope(scope)
 
     assert snapshot["workflowDeadlineAt"] == 1234.5
+
 
 def test_async_run_checkpoint_rejects_completed_state_without_result(tmp_path: Path) -> None:
     class RecordingRunPort(RunPort):
