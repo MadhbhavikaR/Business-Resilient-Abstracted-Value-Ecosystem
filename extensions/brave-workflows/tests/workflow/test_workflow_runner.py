@@ -3115,3 +3115,59 @@ do:
         item["prompt"].split("\n\nReply with JSON only.", 1)[0]
         for item in harness.requests
     ] == ["1-0", "2-1"]
+
+
+def test_for_task_output_and_export_preserve_ordered_iteration_results(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop-output-export
+  version: "1.0.0"
+do:
+  - collect:
+      for:
+        each: item
+        at: index
+        in: "${ .items }"
+      do:
+        - capture:
+            set:
+              value: "${ $item * 10 }"
+      output:
+        schema:
+          type: array
+          items:
+            type: object
+            required: [value]
+            properties:
+              value:
+                type: integer
+      export:
+        as: "${ { collected: . } }"
+        schema:
+          type: object
+          required: [collected]
+          properties:
+            collected:
+              type: array
+  - inspect:
+      call: brave://harness/invoke
+      with:
+        prompt: "${ $context.collected[1].value }"
+        outputSchema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+"""
+    (tmp_path / "loop-output-export.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-output-export")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"items": [1, 2, 3]})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert harness.requests[0]["prompt"].startswith("20")

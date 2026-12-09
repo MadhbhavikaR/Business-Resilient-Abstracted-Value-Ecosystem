@@ -390,3 +390,9 @@ These findings are carried forward from an earlier static security and architect
 - Added a runner regression using four input items and a predicate that accepts only the first two. It asserts the predicate sees the current `$item`/ `$index` and that later iterations do not dispatch nested calls.
 - This validates the existing pre-iteration predicate behavior; broader iteration-local scope, output/export, cancellation, and restart acceptance remains open.
 - Exact-head CI must be checked on the new commit; do not carry forward CI status from earlier SHAs.
+
+
+### Latest PR #13 implementation slice — loop output and export
+- Added an end-to-end runner regression that maps three ordered loop iterations into an array of task outputs, validates the loop output schema, exports that array into workflow context with an export schema, and consumes the exported value from the following task.
+- The test asserts the second iteration's value is preserved and accessible after loop completion. This covers successful ordered output/export flow only; error, catch, cancellation, and restart boundaries remain open.
+- Implementation/test commit: pending CI verification.
