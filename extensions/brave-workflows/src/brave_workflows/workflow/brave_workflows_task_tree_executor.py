@@ -86,9 +86,7 @@ class WorkflowTaskExecutor:
                 if persisted_deadline is not None:
                     raise WorkflowError("restored workflow deadline exists but the workflow has no timeout")
             elif persisted_deadline is None:
-                monotonic_deadline = self._task_deadline(
-                    "workflow", {"timeout": workflow_timeout}, scope
-                )
+                monotonic_deadline = self._task_deadline("workflow", {"timeout": workflow_timeout}, scope)
                 if monotonic_deadline is not None:
                     scope["workflowDeadlineAt"] = time.time() + max(
                         0.0, monotonic_deadline - time.monotonic()

@@ -2651,9 +2651,6 @@ do:
     assert result.status is RunStatus.FAILED
     assert "instance must be a JSON Pointer" in result.error_message
 
-
-
-
 def test_workflow_timeout_is_enforced_for_nested_task_execution(tmp_path: Path) -> None:
     workflow = """document:
   dsl: "1.0.0"

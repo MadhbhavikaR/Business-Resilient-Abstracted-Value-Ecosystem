@@ -38,10 +38,10 @@ def build_report(manifest: dict[str, Any], results: dict[str, str]) -> dict[str,
     for scenario in manifest["scenarios"]:
         observed = {test: results.get(test, "not-run") for test in scenario["tests"]}
         statuses = set(observed.values())
-        status = "failed" if "failed" in statuses else (
-            "not-run" if "not-run" in statuses else (
-                "skipped" if "skipped" in statuses else "passed"
-            )
+        status = (
+            "failed"
+            if "failed" in statuses
+            else ("not-run" if "not-run" in statuses else ("skipped" if "skipped" in statuses else "passed"))
         )
         scenarios.append({**scenario, "status": status, "test_results": observed})
     failed = sum(item["status"] == "failed" for item in scenarios)
@@ -77,9 +77,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "|---|---|---|",
     ]
     for scenario in report["scenarios"]:
-        lines.append(
-            f"| `{scenario['id']}` | **{scenario['status']}** | {scenario['requirement']} |"
-        )
+        lines.append(f"| `{scenario['id']}` | **{scenario['status']}** | {scenario['requirement']} |")
         for test, status in scenario["test_results"].items():
             lines.append(f"| ↳ `{test}` | {status} | |")
     lines.extend(
