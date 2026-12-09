@@ -265,12 +265,16 @@ class WorkflowTaskExecutor:
             if not isinstance(arguments, dict):
                 raise WorkflowError(f"task '{name}' with must evaluate to an object")
             operation = self._parser.parse(operation_name)
+            run_id = scope.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                raise WorkflowError("workflow run id is required to dispatch a standard call")
             call = StepCall(
                 step_name=name,
                 state_name=name,
                 operation=operation,
                 arguments=arguments,
                 deadline_monotonic=scope.get("_deadline"),
+                idempotency_key=f"{run_id}:{path}",
             )
             output = self._handlers.get(operation.kind).handle(call, self._environment)
             return output, self._directive(task)

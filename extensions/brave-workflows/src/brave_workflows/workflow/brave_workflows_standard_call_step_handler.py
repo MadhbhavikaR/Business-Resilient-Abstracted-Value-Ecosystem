@@ -39,7 +39,14 @@ class StandardCallStepHandler(StepHandler):
         if env.cancel_token.is_cancelled:
             raise WorkflowCancelledError("workflow run was cancelled")
         self._validate_json_object(call.arguments, "call arguments")
-        output = self._port.invoke(self._kind, call.arguments)
+        if call.idempotency_key is None:
+            output = self._port.invoke(self._kind, call.arguments)
+        else:
+            if not call.idempotency_key.strip():
+                raise WorkflowError("call idempotency key must not be empty")
+            output = self._port.invoke_idempotent(
+                self._kind, call.arguments, call.idempotency_key
+            )
         if not isinstance(output, dict):
             raise WorkflowError(f"{self._kind.value} call adapter must return a JSON object")
         self._validate_json_object(output, f"{self._kind.value} call result")

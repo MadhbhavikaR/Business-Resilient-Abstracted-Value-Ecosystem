@@ -19,6 +19,8 @@ class StepCall:
         arguments: Resolved JSON arguments.
         deadline_monotonic: Effective task deadline in the executor's monotonic clock,
             when the call is running under a task/workflow timeout.
+        idempotency_key: Stable identity for this logical dispatch across run recovery.
+            Host adapters should deduplicate this key when they support idempotency.
     """
 
     step_name: str
@@ -26,3 +28,4 @@ class StepCall:
     operation: OperationReference
     arguments: dict[str, Any]
     deadline_monotonic: float | None = None
+    idempotency_key: str | None = None

@@ -97,3 +97,51 @@ def test_standard_call_rejects_circular_host_result() -> None:
 
     with pytest.raises(WorkflowError, match="circular JSON value"):
         handler.handle(_call({}), _environment())
+
+
+class _IdempotentPort(_Port):
+    def __init__(self, result: Any) -> None:
+        super().__init__(result)
+        self.idempotent_calls: list[tuple[OperationKind, dict[str, Any], str]] = []
+
+    def invoke_idempotent(
+        self, kind: OperationKind, arguments: dict[str, Any], idempotency_key: str
+    ) -> dict[str, Any]:
+        self.idempotent_calls.append((kind, arguments, idempotency_key))
+        return self.result
+
+
+def test_standard_call_passes_stable_idempotency_key_to_host_adapter() -> None:
+    port = _IdempotentPort({"ok": True})
+    handler = StandardCallStepHandler(OperationKind.OPENAPI, port)
+    call = StepCall(
+        step_name="invoke",
+        state_name="invoke",
+        operation=OperationReference(OperationKind.OPENAPI),
+        arguments={"value": 7},
+        idempotency_key="run-123:0/do/1",
+    )
+
+    assert handler.handle(call, _environment()) == {"ok": True}
+    assert port.idempotent_calls == [
+        (OperationKind.OPENAPI, {"value": 7}, "run-123:0/do/1")
+    ]
+    assert port.calls == []
+
+
+def test_standard_call_rejects_blank_idempotency_key_before_invocation() -> None:
+    port = _IdempotentPort({"ok": True})
+    handler = StandardCallStepHandler(OperationKind.OPENAPI, port)
+    call = StepCall(
+        step_name="invoke",
+        state_name="invoke",
+        operation=OperationReference(OperationKind.OPENAPI),
+        arguments={},
+        idempotency_key="  ",
+    )
+
+    with pytest.raises(WorkflowError, match="idempotency key"):
+        handler.handle(call, _environment())
+
+    assert port.idempotent_calls == []
+    assert port.calls == []
