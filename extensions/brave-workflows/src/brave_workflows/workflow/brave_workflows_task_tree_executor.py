@@ -721,7 +721,38 @@ class WorkflowTaskExecutor:
             elif progress.get("status") not in {"running", "completed"}:
                 raise WorkflowError(f"task '{name}' restored an invalid asynchronous run state")
             return None
-        result = port.execute(configuration)
+        progress_map = scope.setdefault("runProgress", {})
+        progress = progress_map.get(path)
+        idempotency_key = f"{scope['runId']}:{path}"
+        if progress is not None:
+            if (
+                not isinstance(progress, dict)
+                or progress.get("mode") != "awaited"
+                or progress.get("idempotencyKey") != idempotency_key
+                or progress.get("status") not in {"dispatching", "completed"}
+            ):
+                raise WorkflowError(f"task '{name}' restored awaited run progress is invalid")
+            if progress["status"] == "completed":
+                stored = progress.get("result")
+                if (
+                    not isinstance(stored, dict)
+                    or not isinstance(stored.get("stdout"), str)
+                    or not isinstance(stored.get("stderr"), str)
+                    or isinstance(stored.get("code"), bool)
+                    or not isinstance(stored.get("code"), int)
+                ):
+                    raise WorkflowError(f"task '{name}' restored awaited run result is invalid")
+                result = ProcessResult(stored["stdout"], stored["stderr"], stored["code"])
+                return self._run_return_value(result, return_type)
+        else:
+            progress = {
+                "mode": "awaited",
+                "status": "dispatching",
+                "idempotencyKey": idempotency_key,
+            }
+            progress_map[path] = progress
+            self._on_checkpoint(path, self._snapshot_scope(scope))
+        result = port.execute_idempotent(configuration, idempotency_key)
         if (
             not isinstance(result, ProcessResult)
             or not isinstance(result.stdout, str)
@@ -733,6 +764,13 @@ class WorkflowTaskExecutor:
                 f"run port for task '{name}' must return ProcessResult with string stdout/stderr "
                 "and integer code"
             )
+        progress["status"] = "completed"
+        progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
+        self._on_checkpoint(path, self._snapshot_scope(scope))
+        return self._run_return_value(result, return_type)
+
+    @staticmethod
+    def _run_return_value(result: ProcessResult, return_type: str) -> Any:
         if return_type == "stdout":
             return result.stdout
         if return_type == "stderr":

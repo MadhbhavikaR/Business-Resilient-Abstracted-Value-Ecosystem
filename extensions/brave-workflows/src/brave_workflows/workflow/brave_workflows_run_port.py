@@ -34,6 +34,15 @@ class RunPort(ABC):
     def execute(self, configuration: dict) -> ProcessResult:
         """Execute the configured process and return its completed result."""
 
+    def execute_idempotent(self, configuration: dict, idempotency_key: str) -> ProcessResult:
+        """Execute an awaited process with a stable key when the host supports it.
+
+        The compatibility default preserves existing adapters but remains
+        at-least-once. Hosts must override this method and atomically deduplicate
+        keys to prevent duplicate execution after an uncertain dispatch result.
+        """
+        return self.execute(configuration)
+
     @abstractmethod
     def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
         """Start once for this key and return the same handle on retry.

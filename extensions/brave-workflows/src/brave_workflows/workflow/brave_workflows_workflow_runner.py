@@ -200,6 +200,12 @@ class WorkflowRunner:
             is_branch_checkpoint = any(path.startswith(f"{fork_path}/fork/") for fork_path in fork_progress)
             run_progress = snapshot.get("runProgress", {}).get(path, {})
             is_starting_run = run_progress.get("status") == "starting"
+            is_awaited_run_checkpoint = (
+                isinstance(run_progress, dict)
+                and run_progress.get("mode") == "awaited"
+                and run_progress.get("status") in {"dispatching", "completed"}
+                and path not in snapshot.get("taskResults", {})
+            )
             operation_progress = snapshot.get("operationProgress", {}).get(path, {})
             is_call_dispatch_checkpoint = (
                 isinstance(operation_progress, dict)
@@ -218,6 +224,7 @@ class WorkflowRunner:
                 path not in snapshot.get("waitProgress", {})
                 and not is_branch_checkpoint
                 and not is_starting_run
+                and not is_awaited_run_checkpoint
                 and not is_call_dispatch_checkpoint
                 and not is_emit_dispatch_checkpoint
                 and not is_retry_checkpoint

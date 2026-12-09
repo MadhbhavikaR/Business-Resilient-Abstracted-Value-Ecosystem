@@ -3454,3 +3454,96 @@ def test_emit_dispatching_checkpoint_republishes_same_cloud_event_id() -> None:
     assert event_port.published == [result]
     assert result["id"] == scope["eventProgress"]["0"]["event"]["id"]
     assert scope["eventProgress"]["0"]["status"] == "completed"
+
+
+def test_awaited_run_result_checkpoint_is_reused_after_restart() -> None:
+    class RecordingRunPort:
+        def __init__(self) -> None:
+            self.calls = []
+
+        def execute_idempotent(self, configuration, idempotency_key):
+            self.calls.append((configuration, idempotency_key))
+            return ProcessResult(stdout="durable output", stderr="", code=0)
+
+    port = RecordingRunPort()
+    checkpoints = []
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([]),
+        renderer=TemplateRenderer(),
+        parser=OperationParser(),
+        environment=SimpleNamespace(run_port=port),
+        on_checkpoint=lambda path, snapshot: checkpoints.append((path, snapshot)),
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    scope = {
+        "runId": "run-awaited-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "runProgress": {},
+    }
+    task = {"run": {"shell": {"command": "echo stable"}, "return": "all"}}
+
+    first = executor._execute_run("Process", task, scope, "0")
+
+    assert first == {"stdout": "durable output", "stderr": "", "code": 0}
+    assert checkpoints[0][1]["runProgress"]["0"]["status"] == "dispatching"
+    assert checkpoints[1][1]["runProgress"]["0"] == {
+        "mode": "awaited",
+        "status": "completed",
+        "idempotencyKey": "run-awaited-recovery:0",
+        "result": {"stdout": "durable output", "stderr": "", "code": 0},
+    }
+
+    resumed = executor._execute_run("Process", task, scope, "0")
+
+    assert resumed == first
+    assert len(port.calls) == 1
+    assert port.calls[0][1] == "run-awaited-recovery:0"
+
+
+def test_awaited_run_dispatching_retries_with_same_idempotency_key() -> None:
+    class RecordingRunPort:
+        def __init__(self) -> None:
+            self.calls = []
+
+        def execute_idempotent(self, configuration, idempotency_key):
+            self.calls.append(idempotency_key)
+            return ProcessResult(stdout="retried", stderr="", code=7)
+
+    port = RecordingRunPort()
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([]),
+        renderer=TemplateRenderer(),
+        parser=OperationParser(),
+        environment=SimpleNamespace(run_port=port),
+        on_checkpoint=lambda *_args: None,
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    scope = {
+        "runId": "run-awaited-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "runProgress": {
+            "0": {
+                "mode": "awaited",
+                "status": "dispatching",
+                "idempotencyKey": "run-awaited-recovery:0",
+            }
+        },
+    }
+
+    result = executor._execute_run(
+        "Process", {"run": {"shell": {"command": "echo stable"}, "return": "code"}}, scope, "0"
+    )
+
+    assert result == 7
+    assert port.calls == ["run-awaited-recovery:0"]
+    assert scope["runProgress"]["0"]["status"] == "completed"

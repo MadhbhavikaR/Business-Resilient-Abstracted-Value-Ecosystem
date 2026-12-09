@@ -423,3 +423,10 @@ These findings are carried forward from an earlier static security and architect
 - The runner excludes these intermediate emit journal checkpoints from completed task paths, so a restart cannot skip the emit task before its task result is committed.
 - Duplicate suppression after an uncertain publish remains a host-adapter responsibility: the event port must atomically deduplicate CloudEvent IDs. This engine behavior is at-least-once if the adapter does not enforce that contract. Focused executor recovery tests were added; tests and exact-head CI have not yet been run.
 - Implementation commit: `e105fa8132c7d7f2c2b52b33f963013820a7dfc9`; test import correction: `68253908ce18c534a3416f696a4708a3ba813aa7`.
+
+
+### Latest PR #13 implementation slice — awaited run dispatch/result journal
+- Synchronous run tasks now persist an awaited/dispatching record with the stable runId:task-path key before execution, then persist the complete ProcessResult as completed before ordinary task completion. Recovery reuses a completed result or retries a dispatching operation with the same key.
+- Added additive RunPort.execute_idempotent; the default delegates to legacy execute for compatibility and therefore remains at-least-once. Hosts must override it and atomically deduplicate keys to close the uncertain-success crash window.
+- Runner checkpoint classification now keeps intermediate awaited-run journal entries from being treated as completed task paths. Focused executor tests cover completed-result reuse and dispatching recovery. Async process supervision, host registry guarantees, and exact-head CI remain open.
+- Implementation commit: pending.
