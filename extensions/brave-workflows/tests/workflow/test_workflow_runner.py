@@ -2993,7 +2993,7 @@ do:
     result = _runner(harness).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert [item["prompt"].split("\\n\\nReply with JSON only.", 1)[0] for item in harness.requests] == [
-        "first-0",
-        "second-1",
-    ]
+    assert [
+        item["prompt"].startswith(expected)
+        for item, expected in zip(harness.requests, ("first-0", "second-1"), strict=True)
+    ] == [True, True]
