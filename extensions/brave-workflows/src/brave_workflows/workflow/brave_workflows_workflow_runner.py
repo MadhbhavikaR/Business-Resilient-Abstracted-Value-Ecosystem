@@ -209,7 +209,11 @@ class WorkflowRunner:
                 and not is_runtime_checkpoint
             ):
                 completed_paths.add(path)
+            workflow_input = workflow_scope.get("input", request.inputs)
             workflow_scope.update(snapshot)
+            if "/" in path:
+                # Nested task snapshots carry lexical task input, not the workflow input.
+                workflow_scope["input"] = workflow_input
             workflow_scope["inputs"] = request.inputs
             for step_name, output in snapshot["steps"].items():
                 context.record_step(step_name, output)
