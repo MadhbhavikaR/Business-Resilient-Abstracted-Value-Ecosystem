@@ -17,7 +17,7 @@ from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import Wo
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
 from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
-_COMMUNICATION_ERROR = "https://serverlessworkflow.io/spec/1.0.0/errors/communication"
+_COMMUNICATION_ERROR = "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
 
 
 class HttpStepHandler(StepHandler):

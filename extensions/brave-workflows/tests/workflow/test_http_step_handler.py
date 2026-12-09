@@ -3,22 +3,21 @@
 from __future__ import annotations
 
 import base64
-from typing import Any
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 import requests
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
-from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
-from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
-
 from brave_workflows.workflow.brave_workflows_http_step_handler import HttpStepHandler
 from brave_workflows.workflow.brave_workflows_operation_kind import OperationKind
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
 from brave_workflows.workflow.brave_workflows_operation_reference import OperationReference
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
+from brave_workflows.workflow.brave_workflows_workflow_cancelled_error import WorkflowCancelledError
 from brave_workflows.workflow.brave_workflows_workflow_error import WorkflowError
+from brave_workflows.workflow.brave_workflows_workflow_timeout_error import WorkflowTimeoutError
 
 
 class _Response:
@@ -224,5 +223,5 @@ def test_http_call_maps_socket_timeout_to_communication_problem_details() -> Non
             _environment(),
         )
 
-    assert raised.value.type == "https://serverlessworkflow.io/spec/1.0.0/errors/communication"
+    assert raised.value.type == "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
     assert raised.value.status == 504
