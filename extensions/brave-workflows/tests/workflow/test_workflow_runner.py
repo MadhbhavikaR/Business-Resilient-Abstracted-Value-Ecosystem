@@ -3236,7 +3236,7 @@ do:
 
     assert resumed.status is RunStatus.SUCCEEDED
     assert [
-        item["prompt"].split("\\n\\nReply with JSON only.", 1)[0]
+        item["prompt"].split("\n\nReply with JSON only.", 1)[0]
         for item in first_harness.requests + resume_harness.requests
     ] == ["1", "2", "3"]
     assert len(first_harness.requests) + len(resume_harness.requests) == 3
