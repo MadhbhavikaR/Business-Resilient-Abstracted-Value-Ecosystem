@@ -3267,7 +3267,15 @@ def test_call_result_checkpoint_is_reused_after_restart_before_task_completion()
         on_step_started=lambda *_args: None,
         on_step_completed=lambda *_args: None,
     )
-    scope = {"runId": "run-call-recovery", "operationProgress": {}}
+    scope = {
+        "runId": "run-call-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "operationProgress": {},
+    }
     task = {"call": "brave://harness/invoke", "with": {"payload": "stable"}}
 
     first_result, _ = executor._execute_task("Dispatch", task, scope, "0")
@@ -3322,6 +3330,11 @@ def test_call_dispatching_checkpoint_reuses_the_same_idempotency_key_on_restart(
     )
     scope = {
         "runId": "run-call-recovery",
+        "inputs": {},
+        "steps": {},
+        "context": {},
+        "taskResults": {},
+        "taskTransitions": {},
         "operationProgress": {
             "0": {"idempotencyKey": "run-call-recovery:0", "status": "dispatching"}
         },
