@@ -291,9 +291,7 @@ def test_duration_wait_resumes_from_persisted_deadline(tmp_path: Path, monkeypat
     assert invalid_result.status is RunStatus.FAILED
     assert "must include a timezone" in invalid_result.error_message
 
-    wait_progress[wait_path]["deadlineAt"] = (
-        datetime.now(timezone.utc) + timedelta(seconds=1)
-    ).isoformat()
+    wait_progress[wait_path]["deadlineAt"] = (datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat()
     store.save("run-resume", checkpoint)
     resume_point = ResumePoint.from_checkpoint(checkpoint)
 
