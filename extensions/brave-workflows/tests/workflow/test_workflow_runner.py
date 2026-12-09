@@ -2997,3 +2997,40 @@ do:
         item["prompt"].startswith(expected)
         for item, expected in zip(harness.requests, ("first-0", "second-1"), strict=True)
     ] == [True, True]
+
+
+@pytest.mark.parametrize(("should_run", "expected_calls"), [(True, 1), (False, 0)])
+def test_task_input_mapping_precedes_task_if_evaluation(
+    tmp_path: Path, should_run: bool, expected_calls: int
+) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: mapped-input-condition
+  version: "1.0.0"
+do:
+  - conditional:
+      input:
+        from: "${ { enabled: .shouldRun } }"
+      if: "${ .enabled }"
+      call: brave://harness/invoke
+      with:
+        prompt: "mapped input enabled"
+        outputSchema:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+      then: end
+"""
+    (tmp_path / "mapped-input-condition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("mapped-input-condition")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD] if should_run else [])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"shouldRun": should_run})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert len(harness.requests) == expected_calls
