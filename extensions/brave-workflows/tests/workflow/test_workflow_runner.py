@@ -2826,3 +2826,49 @@ do:
 
     assert result.status is RunStatus.FAILED
     assert "string stdout/stderr and integer code" in result.error_message
+
+
+def test_task_deadline_is_persisted_and_restored_without_resetting(monkeypatch) -> None:
+    from brave_workflows.workflow import brave_workflows_task_tree_executor as executor_module
+
+    clock = {"wall": 1000.0, "monotonic": 50.0}
+    monkeypatch.setattr(executor_module.time, "time", lambda: clock["wall"])
+    monkeypatch.setattr(executor_module.time, "monotonic", lambda: clock["monotonic"])
+    checkpoints = []
+    executor = object.__new__(WorkflowTaskExecutor)
+    executor._on_checkpoint = lambda path, snapshot: checkpoints.append((path, snapshot))
+    initial_scope = {"_deadline": None, "timeouts": {}, "taskDeadlineAt": {}}
+
+    first_deadline = executor._task_deadline(
+        "bounded", {"timeout": {"after": {"seconds": 30}}}, initial_scope, "0"
+    )
+
+    assert first_deadline == 80.0
+    assert initial_scope["taskDeadlineAt"] == {"0": 1030.0}
+    assert checkpoints[-1][0] == "0/timeout/deadline"
+    assert checkpoints[-1][1]["taskDeadlineAt"] == {"0": 1030.0}
+
+    clock["wall"] += 20.0
+    clock["monotonic"] += 20.0
+    restored_scope = {"_deadline": None, "timeouts": {}, "taskDeadlineAt": {"0": 1030.0}}
+    restored_deadline = executor._task_deadline(
+        "bounded", {"timeout": {"after": {"seconds": 30}}}, restored_scope, "0"
+    )
+
+    assert restored_deadline == 80.0
+    assert restored_scope["taskDeadlineAt"] == {"0": 1030.0}
+    assert len(checkpoints) == 1
+
+
+def test_task_deadline_restore_rejects_invalid_checkpoint_values() -> None:
+    executor = object.__new__(WorkflowTaskExecutor)
+    executor._on_checkpoint = lambda _path, _snapshot: None
+
+    for invalid in (True, float("nan"), float("inf"), "2030-01-01T00:00:00Z"):
+        scope = {"_deadline": None, "timeouts": {}, "taskDeadlineAt": {"0": invalid}}
+        try:
+            executor._task_deadline("bounded", {"timeout": {"after": "PT1M"}}, scope, "0")
+        except WorkflowError as error:
+            assert "deadline is invalid" in str(error)
+        else:
+            raise AssertionError(f"invalid restored deadline was accepted: {invalid!r}")
