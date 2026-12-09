@@ -3171,3 +3171,72 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert harness.requests[0]["prompt"].startswith("20")
+
+
+def test_for_task_resume_skips_completed_iteration_side_effects(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop-resume
+  version: "1.0.0"
+do:
+  - process:
+      for:
+        each: item
+        at: index
+        in: "${ .items }"
+      do:
+        - invoke:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ $item | tostring }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+"""
+    (tmp_path / "loop-resume.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-resume")
+    token = CancelToken()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), token)
+    request = replace(request, inputs={"items": [1, 2, 3]})
+    backing_store = request.checkpoint_store
+
+    class CancelAfterFirstIterationCheckpoint:
+        def save(self, run_id, checkpoint):
+            backing_store.save(run_id, checkpoint)
+            if "0/i0/do/0" in checkpoint.get("completedTaskPaths", []):
+                token.cancel()
+
+        def load(self, run_id):
+            return backing_store.load(run_id)
+
+    request = replace(request, checkpoint_store=CancelAfterFirstIterationCheckpoint())
+    first_harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+
+    interrupted = _runner(first_harness).run(request)
+
+    assert interrupted.status is RunStatus.CANCELLED
+    assert len(first_harness.requests) == 1
+    assert first_harness.requests[0]["prompt"].startswith("1")
+    checkpoint = backing_store.load(request.run_id)
+    assert checkpoint is not None
+    assert "0/i0/do/0" in checkpoint["completedTaskPaths"]
+
+    resume_harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    resumed_request = replace(
+        request,
+        cancel_token=CancelToken(),
+        resume_point=ResumePoint.from_checkpoint(checkpoint),
+    )
+
+    resumed = _runner(resume_harness).run(resumed_request)
+
+    assert resumed.status is RunStatus.SUCCEEDED
+    assert [
+        item["prompt"].split("\\n\\nReply with JSON only.", 1)[0]
+        for item in first_harness.requests + resume_harness.requests
+    ] == ["1", "2", "3"]
+    assert len(first_harness.requests) + len(resume_harness.requests) == 3

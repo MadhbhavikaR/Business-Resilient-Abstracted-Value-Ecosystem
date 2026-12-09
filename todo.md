@@ -396,3 +396,8 @@ These findings are carried forward from an earlier static security and architect
 - Added an end-to-end runner regression that maps three ordered loop iterations into an array of task outputs, validates the loop output schema, exports that array into workflow context with an export schema, and consumes the exported value from the following task.
 - The test asserts the second iteration's value is preserved and accessible after loop completion. This covers successful ordered output/export flow only; error, catch, cancellation, and restart boundaries remain open.
 - Implementation/test commit: `196b88944e4b63e873eaf225fb53de9fc75f1ad7`; the prompt projection is explicitly stringified for the harness call.
+
+### Latest PR #13 implementation slice — for-loop interruption and resume
+- Added a runner regression that cancels immediately after the first loop iteration's nested call is checkpointed, restores from the persisted checkpoint, and resumes the remaining iterations.
+- The acceptance assertion verifies the first iteration's side effect is not replayed and the aggregate invocation sequence remains exactly `1, 2, 3`. This covers interruption between iterations with a completed nested task; crash windows inside an adapter call and broader loop/retry/fork recovery remain open.
+- Exact-head CI must validate this regression; no completion claim is made for the wider durable-recovery requirement.
