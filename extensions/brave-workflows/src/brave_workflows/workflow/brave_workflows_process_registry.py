@@ -6,6 +6,7 @@ handle, and reconcile ambiguous starting records after a crash.
 """
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import math
 import sqlite3
@@ -62,7 +63,7 @@ class SQLiteProcessRegistry:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute(
                 """
@@ -136,7 +137,7 @@ class SQLiteProcessRegistry:
         now = self._now()
         timestamp = self._iso(now)
         expiry = self._iso(now + timedelta(seconds=float(max_lifetime_seconds)))
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """
@@ -163,7 +164,7 @@ class SQLiteProcessRegistry:
         if not isinstance(process_id, str) or not process_id.strip():
             raise ValueError("process_id must be a non-empty string")
         now = self._iso(self._now())
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT * FROM workflow_processes WHERE run_id = ? AND idempotency_key = ?",
@@ -222,7 +223,7 @@ class SQLiteProcessRegistry:
             raise ValueError("non-completed status cannot contain a result and error must be text")
         result_json = json.dumps(result, separators=(",", ":"), sort_keys=True) if result is not None else None
         now = self._iso(self._now())
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT * FROM workflow_processes WHERE process_id = ?", (process_id,)
@@ -256,7 +257,7 @@ class SQLiteProcessRegistry:
 
     def get(self, process_id: str) -> RegisteredProcess | None:
         """Look up a process by its stable host identifier."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT * FROM workflow_processes WHERE process_id = ?", (process_id,)
             ).fetchone()
@@ -264,7 +265,7 @@ class SQLiteProcessRegistry:
 
     def get_by_key(self, run_id: str, idempotency_key: str) -> RegisteredProcess | None:
         """Look up the durable reservation for a run/task key."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT * FROM workflow_processes WHERE run_id = ? AND idempotency_key = ?",
                 (run_id, idempotency_key),
@@ -273,7 +274,7 @@ class SQLiteProcessRegistry:
 
     def list_run(self, run_id: str) -> list[RegisteredProcess]:
         """Return every registered process for a workflow run."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             rows = connection.execute(
                 "SELECT * FROM workflow_processes WHERE run_id = ? ORDER BY created_at, idempotency_key",
                 (run_id,),
@@ -301,7 +302,7 @@ class SQLiteProcessRegistry:
         if current.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         timestamp = self._iso(current)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """
