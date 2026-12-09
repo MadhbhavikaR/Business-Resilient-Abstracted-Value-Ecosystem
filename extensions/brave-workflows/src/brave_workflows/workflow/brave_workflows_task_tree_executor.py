@@ -24,7 +24,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
-from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, ProcessStatus
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry

@@ -25,7 +25,7 @@ from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
 from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
-from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, RunPort
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, ProcessStatus, RunPort
 from brave_workflows.workflow.brave_workflows_event_port import (
     EventDelivery,
     WorkflowEventPort,
@@ -3550,3 +3550,56 @@ def test_awaited_run_dispatching_retries_with_same_idempotency_key() -> None:
     assert result == 7
     assert port.calls == ["run-awaited-recovery:0"]
     assert scope["runProgress"]["0"]["status"] == "completed"
+
+
+
+def test_async_run_failed_lifecycle_state_fails_resume(tmp_path: Path) -> None:
+    class LifecyclePort(RunPort):
+        def execute(self, configuration: dict) -> ProcessResult:
+            raise AssertionError("await:false must use start")
+
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            return ProcessHandle("process-failed")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            raise AssertionError("reconciliation must use get_status")
+
+        def get_status(self, process_id: str) -> ProcessStatus:
+            return ProcessStatus("failed", error="worker exited unsuccessfully")
+
+        def set_expiry(self, process_id: str, expires_at: str) -> None:
+            return None
+
+        def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
+            return None
+
+        def cancel_run(self, run_id: str, reason: str) -> None:
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: async-run-failed-lifecycle
+  version: "1.0.0"
+do:
+  - launch:
+      run:
+        await: false
+        shell:
+          command: "worker"
+"""
+    (tmp_path / "async-run-failed-lifecycle.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("async-run-failed-lifecycle")
+    port = LifecyclePort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    first = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+    assert first.status is RunStatus.SUCCEEDED
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+    assert checkpoint is not None
+
+    resumed_request = replace(request, resume_point=ResumePoint.from_checkpoint(checkpoint))
+    resumed = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(resumed_request)
+
+    assert resumed.status is RunStatus.FAILED
+    assert "process 'process-failed' is failed: worker exited unsuccessfully" in resumed.error_message

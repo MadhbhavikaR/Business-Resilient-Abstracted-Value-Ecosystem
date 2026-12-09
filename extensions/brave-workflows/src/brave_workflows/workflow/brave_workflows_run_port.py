@@ -22,6 +22,20 @@ class ProcessResult:
     code: int = 0
 
 
+@dataclass(frozen=True)
+class ProcessStatus:
+    """Authoritative lifecycle snapshot for a host-managed asynchronous process.
+
+    status is one of running, completed, failed, expired, or missing. A
+    completed process must include result; failed processes may include error.
+    Hosts must persist lifecycle transitions so this query is restart-safe.
+    """
+
+    status: str
+    result: ProcessResult | None = None
+    error: str | None = None
+
+
 class RunPort(ABC):
     """Executes a validated run configuration in a host-controlled environment.
 
@@ -59,6 +73,19 @@ class RunPort(ABC):
         The host must resolve the handle after a workflow process restart.
         An unknown handle must raise an explicit error.
         """
+
+    def get_status(self, process_id: str) -> ProcessStatus:
+        """Return a durable lifecycle state for a process handle.
+
+        Compatibility fallback maps the legacy result lookup to running or
+        completed. New host adapters should override this method to distinguish
+        failed, expired, and missing handles. A missing handle must never be
+        reported as running.
+        """
+        result = self.get_result(process_id)
+        if result is None:
+            return ProcessStatus("running")
+        return ProcessStatus("completed", result=result)
 
     @abstractmethod
     def set_expiry(self, process_id: str, expires_at: str) -> None:
