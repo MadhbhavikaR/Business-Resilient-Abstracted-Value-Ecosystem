@@ -406,3 +406,10 @@ These findings are carried forward from an earlier static security and architect
 - The loop restart regression exposed that merging a nested task snapshot into the runner's root scope could replace the workflow-level `input` with an iteration-local value. The runner now preserves the workflow input for nested task checkpoints; top-level task checkpoints retain their existing merge behavior.
 - Regression coverage uses the workflow input's `items` array during resumed loop evaluation, so restoration fails if the nested input leaks into the root scope.
 - Fix commit: `5000ad394f842bf2cebf77ca6302029cc545028f`. Exact-head CI remains the acceptance gate.
+
+
+### Latest PR #13 implementation slice — standard-call idempotency key propagation
+- Added a stable `<runId>:<task-path>` key to task-tree call dispatches and propagated it through `StepCall` to the host `StandardCallPort.invoke_idempotent` entry point.
+- Existing adapters remain source-compatible: the default keyed method delegates to `invoke`. Such adapters remain **at-least-once** across a crash after remote success and before checkpoint commit; hosts must override the keyed method and atomically deduplicate to close that window.
+- Added handler tests for keyed dispatch and blank-key rejection. This is interface/key propagation only, not proof of exactly-once behavior or a complete crash-recovery journal. Adapter-specific failure-injection/restart tests and broader `emit`/extension/listen settlement coverage remain open.
+- Implementation commit: `fe65deeb50d7604f2f61d0658fdda49c84197458`. Exact-head CI verification is pending.
