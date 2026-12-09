@@ -1584,18 +1584,27 @@ class WorkflowTaskExecutor:
             raise WorkflowError(f"{label} failed schema validation: {details}")
 
     def _task_deadline(
-        self, name: str, task: dict[str, Any], parent_scope: dict[str, Any], path: str
+        self,
+        name: str,
+        task: dict[str, Any],
+        parent_scope: dict[str, Any],
+        path: str | None = None,
     ) -> float | None:
         """Resolve, persist, and restore an absolute task deadline across process restarts."""
         parent_deadline = parent_scope.get("_deadline")
         timeout = task.get("timeout")
-        deadlines = parent_scope.setdefault("taskDeadlineAt", {})
-        if not isinstance(deadlines, dict):
-            raise WorkflowError("restored task deadlines must be an object")
-        if timeout is None:
-            if path in deadlines:
-                raise WorkflowError(f"restored task '{name}' has a deadline but no timeout definition")
-            return parent_deadline
+        if path is None:
+            # Workflow deadlines have their own checkpoint field and recovery path.
+            if timeout is None:
+                return parent_deadline
+        else:
+            deadlines = parent_scope.setdefault("taskDeadlineAt", {})
+            if not isinstance(deadlines, dict):
+                raise WorkflowError("restored task deadlines must be an object")
+            if timeout is None:
+                if path in deadlines:
+                    raise WorkflowError(f"restored task '{name}' has a deadline but no timeout definition")
+                return parent_deadline
         if isinstance(timeout, str):
             timeouts = parent_scope.get("timeouts", {})
             if not isinstance(timeouts, dict) or timeout not in timeouts:
@@ -1609,7 +1618,12 @@ class WorkflowTaskExecutor:
                 f"task '{name}' timeout must define an after duration. "
                 "fix: set timeout.after or reference a name under workflow use.timeouts"
             )
-        if path in deadlines:
+        if path is None:
+            duration = self._duration_seconds(timeout["after"])
+            if not math.isfinite(duration) or duration < 0:
+                raise WorkflowError(f"task '{name}' timeout must be a finite non-negative duration")
+            deadline = time.monotonic() + duration
+        elif path in deadlines:
             persisted_deadline = deadlines[path]
             if (
                 isinstance(persisted_deadline, bool)
@@ -1624,8 +1638,9 @@ class WorkflowTaskExecutor:
             if not math.isfinite(duration) or duration < 0:
                 raise WorkflowError(f"task '{name}' timeout must be a finite non-negative duration")
             deadline = time.monotonic() + duration
-            deadlines[path] = time.time() + duration
-            self._on_checkpoint(f"{path}/timeout/deadline", self._snapshot_scope(parent_scope))
+            if path is not None:
+                deadlines[path] = time.time() + duration
+                self._on_checkpoint(f"{path}/timeout/deadline", self._snapshot_scope(parent_scope))
         return deadline if parent_deadline is None else min(deadline, parent_deadline)
 
     @staticmethod
