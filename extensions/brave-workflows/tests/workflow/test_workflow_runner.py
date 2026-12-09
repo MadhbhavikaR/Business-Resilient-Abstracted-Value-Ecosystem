@@ -2719,33 +2719,7 @@ do:
     assert port.lookups == []
 
 @pytest.mark.parametrize("return_type", ["invalid", "", 1, None])
-def test_run_rejects_invalid_return_type_before_starting_process(
-    tmp_path: Path, return_type: object
-) -> None:
-    class RecordingRunPort(RunPort):
-        def __init__(self) -> None:
-            self.executed = False
-
-        def execute(self, configuration: dict) -> ProcessResult:
-            self.executed = True
-            return ProcessResult(stdout="ok", stderr="", code=0)
-
-        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
-            self.executed = True
-            return ProcessHandle("process-1")
-
-        def get_result(self, process_id: str) -> ProcessResult | None:
-            return None
-
-        def set_expiry(self, process_id: str, expires_at: str) -> None:
-            return None
-
-        def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
-            return None
-
-        def cancel_run(self, run_id: str, reason: str) -> None:
-            return None
-
+def test_run_rejects_invalid_return_type_at_schema_boundary(tmp_path: Path, return_type: object) -> None:
     workflow = f"""document:
   dsl: "1.0.0"
   namespace: brave
@@ -2759,17 +2733,9 @@ do:
           command: "echo must-not-run"
 """
     (tmp_path / "invalid-run-return.yaml").write_text(workflow, encoding="utf-8")
-    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-run-return")
-    port = RecordingRunPort()
-    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
 
-    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
-
-    assert result.status is RunStatus.FAILED
-    assert "unsupported run.return value" in result.error_message
-    assert port.executed is False
-
-
+    with pytest.raises(ValueError, match="does not conform to Serverless Workflow 1.0.0"):
+        ServerlessWorkflowCatalog.load_from_directory(tmp_path)
 def test_run_rejects_malformed_process_result(tmp_path: Path) -> None:
     class MalformedRunPort(RunPort):
         def execute(self, configuration: dict) -> ProcessResult:

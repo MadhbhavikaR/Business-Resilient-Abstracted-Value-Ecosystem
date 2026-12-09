@@ -1,6 +1,6 @@
 # BRAVE Repository Engineering TODO
 
-**Last verified:** 2026-12-08  
+**Last verified:** 2026-12-09  
 **Default branch:** `main`  
 **Repository:** [MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem)
 
@@ -11,7 +11,7 @@ This is the active repository-level engineering checklist. Completed work is gro
 - **PR #13 — Serverless Workflow 1.0.0 runtime migration:** open, Draft, not merged.
 - Current PR #13 head and live check state: see [PR #13](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/pull/13); each implementation commit triggers a fresh applicable CI run.
 - Earlier passing run 48028827947 predates the latest runtime hardening and is not verification of the current changes. Do not mark the current branch green until its own checks complete.
-- The previous PR #13 head `6cd178df14d2c0ff9e086b3562d6647624919ce7` had a fully completed green CI matrix. The current head `d8b7e482dca8b89fa16b316b2fb038d0d7f7d236` passed Python 3.13 tests, Python 3.14 compatibility, security scans, CodeQL, and analysis; Ruff failed only because the newly added regression test had excess blank-line spacing. The formatting correction is committed separately and requires fresh CI.
+- The earlier PR #13 head `6cd178df14d2c0ff9e086b3562d6647624919ce7` had a fully completed green CI matrix. It does not verify subsequent runtime changes. See the current-head run above.
 - Host-injected `$secrets` and `$authorization` descriptors are validated, exposed only in permitted expression contexts, and excluded from checkpoints; regression coverage passed in run 588.
 - CI green is not equivalent to specification conformance. Runtime semantics, host adapters, and valid final-1.0.0 conformance-suite execution remain open. The pinned upstream CTK feature files target `1.0.0-alpha5`, not final `1.0.0`; see the explicit caveat in the conformance contract. Keep PR #13 Draft.
 - PR #14 and PR #15 are merged. Their work is recorded under their own PR headings.
@@ -121,7 +121,7 @@ The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0
 - [x] Define the durable event-delivery deployment scope as single-host and implement SQLiteWorkflowEventPort. Multi-host broker support is an explicit non-goal, not a pending requirement.
 - [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation. Unexpected host adapter exceptions now fail the workflow through the normal terminal lifecycle and trigger run-wide process cancellation; awaited run-adapter failure regression coverage is added.
 - [x] Validate asynchronous run checkpoints against their exact run/task idempotency key, required process handle, and completed-result shape; reject corrupt state before reconciliation. Regression coverage added for malformed completed-process checkpoints.
-- [x] Validate `run.return` against the normative enum before any host process side effect; validate host process handles and awaited results at the adapter boundary. Regression coverage ensures invalid return values never start a process and malformed results fail closed.
+- [x] Validate `run.return` against the normative enum before any host process side effect; validate host process handles and awaited results at the adapter boundary. Invalid `run.return` values are rejected by the normative schema during workflow loading (the test now asserts this schema boundary); malformed host results fail closed.
 - [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases. Both competing and non-competing forks now prioritize timeout errors, exclude sibling cancellation when a root failure exists, and preserve a single typed Problem Details error; multiple root failures remain aggregated. Competing-fork failure-versus-cancellation regression coverage is added. Current head `da452166` passed runtime tests but Ruff failed on one formatting-only line; the formatting correction is the next commit and awaits CI.
 - [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
 - [ ] Complete suspend/resume and idempotency guarantees for every suspendable task and side-effecting recovery path.
