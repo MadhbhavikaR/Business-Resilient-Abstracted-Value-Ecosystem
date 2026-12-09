@@ -167,7 +167,7 @@ The following list is the detailed implementation backlog. “In progress” mea
   - Verify retry checkpoint schema, error payload, attempt counter, start timestamp, absolute next-attempt deadline, and recovery from corrupt, expired, future, or partially persisted state.
 - [ ] **Complete timeout semantics.**
   - Verify workflow timeout and inline/named task timeouts from the final schema, including duration units, calendar units, zero duration, overflow, invalid values, and precedence between inherited and local deadlines.
-  - Persist and restore task-level deadlines as well as workflow-level deadlines. Workflow-level absolute deadline checkpointing now exists; task-level durable deadline recovery remains open.
+  - [x] Persist and restore task-level deadlines as well as workflow-level deadlines. Task deadlines are checkpointed as absolute wall-clock timestamps before task execution, restored without resetting the remaining budget, validated fail-closed, and removed after completion. Unit regressions cover restart restoration and malformed checkpoint values. CI verification for commit `00acc71b0d72ee39decc606c66e0b6538bf7aac1` is pending.
   - Verify deadline propagation through nested `do`, `for` iterations, fork branches, try/catch, listen waits, call adapters, and run processes.
   - Ensure synchronous and asynchronous host adapters receive a deadline/cancellation contract and can interrupt in-flight work; executor checks before/after a blocking adapter are not sufficient to pre-empt it.
   - Verify timed-out runs/tasks receive the correct terminal status and typed timeout error, and do not get mislabeled as generic failures.
