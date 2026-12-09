@@ -354,3 +354,21 @@ def test_http_call_rejects_ambiguous_authorization_header_with_auth_policy() -> 
         )
 
     assert session.calls == []
+
+
+def test_http_call_redacts_bearer_token_from_response_request_projection() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    result = handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {"uri": "https://example.test/private", "authentication": {"bearer": {"token": "do-not-leak"}}},
+            "output": "response",
+        }),
+        _environment(),
+    )
+
+    assert session.calls[0][2]["headers"]["Authorization"] == "Bearer do-not-leak"
+    assert result["request"]["headers"]["Authorization"] == "[REDACTED]"
+    assert "do-not-leak" not in repr(result)

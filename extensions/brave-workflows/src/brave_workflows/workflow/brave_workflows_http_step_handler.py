@@ -75,7 +75,10 @@ class HttpStepHandler(StepHandler):
         request: dict[str, Any] = {
             "method": method.upper(),
             "uri": endpoint,
-            "headers": headers,
+            "headers": {
+                name: "[REDACTED]" if str(name).lower() == "authorization" else value
+                for name, value in headers.items()
+            },
         }
         request_kwargs: dict[str, Any] = {
             "headers": headers,
