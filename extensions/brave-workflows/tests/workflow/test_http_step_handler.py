@@ -354,3 +354,36 @@ def test_http_call_redacts_bearer_token_from_response_request_projection() -> No
     assert session.calls[0][2]["headers"]["Authorization"] == "Bearer do-not-leak"
     assert result["request"]["headers"]["Authorization"] == "[REDACTED]"
     assert "do-not-leak" not in repr(result)
+
+
+def test_http_call_applies_digest_authentication() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    handler.handle(
+        _call({
+            "method": "get",
+            "endpoint": {"uri": "https://example.test/private", "authentication": {"digest": {"username": "svc", "password": "digest-secret"}}},
+        }),
+        _environment(),
+    )
+
+    auth = session.calls[0][2]["auth"]
+    assert isinstance(auth, requests.auth.HTTPDigestAuth)
+
+
+def test_http_call_rejects_authorization_header_with_basic_authentication() -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="cannot combine endpoint authentication"):
+        handler.handle(
+            _call({
+                "method": "get",
+                "endpoint": {"uri": "https://example.test/private", "authentication": {"basic": {"username": "svc", "password": "secret"}}},
+                "headers": {"Authorization": "Bearer explicit"},
+            }),
+            _environment(),
+        )
+
+    assert session.calls == []

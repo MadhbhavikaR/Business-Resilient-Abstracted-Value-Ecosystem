@@ -178,7 +178,7 @@ class HttpStepHandler(StepHandler):
     @staticmethod
     def _resolve_authentication(
         endpoint: dict[str, Any], env: StepEnvironment, task_name: str
-    ) -> tuple[tuple[str, str] | None, Any | None]:
+    ) -> tuple[tuple[str, str | None] | None, Any | None]:
         """Resolve the HTTP endpoint's inline or named Basic/Bearer/Digest policy.
 
         Secret-backed Basic credentials are looked up only in host-injected run
@@ -257,7 +257,7 @@ class HttpStepHandler(StepHandler):
                     status=401,
                     title="Authentication Failed",
                 )
-            return None, HTTPBasicAuth(username, password)
+            return ("basic", None), HTTPBasicAuth(username, password)
         if scheme == "bearer":
             token = config.get("token")
             if not isinstance(token, str) or not token:
@@ -277,7 +277,7 @@ class HttpStepHandler(StepHandler):
                     status=401,
                     title="Authentication Failed",
                 )
-            return None, HTTPDigestAuth(username, password)
+            return ("digest", None), HTTPDigestAuth(username, password)
         raise WorkflowError(
             f"HTTP task '{task_name}' authentication scheme '{scheme}' is not supported by this adapter",
             error_type=_VALIDATION_ERROR,
