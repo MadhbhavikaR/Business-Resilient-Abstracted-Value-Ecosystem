@@ -395,4 +395,4 @@ These findings are carried forward from an earlier static security and architect
 ### Latest PR #13 implementation slice — loop output and export
 - Added an end-to-end runner regression that maps three ordered loop iterations into an array of task outputs, validates the loop output schema, exports that array into workflow context with an export schema, and consumes the exported value from the following task.
 - The test asserts the second iteration's value is preserved and accessible after loop completion. This covers successful ordered output/export flow only; error, catch, cancellation, and restart boundaries remain open.
-- Implementation/test commit: pending CI verification.
+- Implementation/test commit: `196b88944e4b63e873eaf225fb53de9fc75f1ad7`; the prompt projection is explicitly stringified for the harness call.

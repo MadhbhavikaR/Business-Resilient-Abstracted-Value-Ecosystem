@@ -3153,7 +3153,7 @@ do:
   - inspect:
       call: brave://harness/invoke
       with:
-        prompt: "${ $context.collected[1].value }"
+        prompt: "${ $context.collected[1].value | tostring }"
         outputSchema:
           type: object
           required: [title]
