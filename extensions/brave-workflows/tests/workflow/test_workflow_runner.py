@@ -2651,8 +2651,6 @@ do:
     assert result.status is RunStatus.FAILED
     assert "instance must be a JSON Pointer" in result.error_message
 
-
-
 def test_async_run_checkpoint_rejects_completed_state_without_result(tmp_path: Path) -> None:
     class RecordingRunPort(RunPort):
         def __init__(self) -> None:
