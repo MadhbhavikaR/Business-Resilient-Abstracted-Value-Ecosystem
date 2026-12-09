@@ -95,7 +95,8 @@ class HttpStepHandler(StepHandler):
         accepted = 200 <= response.status_code < (400 if allow_redirects else 300)
         if not accepted:
             raise WorkflowError(
-                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received status {response.status_code}",
+                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received "
+                f"status {response.status_code}",
                 error_type=_COMMUNICATION_ERROR,
                 status=502,
                 title="HTTP Communication Error",

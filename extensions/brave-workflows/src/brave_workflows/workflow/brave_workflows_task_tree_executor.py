@@ -245,7 +245,7 @@ class WorkflowTaskExecutor:
                 state_name=name,
                 operation=operation,
                 arguments=arguments,
-                deadline_monotonic=task_scope.get("_deadline"),
+                deadline_monotonic=scope.get("_deadline"),
             )
             output = self._handlers.get(operation.kind).handle(call, self._environment)
             return output, self._directive(task)
