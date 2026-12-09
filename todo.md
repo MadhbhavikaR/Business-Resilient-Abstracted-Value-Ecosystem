@@ -115,6 +115,8 @@ The following list is the detailed implementation backlog. “In progress” mea
 
 #### 1. Task semantics, expressions, and cross-task data flow
 
+**Implementation progress (CI pending):** Began the first `call: http` acceptance slice. The executor now passes the effective task/workflow monotonic deadline into `StepCall`; the HTTP handler bounds its request timeout by the remaining deadline, rejects cancelled or expired runs before dispatch, rechecks state after the response, and maps transport/status failures to typed communication Problem Details. Added focused tests for deadline budgeting, pre-dispatch cancellation/expiry, and timeout error mapping. Authentication selection, complete protocol request/response semantics, output projection cross-products, safe redirect/SSRF policy, idempotency, and interruptible in-flight cancellation remain open. The initial lint run caught a long line and a task-scope variable typo; both were corrected in `61988f77faaf7fe59f4739609039571a8b24654f`, whose CI is pending.
+
 **Status: In progress — recursive execution and core mappings exist; normative edge cases and cross-products remain open.**
 
 - [ ] **Complete each task kind against the final 1.0.0 semantics.**
@@ -167,7 +169,7 @@ The following list is the detailed implementation backlog. “In progress” mea
   - Verify retry checkpoint schema, error payload, attempt counter, start timestamp, absolute next-attempt deadline, and recovery from corrupt, expired, future, or partially persisted state.
 - [ ] **Complete timeout semantics.**
   - Verify workflow timeout and inline/named task timeouts from the final schema, including duration units, calendar units, zero duration, overflow, invalid values, and precedence between inherited and local deadlines.
-  - [x] Persist and restore task-level deadlines as well as workflow-level deadlines. Task deadlines are checkpointed as absolute wall-clock timestamps before task execution, restored without resetting the remaining budget, validated fail-closed, and removed after completion. Unit regressions cover restart restoration and malformed checkpoint values. CI verification for commit `00acc71b0d72ee39decc606c66e0b6538bf7aac1` is pending.
+  - [x] Persist and restore task-level deadlines as well as workflow-level deadlines. Task deadlines are checkpointed as absolute wall-clock timestamps before task execution, restored without resetting the remaining budget, validated fail-closed, and removed after completion. Unit regressions cover restart restoration and malformed checkpoint values. Verified on exact commit `40b6301710d1e41ef3d8d6a590f89787b04bec7c`: the applicable CI matrix passed in [BRAVE CI run 48244880191](https://github.com/MadhbhavikaR/Business-Resilient-Abstracted-Value-Ecosystem/actions/runs/48244880191).
   - Verify deadline propagation through nested `do`, `for` iterations, fork branches, try/catch, listen waits, call adapters, and run processes.
   - Ensure synchronous and asynchronous host adapters receive a deadline/cancellation contract and can interrupt in-flight work; executor checks before/after a blocking adapter are not sufficient to pre-empt it.
   - Verify timed-out runs/tasks receive the correct terminal status and typed timeout error, and do not get mislabeled as generic failures.
