@@ -237,13 +237,15 @@ def test_http_call_applies_inline_basic_authentication_without_exposing_credenti
     handler = HttpStepHandler(session=session)
 
     handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {
-                "uri": "https://example.test/private",
-                "authentication": {"basic": {"username": "svc", "password": "top-secret"}},
-            },
-        }),
+        _call(
+            {
+                "method": "get",
+                "endpoint": {
+                    "uri": "https://example.test/private",
+                    "authentication": {"basic": {"username": "svc", "password": "top-secret"}},
+                },
+            }
+        ),
         _environment(),
     )
 
@@ -258,13 +260,15 @@ def test_http_call_applies_bearer_authentication_header() -> None:
     handler = HttpStepHandler(session=session)
 
     handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {
-                "uri": "https://example.test/private",
-                "authentication": {"bearer": {"token": "opaque-token"}},
-            },
-        }),
+        _call(
+            {
+                "method": "get",
+                "endpoint": {
+                    "uri": "https://example.test/private",
+                    "authentication": {"bearer": {"token": "opaque-token"}},
+                },
+            }
+        ),
         _environment(),
     )
 
@@ -276,10 +280,12 @@ def test_http_call_resolves_reusable_authentication_policy() -> None:
     handler = HttpStepHandler(session=session)
 
     handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {"uri": "https://example.test/private", "authentication": {"use": "service"}},
-        }),
+        _call(
+            {
+                "method": "get",
+                "endpoint": {"uri": "https://example.test/private", "authentication": {"use": "service"}},
+            }
+        ),
         _environment(authentications={"service": {"bearer": {"token": "shared-token"}}}),
     )
 
@@ -291,13 +297,15 @@ def test_http_call_resolves_basic_credentials_from_host_secret() -> None:
     handler = HttpStepHandler(session=session)
 
     handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {
-                "uri": "https://example.test/private",
-                "authentication": {"basic": {"use": "service-login"}},
-            },
-        }),
+        _call(
+            {
+                "method": "get",
+                "endpoint": {
+                    "uri": "https://example.test/private",
+                    "authentication": {"basic": {"use": "service-login"}},
+                },
+            }
+        ),
         _environment(secrets={"service-login": {"username": "svc", "password": "secret-from-host"}}),
     )
 
@@ -341,14 +349,16 @@ def test_http_call_rejects_ambiguous_authorization_header_with_auth_policy() -> 
 
     with pytest.raises(WorkflowError, match="cannot combine endpoint authentication"):
         handler.handle(
-            _call({
-                "method": "get",
-                "endpoint": {
-                    "uri": "https://example.test/private",
-                    "authentication": {"bearer": {"token": "token"}},
-                },
-                "headers": {"authorization": "Basic conflicting"},
-            }),
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": {
+                        "uri": "https://example.test/private",
+                        "authentication": {"bearer": {"token": "token"}},
+                    },
+                    "headers": {"authorization": "Basic conflicting"},
+                }
+            ),
             _environment(),
         )
 
@@ -360,14 +370,16 @@ def test_http_call_redacts_bearer_token_from_response_request_projection() -> No
     handler = HttpStepHandler(session=session)
 
     result = handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {
-                "uri": "https://example.test/private",
-                "authentication": {"bearer": {"token": "do-not-leak"}},
-            },
-            "output": "response",
-        }),
+        _call(
+            {
+                "method": "get",
+                "endpoint": {
+                    "uri": "https://example.test/private",
+                    "authentication": {"bearer": {"token": "do-not-leak"}},
+                },
+                "output": "response",
+            }
+        ),
         _environment(),
     )
 
@@ -381,15 +393,17 @@ def test_http_call_applies_digest_authentication() -> None:
     handler = HttpStepHandler(session=session)
 
     handler.handle(
-        _call({
-            "method": "get",
-            "endpoint": {
-                "uri": "https://example.test/private",
-                "authentication": {
-                    "digest": {"username": "svc", "password": "digest-secret"}
+        _call(
+            {
+                "method": "get",
+                "endpoint": {
+                    "uri": "https://example.test/private",
+                    "authentication": {
+                        "digest": {"username": "svc", "password": "digest-secret"}
+                    },
                 },
-            },
-        }),
+            }
+        ),
         _environment(),
     )
 
@@ -403,14 +417,16 @@ def test_http_call_rejects_authorization_header_with_basic_authentication() -> N
 
     with pytest.raises(WorkflowError, match="cannot combine endpoint authentication"):
         handler.handle(
-            _call({
-                "method": "get",
-                "endpoint": {
-                    "uri": "https://example.test/private",
-                    "authentication": {"basic": {"username": "svc", "password": "secret"}},
-                },
-                "headers": {"Authorization": "Bearer explicit"},
-            }),
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": {
+                        "uri": "https://example.test/private",
+                        "authentication": {"basic": {"username": "svc", "password": "secret"}},
+                    },
+                    "headers": {"Authorization": "Bearer explicit"},
+                }
+            ),
             _environment(),
         )
 
