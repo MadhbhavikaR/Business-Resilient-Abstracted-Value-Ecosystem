@@ -618,6 +618,8 @@ class WorkflowTaskExecutor:
         for path, progress in progress_map.items():
             if not isinstance(progress, dict):
                 raise WorkflowError(f"restored run progress for task '{path}' is invalid")
+            if progress.get("mode") == "awaited":
+                continue
             key = progress.get("idempotencyKey")
             if not isinstance(key, str) or not key:
                 raise WorkflowError(f"restored run progress for task '{path}' has no idempotencyKey")
@@ -636,11 +638,33 @@ class WorkflowTaskExecutor:
             if not isinstance(path, str) or not path or not isinstance(progress, dict):
                 raise WorkflowError(f"restored run progress for task '{path}' is invalid")
             status = progress.get("status")
-            if status not in {"starting", "running", "completed"}:
-                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
             expected_key = f"{scope['runId']}:{path}"
             if progress.get("idempotencyKey") != expected_key:
                 raise WorkflowError(f"restored run progress for task '{path}' has an invalid idempotencyKey")
+            if progress.get("mode") == "awaited":
+                if status == "dispatching":
+                    if "processId" in progress or "result" in progress:
+                        raise WorkflowError(
+                            f"restored dispatching awaited run task '{path}' has unexpected process state"
+                        )
+                    continue
+                if status == "completed":
+                    completed_result = progress.get("result")
+                    if (
+                        not isinstance(completed_result, dict)
+                        or not isinstance(completed_result.get("stdout"), str)
+                        or not isinstance(completed_result.get("stderr"), str)
+                        or isinstance(completed_result.get("code"), bool)
+                        or not isinstance(completed_result.get("code"), int)
+                        or "processId" in progress
+                    ):
+                        raise WorkflowError(
+                            f"restored completed awaited run task '{path}' has an invalid result"
+                        )
+                    continue
+                raise WorkflowError(f"restored awaited run progress for task '{path}' is invalid")
+            if status not in {"starting", "running", "completed"}:
+                raise WorkflowError(f"restored run progress for task '{path}' is invalid")
             process_id = progress.get("processId")
             if status == "starting":
                 if process_id is not None:
