@@ -606,7 +606,13 @@ class WorkflowTaskExecutor:
         if not isinstance(configuration, dict):
             raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
         return_type = configuration.get("return", "stdout")
-        if return_type not in {"stdout", "stderr", "code", "all", "none"}:
+        if not isinstance(return_type, str) or return_type not in {
+            "stdout",
+            "stderr",
+            "code",
+            "all",
+            "none",
+        }:
             raise WorkflowError(f"task '{name}' has unsupported run.return value {return_type!r}")
         if configuration.get("await", True) is False:
             progress_map = scope.setdefault("runProgress", {})
@@ -648,7 +654,8 @@ class WorkflowTaskExecutor:
             or not isinstance(result.code, int)
         ):
             raise WorkflowError(
-                f"run port for task '{name}' must return ProcessResult with string stdout/stderr and integer code"
+                f"run port for task '{name}' must return ProcessResult with string stdout/stderr "
+                "and integer code"
             )
         if return_type == "stdout":
             return result.stdout
