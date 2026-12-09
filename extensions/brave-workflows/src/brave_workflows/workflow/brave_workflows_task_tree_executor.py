@@ -208,8 +208,8 @@ class WorkflowTaskExecutor:
                 if target not in names:
                     raise WorkflowError(f"task '{name}' flow directive references unknown task '{target}'")
                 target_index = names.index(target)
+                target_path = f"{prefix}/{target_index}" if prefix else str(target_index)
                 if target_index <= index:
-                    target_path = f"{prefix}/{target_index}" if prefix else str(target_index)
                     self._completed_paths = {
                         completed
                         for completed in self._completed_paths

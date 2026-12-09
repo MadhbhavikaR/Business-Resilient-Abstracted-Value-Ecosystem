@@ -2883,3 +2883,78 @@ def test_task_deadline_restore_rejects_invalid_checkpoint_values() -> None:
             assert "deadline is invalid" in str(error)
         else:
             raise AssertionError(f"invalid restored deadline was accepted: {invalid!r}")
+
+
+def test_forward_named_transition_skips_intermediate_tasks(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: forward-transition
+  version: "1.0.0"
+do:
+  - first:
+      set:
+        ready: true
+      then: target
+  - skipped:
+      call: brave://harness/invoke
+      with:
+        prompt: "must not execute"
+  - target:
+      call: brave://harness/invoke
+      with:
+        prompt: "forward target"
+      then: end
+"""
+    (tmp_path / "forward-transition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("forward-transition")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [call["prompt"] for call in harness.requests] == ["forward target"]
+    assert checkpoint is not None
+    assert {"0", "2"}.issubset(checkpoint["completedTaskPaths"])
+    assert "1" not in checkpoint["completedTaskPaths"]
+
+
+def test_forward_named_transition_is_scoped_to_nested_do_list(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: nested-forward-transition
+  version: "1.0.0"
+do:
+  - parent:
+      do:
+        - first:
+            set:
+              ready: true
+            then: target
+        - skipped:
+            call: brave://harness/invoke
+            with:
+              prompt: "must not execute"
+        - target:
+            call: brave://harness/invoke
+            with:
+              prompt: "nested forward target"
+      then: end
+"""
+    (tmp_path / "nested-forward-transition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("nested-forward-transition")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(harness).run(request)
+    checkpoint = FileCheckpointStore(tmp_path / "runs").load("run-test")
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [call["prompt"] for call in harness.requests] == ["nested forward target"]
+    assert checkpoint is not None
+    assert "0/do/0" in checkpoint["completedTaskPaths"]
+    assert "0/do/2" in checkpoint["completedTaskPaths"]
+    assert "0/do/1" not in checkpoint["completedTaskPaths"]
