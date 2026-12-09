@@ -192,11 +192,13 @@ class WorkflowRunner:
             run_progress = snapshot.get("runProgress", {}).get(path, {})
             is_starting_run = run_progress.get("status") == "starting"
             is_retry_checkpoint = "/retry/" in path
+            is_runtime_checkpoint = path == "workflow/timeout"
             if (
                 path not in snapshot.get("waitProgress", {})
                 and not is_branch_checkpoint
                 and not is_starting_run
                 and not is_retry_checkpoint
+                and not is_runtime_checkpoint
             ):
                 completed_paths.add(path)
             workflow_scope.update(snapshot)

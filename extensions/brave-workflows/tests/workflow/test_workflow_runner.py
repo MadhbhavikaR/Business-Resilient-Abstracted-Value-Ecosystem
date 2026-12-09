@@ -2652,6 +2652,57 @@ do:
     assert "instance must be a JSON Pointer" in result.error_message
 
 
+
+
+def test_workflow_timeout_is_enforced_for_nested_task_execution(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: workflow-timeout
+  version: "1.0.0"
+timeout:
+  after:
+    milliseconds: 1
+do:
+  - Pause:
+      wait:
+        milliseconds: 25
+  - Never:
+      set:
+        completed: true
+"""
+    (tmp_path / "workflow-timeout.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("workflow-timeout")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "workflow" in (result.error_message or "")
+    assert "timeout" in (result.error_message or "").lower()
+
+
+def test_workflow_deadline_is_included_in_task_checkpoints() -> None:
+    scope = {
+        "inputs": {},
+        "input": {},
+        "steps": {},
+        "context": {},
+        "task": {},
+        "taskResults": {},
+        "taskTransitions": {},
+        "eventProgress": {},
+        "waitProgress": {},
+        "forkProgress": {},
+        "runProgress": {},
+        "retryProgress": {},
+        "workflowDeadlineAt": 1234.5,
+    }
+
+    snapshot = WorkflowTaskExecutor._snapshot_scope(scope)
+
+    assert snapshot["workflowDeadlineAt"] == 1234.5
+
 def test_async_run_checkpoint_rejects_completed_state_without_result(tmp_path: Path) -> None:
     class RecordingRunPort(RunPort):
         def __init__(self) -> None:

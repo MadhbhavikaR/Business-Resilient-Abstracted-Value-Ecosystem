@@ -80,8 +80,31 @@ class WorkflowTaskExecutor:
             self._validate_schema(scope.get("input"), scope["workflowInputSchema"], "workflow input")
         if not prefix and scope.get("_deadline") is None:
             workflow = scope.get("workflow", {}).get("definition", {})
-            if isinstance(workflow, dict) and workflow.get("timeout") is not None:
-                scope["_deadline"] = self._task_deadline("workflow", {"timeout": workflow["timeout"]}, scope)
+            workflow_timeout = workflow.get("timeout") if isinstance(workflow, dict) else None
+            persisted_deadline = scope.get("workflowDeadlineAt")
+            if workflow_timeout is None:
+                if persisted_deadline is not None:
+                    raise WorkflowError("restored workflow deadline exists but the workflow has no timeout")
+            elif persisted_deadline is None:
+                monotonic_deadline = self._task_deadline(
+                    "workflow", {"timeout": workflow_timeout}, scope
+                )
+                if monotonic_deadline is not None:
+                    scope["workflowDeadlineAt"] = time.time() + max(
+                        0.0, monotonic_deadline - time.monotonic()
+                    )
+                    scope["_deadline"] = monotonic_deadline
+                    self._on_checkpoint("workflow/timeout", self._snapshot_scope(scope))
+            else:
+                if (
+                    isinstance(persisted_deadline, bool)
+                    or not isinstance(persisted_deadline, (int, float))
+                    or not math.isfinite(persisted_deadline)
+                ):
+                    raise WorkflowError("restored workflow deadline is invalid")
+                remaining = max(0.0, float(persisted_deadline) - time.time())
+                scope["_deadline"] = time.monotonic() + remaining
+                self._on_checkpoint("workflow/timeout", self._snapshot_scope(scope))
         names: list[str] = []
         for item in tasks:
             if not isinstance(item, dict) or len(item) != 1:
@@ -1657,6 +1680,7 @@ class WorkflowTaskExecutor:
             "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
             "runProgress": copy.deepcopy(scope.get("runProgress", {})),
             "retryProgress": copy.deepcopy(scope.get("retryProgress", {})),
+            "workflowDeadlineAt": copy.deepcopy(scope.get("workflowDeadlineAt")),
         }
 
     @staticmethod
