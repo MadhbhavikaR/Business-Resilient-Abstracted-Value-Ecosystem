@@ -225,3 +225,17 @@ def test_http_call_maps_socket_timeout_to_communication_problem_details() -> Non
 
     assert raised.value.type == "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
     assert raised.value.status == 504
+
+
+@pytest.mark.parametrize("deadline", [True, float("nan"), float("inf"), "12.0"])
+def test_http_call_rejects_malformed_deadline_before_dispatch(deadline) -> None:
+    session = _Session(_Response())
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="invalid monotonic deadline"):
+        handler.handle(
+            _call({"method": "get", "endpoint": "https://example.test/status"}, deadline_monotonic=deadline),
+            _environment(),
+        )
+
+    assert session.calls == []

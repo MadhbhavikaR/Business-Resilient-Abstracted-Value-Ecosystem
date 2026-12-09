@@ -117,9 +117,18 @@ class HttpStepHandler(StepHandler):
             }
         raise WorkflowError(f"HTTP task '{call.step_name}' has unsupported output mode '{output_mode}'")
 
+    @staticmethod
+    def _deadline(call: StepCall) -> float | None:
+        deadline = call.deadline_monotonic
+        if deadline is None:
+            return None
+        if isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not math.isfinite(deadline):
+            raise WorkflowError(f"HTTP task '{call.step_name}' has an invalid monotonic deadline")
+        return float(deadline)
+
     def _effective_timeout(self, call: StepCall) -> float:
         """Bound the socket timeout by the remaining workflow/task deadline."""
-        deadline = call.deadline_monotonic
+        deadline = self._deadline(call)
         if deadline is None:
             return self._timeout_seconds
         remaining = deadline - time.monotonic()
@@ -127,9 +136,9 @@ class HttpStepHandler(StepHandler):
             raise WorkflowTimeoutError(f"task '{call.step_name}' exceeded its timeout")
         return min(self._timeout_seconds, remaining)
 
-    @staticmethod
-    def _check_deadline(call: StepCall) -> None:
-        deadline = call.deadline_monotonic
+    @classmethod
+    def _check_deadline(cls, call: StepCall) -> None:
+        deadline = cls._deadline(call)
         if deadline is not None and time.monotonic() >= deadline:
             raise WorkflowTimeoutError(f"task '{call.step_name}' exceeded its timeout")
 
