@@ -605,6 +605,9 @@ class WorkflowTaskExecutor:
         configuration = self._render_task_definition(task.get("run", {}), scope)
         if not isinstance(configuration, dict):
             raise WorkflowError(f"task '{name}' run configuration must evaluate to an object")
+        return_type = configuration.get("return", "stdout")
+        if return_type not in {"stdout", "stderr", "code", "all", "none"}:
+            raise WorkflowError(f"task '{name}' has unsupported run.return value {return_type!r}")
         if configuration.get("await", True) is False:
             progress_map = scope.setdefault("runProgress", {})
             progress = progress_map.get(path)
@@ -617,7 +620,11 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' restored an invalid asynchronous run idempotency key")
             if progress.get("status") == "starting":
                 handle = port.start(configuration, idempotency_key)
-                if not isinstance(handle, ProcessHandle) or not handle.process_id:
+                if (
+                    not isinstance(handle, ProcessHandle)
+                    or not isinstance(handle.process_id, str)
+                    or not handle.process_id
+                ):
                     raise WorkflowError(
                         f"run port for task '{name}' must return a ProcessHandle with a process_id"
                     )
@@ -633,9 +640,16 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' restored an invalid asynchronous run state")
             return None
         result = port.execute(configuration)
-        if not isinstance(result, ProcessResult):
-            raise WorkflowError(f"run port for task '{name}' must return ProcessResult")
-        return_type = configuration.get("return", "stdout")
+        if (
+            not isinstance(result, ProcessResult)
+            or not isinstance(result.stdout, str)
+            or not isinstance(result.stderr, str)
+            or isinstance(result.code, bool)
+            or not isinstance(result.code, int)
+        ):
+            raise WorkflowError(
+                f"run port for task '{name}' must return ProcessResult with string stdout/stderr and integer code"
+            )
         if return_type == "stdout":
             return result.stdout
         if return_type == "stderr":

@@ -2716,3 +2716,95 @@ do:
     assert resumed_result.status is RunStatus.FAILED
     assert "restored completed run task '0' has an invalid result" in resumed_result.error_message
     assert port.lookups == []
+
+@pytest.mark.parametrize("return_type", ["invalid", "", 1, None])
+def test_run_rejects_invalid_return_type_before_starting_process(
+    tmp_path: Path, return_type: object
+) -> None:
+    class RecordingRunPort(RunPort):
+        def __init__(self) -> None:
+            self.executed = False
+
+        def execute(self, configuration: dict) -> ProcessResult:
+            self.executed = True
+            return ProcessResult(stdout="ok", stderr="", code=0)
+
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            self.executed = True
+            return ProcessHandle("process-1")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            return None
+
+        def set_expiry(self, process_id: str, expires_at: str) -> None:
+            return None
+
+        def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
+            return None
+
+        def cancel_run(self, run_id: str, reason: str) -> None:
+            return None
+
+    workflow = f"""document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid-run-return
+  version: "1.0.0"
+do:
+  - Process:
+      run:
+        return: {json.dumps(return_type)}
+        shell:
+          command: "echo must-not-run"
+"""
+    (tmp_path / "invalid-run-return.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-run-return")
+    port = RecordingRunPort()
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=port).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "unsupported run.return value" in result.error_message
+    assert port.executed is False
+
+
+def test_run_rejects_malformed_process_result(tmp_path: Path) -> None:
+    class MalformedRunPort(RunPort):
+        def execute(self, configuration: dict) -> ProcessResult:
+            return ProcessResult(stdout=42, stderr="", code=0)  # type: ignore[arg-type]
+
+        def start(self, configuration: dict, idempotency_key: str) -> ProcessHandle:
+            raise AssertionError("awaited run must use execute")
+
+        def get_result(self, process_id: str) -> ProcessResult | None:
+            return None
+
+        def set_expiry(self, process_id: str, expires_at: str) -> None:
+            return None
+
+        def cleanup_orphans(self, run_id: str, active_idempotency_keys: set[str]) -> None:
+            return None
+
+        def cancel_run(self, run_id: str, reason: str) -> None:
+            return None
+
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: malformed-run-result
+  version: "1.0.0"
+do:
+  - Process:
+      run:
+        shell:
+          command: "echo malformed"
+"""
+    (tmp_path / "malformed-run-result.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("malformed-run-result")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, []), run_port=MalformedRunPort()).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert "string stdout/stderr and integer code" in result.error_message
