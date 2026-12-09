@@ -2674,7 +2674,7 @@ do:
 
     result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
 
-    assert result.status is RunStatus.FAILED
+    assert result.status is RunStatus.TIMED_OUT
     assert "timeout" in (result.error_message or "").lower()
 
 
@@ -2766,6 +2766,7 @@ do:
     assert "restored completed run task '0' has an invalid result" in resumed_result.error_message
     assert port.lookups == []
 
+
 @pytest.mark.parametrize("return_type", ["invalid", "", 1, None])
 def test_run_rejects_invalid_return_type_at_schema_boundary(tmp_path: Path, return_type: object) -> None:
     workflow = f"""document:
@@ -2784,6 +2785,8 @@ do:
 
     with pytest.raises(ValueError, match="does not conform to Serverless Workflow 1.0.0"):
         ServerlessWorkflowCatalog.load_from_directory(tmp_path)
+
+
 def test_run_rejects_malformed_process_result(tmp_path: Path) -> None:
     class MalformedRunPort(RunPort):
         def execute(self, configuration: dict) -> ProcessResult:
