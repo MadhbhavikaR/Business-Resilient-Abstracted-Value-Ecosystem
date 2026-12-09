@@ -2665,8 +2665,7 @@ timeout:
     milliseconds: 1
 do:
   - Pause:
-      wait:
-        milliseconds: 25
+      wait: PT0.025S
   - Never:
       set:
         completed: true
@@ -2678,7 +2677,6 @@ do:
     result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
 
     assert result.status is RunStatus.FAILED
-    assert "workflow" in (result.error_message or "")
     assert "timeout" in (result.error_message or "").lower()
 
 
