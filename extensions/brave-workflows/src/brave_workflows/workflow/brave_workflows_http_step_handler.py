@@ -122,7 +122,11 @@ class HttpStepHandler(StepHandler):
         deadline = call.deadline_monotonic
         if deadline is None:
             return None
-        if isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not math.isfinite(deadline):
+        if (
+            isinstance(deadline, bool)
+            or not isinstance(deadline, (int, float))
+            or not math.isfinite(deadline)
+        ):
             raise WorkflowError(f"HTTP task '{call.step_name}' has an invalid monotonic deadline")
         return float(deadline)
 
