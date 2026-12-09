@@ -3073,3 +3073,45 @@ do:
 
     assert result.status is RunStatus.FAILED
     assert message in (result.error_message or "")
+
+
+def test_for_task_evaluates_while_against_each_item_before_running_iteration(
+    tmp_path: Path,
+) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop-while-condition
+  version: "1.0.0"
+do:
+  - processEligibleItems:
+      for:
+        each: item
+        at: index
+        in: "${ .items }"
+      while: "${ $item < 3 }"
+      do:
+        - process:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ $item }-${ $index }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+"""
+    (tmp_path / "loop-while-condition.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-while-condition")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"items": [1, 2, 3, 4]})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [
+        item["prompt"].split("\\n\\nReply with JSON only.", 1)[0]
+        for item in harness.requests
+    ] == ["1-0", "2-1"]
