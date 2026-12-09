@@ -226,6 +226,31 @@ class WorkflowTaskExecutor:
             index += 1
         return _CONTINUE
 
+    @staticmethod
+    def _validate_iteration_variable_names(name: str, item_name: str, index_name: str) -> None:
+        """Reject loop bindings that cannot be represented safely as jq variables."""
+        reserved = {
+            "authorization",
+            "context",
+            "input",
+            "output",
+            "runtime",
+            "secrets",
+            "task",
+            "workflow",
+        }
+        for variable_name in (item_name, index_name):
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", variable_name):
+                raise WorkflowError(
+                    f"task '{name}' iteration variable '{variable_name}' is not a valid jq variable name"
+                )
+            if variable_name in reserved:
+                raise WorkflowError(
+                    f"task '{name}' iteration variable '{variable_name}' conflicts with a reserved expression variable"
+                )
+        if item_name == index_name:
+            raise WorkflowError(f"task '{name}' for.each and for.at must use distinct variable names")
+
     def _execute_task(
         self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str
     ) -> tuple[Any, str | None]:
@@ -291,6 +316,7 @@ class WorkflowTaskExecutor:
                 raise WorkflowError(f"task '{name}' for.in must evaluate to an array")
             each_name = str(config.get("each", "item"))
             index_name = str(config.get("at", "index"))
+            self._validate_iteration_variable_names(name, each_name, index_name)
             results: list[Any] = []
             for loop_index, value in enumerate(values):
                 loop_scope = self._task_scope(scope, name, f"{path}/i{loop_index}")

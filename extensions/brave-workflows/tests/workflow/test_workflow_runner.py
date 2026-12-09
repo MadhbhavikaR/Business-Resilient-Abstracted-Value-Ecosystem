@@ -3034,3 +3034,42 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert len(harness.requests) == expected_calls
+
+
+@pytest.mark.parametrize(
+    ("each_name", "index_name", "message"),
+    [
+        ("input", "index", "conflicts with a reserved expression variable"),
+        ("item", "task", "conflicts with a reserved expression variable"),
+        ("not-valid", "index", "not a valid jq variable name"),
+        ("item", "not-valid", "not a valid jq variable name"),
+        ("same", "same", "must use distinct variable names"),
+    ],
+)
+def test_for_task_rejects_invalid_iteration_variable_names(
+    tmp_path: Path, each_name: str, index_name: str, message: str
+) -> None:
+    workflow = f"""document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: invalid-loop-variable
+  version: "1.0.0"
+do:
+  - eachItem:
+      for:
+        each: {json.dumps(each_name)}
+        at: {json.dumps(index_name)}
+        in: "${ [1] }"
+      do:
+        - process:
+            set:
+              seen: true
+"""
+    (tmp_path / "invalid-loop-variable.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("invalid-loop-variable")
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+
+    result = _runner(ScriptedHarnessPort(_HARNESS, [])).run(request)
+
+    assert result.status is RunStatus.FAILED
+    assert message in (result.error_message or "")
