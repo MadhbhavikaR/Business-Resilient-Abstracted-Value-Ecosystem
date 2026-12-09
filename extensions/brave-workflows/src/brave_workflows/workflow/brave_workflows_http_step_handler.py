@@ -98,10 +98,17 @@ class HttpStepHandler(StepHandler):
                 for name, value in headers.items()
             },
         }
+        credential_bearing = authentication is not None or any(
+            str(name).lower() == "authorization" for name in headers
+        )
+        redirect_requested = bool(arguments.get("redirect", False))
         request_kwargs: dict[str, Any] = {
             "headers": headers,
             "params": query,
-            "allow_redirects": bool(arguments.get("redirect", False)),
+            # Requests can strip Authorization on cross-origin redirects, but
+            # auth handlers and future transports may reapply credentials.
+            # Fail closed until the adapter can validate every redirect hop.
+            "allow_redirects": redirect_requested and not credential_bearing,
             "timeout": self._effective_timeout(call),
         }
         if request_auth is not None:
@@ -131,7 +138,15 @@ class HttpStepHandler(StepHandler):
             ) from error
 
         self._check_runtime(call, env)
-        allow_redirects = bool(arguments.get("redirect", False))
+        if credential_bearing and redirect_requested and 300 <= response.status_code < 400:
+            raise WorkflowError(
+                f"{_COMMUNICATION_ERROR}: HTTP task '{call.step_name}' received a redirect "
+                "while credentials were present; automatic credential-bearing redirects are disabled",
+                error_type=_COMMUNICATION_ERROR,
+                status=502,
+                title="HTTP Redirect Rejected",
+            )
+        allow_redirects = redirect_requested
         accepted = 200 <= response.status_code < (400 if allow_redirects else 300)
         if not accepted:
             raise WorkflowError(

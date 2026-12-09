@@ -470,3 +470,45 @@ def test_http_call_rejects_userinfo_embedded_in_endpoint_uri() -> None:
 
     assert error.value.status == 400
     assert session.calls == []
+
+
+def test_http_call_disables_redirects_when_endpoint_authentication_is_configured() -> None:
+    session = _Session(_Response(status_code=302, content=b""))
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="credential-bearing redirects are disabled"):
+        handler.handle(
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": {
+                        "uri": "https://example.test/private",
+                        "authentication": {"bearer": {"token": "do-not-forward"}},
+                    },
+                    "redirect": True,
+                }
+            ),
+            _environment(),
+        )
+
+    assert session.calls[0][2]["allow_redirects"] is False
+
+
+def test_http_call_disables_redirects_for_explicit_authorization_header() -> None:
+    session = _Session(_Response(status_code=302, content=b""))
+    handler = HttpStepHandler(session=session)
+
+    with pytest.raises(WorkflowError, match="credential-bearing redirects are disabled"):
+        handler.handle(
+            _call(
+                {
+                    "method": "get",
+                    "endpoint": "https://example.test/private",
+                    "headers": {"Authorization": "Bearer explicit-secret"},
+                    "redirect": True,
+                }
+            ),
+            _environment(),
+        )
+
+    assert session.calls[0][2]["allow_redirects"] is False
