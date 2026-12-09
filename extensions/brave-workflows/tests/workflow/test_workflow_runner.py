@@ -3112,6 +3112,6 @@ do:
 
     assert result.status is RunStatus.SUCCEEDED
     assert [
-        item["prompt"].split("\\n\\nReply with JSON only.", 1)[0]
+        item["prompt"].split("\n\nReply with JSON only.", 1)[0]
         for item in harness.requests
     ] == ["1-0", "2-1"]
