@@ -268,15 +268,36 @@ class WorkflowTaskExecutor:
             run_id = scope.get("runId")
             if not isinstance(run_id, str) or not run_id:
                 raise WorkflowError("workflow run id is required to dispatch a standard call")
+            idempotency_key = f"{run_id}:{path}"
+            progress_map = scope.setdefault("operationProgress", {})
+            progress = progress_map.get(path)
+            if progress is not None:
+                if (
+                    not isinstance(progress, dict)
+                    or progress.get("idempotencyKey") != idempotency_key
+                    or progress.get("status") not in {"dispatching", "completed"}
+                ):
+                    raise WorkflowError(f"task '{name}' restored call progress is invalid")
+                if progress["status"] == "completed":
+                    if "result" not in progress:
+                        raise WorkflowError(f"task '{name}' restored call result is missing")
+                    return copy.deepcopy(progress["result"]), self._directive(task)
+            else:
+                progress = {"idempotencyKey": idempotency_key, "status": "dispatching"}
+                progress_map[path] = progress
+                self._on_checkpoint(path, self._snapshot_scope(scope))
             call = StepCall(
                 step_name=name,
                 state_name=name,
                 operation=operation,
                 arguments=arguments,
                 deadline_monotonic=scope.get("_deadline"),
-                idempotency_key=f"{run_id}:{path}",
+                idempotency_key=idempotency_key,
             )
             output = self._handlers.get(operation.kind).handle(call, self._environment)
+            progress["status"] = "completed"
+            progress["result"] = copy.deepcopy(output)
+            self._on_checkpoint(path, self._snapshot_scope(scope))
             return output, self._directive(task)
 
         if kind == "do":
@@ -1753,6 +1774,7 @@ class WorkflowTaskExecutor:
             "waitProgress": copy.deepcopy(scope.get("waitProgress", {})),
             "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
             "runProgress": copy.deepcopy(scope.get("runProgress", {})),
+            "operationProgress": copy.deepcopy(scope.get("operationProgress", {})),
             "retryProgress": copy.deepcopy(scope.get("retryProgress", {})),
             "taskDeadlineAt": copy.deepcopy(scope.get("taskDeadlineAt", {})),
             "workflowDeadlineAt": copy.deepcopy(scope.get("workflowDeadlineAt")),

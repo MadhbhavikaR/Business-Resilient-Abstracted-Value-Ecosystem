@@ -259,6 +259,8 @@ The following list is the detailed implementation backlog. “In progress” mea
 
 #### 5. Durable suspension, recovery, and idempotency
 
+**Latest implementation slice (CI pending):** Standard `call` tasks now persist an operation-progress record before dispatch (`dispatching`) and persist the validated result immediately after adapter success (`completed`), before ordinary task completion. A restart reuses a completed result without redispatch; a `dispatching` record retries with the same stable `runId:task-path` idempotency key. The runner does not mistake these intermediate journal checkpoints for completed task paths. This narrows the result/checkpoint crash window; safety after an uncertain remote success still depends on the host adapter atomically deduplicating the idempotency key. Focused executor regressions cover recovery from both the completed-result and dispatching states. Commit and exact-head CI verification are pending.
+
 **Status: In progress — checkpoints cover several task types; task-wide crash-window guarantees and host-owned process supervision remain open.**
 
 - [ ] **Define checkpoint contract and versioning.**

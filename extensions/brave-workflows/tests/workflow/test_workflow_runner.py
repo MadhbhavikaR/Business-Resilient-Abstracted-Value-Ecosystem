@@ -3240,3 +3240,97 @@ do:
         for item in first_harness.requests + resume_harness.requests
     ] == ["1", "2", "3"]
     assert len(first_harness.requests) + len(resume_harness.requests) == 3
+
+
+def test_call_result_checkpoint_is_reused_after_restart_before_task_completion() -> None:
+    operation_parser = OperationParser()
+    operation = operation_parser.parse("brave://harness/invoke")
+
+    class RecordingCallHandler:
+        kind = operation.kind
+
+        def __init__(self) -> None:
+            self.calls = []
+
+        def handle(self, call, _environment):
+            self.calls.append(call)
+            return {"accepted": True, "sequence": 1}
+
+    handler = RecordingCallHandler()
+    checkpoints = []
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([handler]),
+        renderer=TemplateRenderer(),
+        parser=operation_parser,
+        environment=SimpleNamespace(),
+        on_checkpoint=lambda path, snapshot: checkpoints.append((path, snapshot)),
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    scope = {"runId": "run-call-recovery", "operationProgress": {}}
+    task = {"call": "brave://harness/invoke", "with": {"payload": "stable"}}
+
+    first_result, _ = executor._execute_task("Dispatch", task, scope, "0")
+
+    assert first_result == {"accepted": True, "sequence": 1}
+    assert len(handler.calls) == 1
+    assert checkpoints[0][1]["operationProgress"]["0"]["status"] == "dispatching"
+    assert checkpoints[1][1]["operationProgress"]["0"] == {
+        "idempotencyKey": "run-call-recovery:0",
+        "status": "completed",
+        "result": {"accepted": True, "sequence": 1},
+    }
+
+    resumed_executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([handler]),
+        renderer=TemplateRenderer(),
+        parser=operation_parser,
+        environment=SimpleNamespace(),
+        on_checkpoint=lambda *_args: None,
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    resumed_result, _ = resumed_executor._execute_task("Dispatch", task, scope, "0")
+
+    assert resumed_result == first_result
+    assert len(handler.calls) == 1
+
+
+def test_call_dispatching_checkpoint_reuses_the_same_idempotency_key_on_restart() -> None:
+    operation_parser = OperationParser()
+    operation = operation_parser.parse("brave://harness/invoke")
+
+    class RecordingCallHandler:
+        kind = operation.kind
+
+        def __init__(self) -> None:
+            self.calls = []
+
+        def handle(self, call, _environment):
+            self.calls.append(call)
+            return {"accepted": True}
+
+    handler = RecordingCallHandler()
+    executor = WorkflowTaskExecutor(
+        handlers=StepHandlerRegistry([handler]),
+        renderer=TemplateRenderer(),
+        parser=operation_parser,
+        environment=SimpleNamespace(),
+        on_checkpoint=lambda *_args: None,
+        on_step_started=lambda *_args: None,
+        on_step_completed=lambda *_args: None,
+    )
+    scope = {
+        "runId": "run-call-recovery",
+        "operationProgress": {
+            "0": {"idempotencyKey": "run-call-recovery:0", "status": "dispatching"}
+        },
+    }
+
+    result, _ = executor._execute_task(
+        "Dispatch", {"call": "brave://harness/invoke", "with": {}}, scope, "0"
+    )
+
+    assert result == {"accepted": True}
+    assert handler.calls[0].idempotency_key == "run-call-recovery:0"
+    assert scope["operationProgress"]["0"]["status"] == "completed"

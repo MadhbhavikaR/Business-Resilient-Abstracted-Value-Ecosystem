@@ -99,6 +99,7 @@ class WorkflowRunner:
             "waitProgress": dict(resume.workflow_context.get("waitProgress", {})) if resume else {},
             "forkProgress": dict(resume.workflow_context.get("forkProgress", {})) if resume else {},
             "runProgress": dict(resume.workflow_context.get("runProgress", {})) if resume else {},
+            "operationProgress": dict(resume.workflow_context.get("operationProgress", {})) if resume else {},
             "retryProgress": dict(resume.workflow_context.get("retryProgress", {})) if resume else {},
             "taskDeadlineAt": dict(resume.workflow_context.get("taskDeadlineAt", {})) if resume else {},
             "timeouts": (
@@ -199,12 +200,19 @@ class WorkflowRunner:
             is_branch_checkpoint = any(path.startswith(f"{fork_path}/fork/") for fork_path in fork_progress)
             run_progress = snapshot.get("runProgress", {}).get(path, {})
             is_starting_run = run_progress.get("status") == "starting"
+            operation_progress = snapshot.get("operationProgress", {}).get(path, {})
+            is_call_dispatch_checkpoint = (
+                isinstance(operation_progress, dict)
+                and operation_progress.get("status") in {"dispatching", "completed"}
+                and path not in snapshot.get("taskResults", {})
+            )
             is_retry_checkpoint = "/retry/" in path
             is_runtime_checkpoint = path == "workflow/timeout" or path.endswith("/timeout/deadline")
             if (
                 path not in snapshot.get("waitProgress", {})
                 and not is_branch_checkpoint
                 and not is_starting_run
+                and not is_call_dispatch_checkpoint
                 and not is_retry_checkpoint
                 and not is_runtime_checkpoint
             ):
