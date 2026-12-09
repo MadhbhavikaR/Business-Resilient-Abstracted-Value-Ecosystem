@@ -296,6 +296,9 @@ class WorkflowTaskExecutor:
                 loop_scope = self._task_scope(scope, name, f"{path}/i{loop_index}")
                 loop_scope[each_name] = value
                 loop_scope[index_name] = loop_index
+                loop_scope["_expressionVariables"] = tuple(
+                    dict.fromkeys((*loop_scope.get("_expressionVariables", ()), each_name, index_name))
+                )
                 loop_scope["input"] = copy.deepcopy(value)
                 loop_scope["task"]["input"] = copy.deepcopy(value)
                 while_condition = task.get("while")
@@ -885,6 +888,9 @@ class WorkflowTaskExecutor:
             iterator_scope = copy.deepcopy(scope)
             iterator_scope[item_name] = copy.deepcopy(event_value)
             iterator_scope[index_name] = index
+            iterator_scope["_expressionVariables"] = tuple(
+                dict.fromkeys((*iterator_scope.get("_expressionVariables", ()), item_name, index_name))
+            )
             iterator_scope["input"] = copy.deepcopy(event_value)
             iterator_scope["task"]["input"] = copy.deepcopy(event_value)
             self.execute(foreach["do"], iterator_scope, f"{path}/foreach/{index}")

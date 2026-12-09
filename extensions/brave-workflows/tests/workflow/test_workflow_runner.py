@@ -2958,3 +2958,42 @@ do:
     assert "0/do/0" in checkpoint["completedTaskPaths"]
     assert "0/do/2" in checkpoint["completedTaskPaths"]
     assert "0/do/1" not in checkpoint["completedTaskPaths"]
+
+
+def test_for_task_exposes_item_and_index_as_expression_variables(tmp_path: Path) -> None:
+    workflow = """document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: loop-expression-variables
+  version: "1.0.0"
+do:
+  - eachItem:
+      for:
+        each: item
+        at: index
+        in: "${ .items }"
+      do:
+        - process:
+            call: brave://harness/invoke
+            with:
+              prompt: "${ $item }-${ $index }"
+              outputSchema:
+                type: object
+                required: [title]
+                properties:
+                  title:
+                    type: string
+"""
+    (tmp_path / "loop-expression-variables.yaml").write_text(workflow, encoding="utf-8")
+    definition = ServerlessWorkflowCatalog.load_from_directory(tmp_path).get("loop-expression-variables")
+    harness = ScriptedHarnessPort(_HARNESS, [_GOOD, _GOOD])
+    request, _ = _request(tmp_path, definition, ExecutionBudget(), CancelToken())
+    request = replace(request, inputs={"items": ["first", "second"]})
+
+    result = _runner(harness).run(request)
+
+    assert result.status is RunStatus.SUCCEEDED
+    assert [item["prompt"].split("\\n\\nReply with JSON only.", 1)[0] for item in harness.requests] == [
+        "first-0",
+        "second-1",
+    ]
