@@ -398,9 +398,7 @@ def test_http_call_applies_digest_authentication() -> None:
                 "method": "get",
                 "endpoint": {
                     "uri": "https://example.test/private",
-                    "authentication": {
-                        "digest": {"username": "svc", "password": "digest-secret"}
-                    },
+                    "authentication": {"digest": {"username": "svc", "password": "digest-secret"}},
                 },
             }
         ),
