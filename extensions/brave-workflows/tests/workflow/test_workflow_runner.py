@@ -2837,7 +2837,18 @@ def test_task_deadline_is_persisted_and_restored_without_resetting(monkeypatch) 
     checkpoints = []
     executor = object.__new__(WorkflowTaskExecutor)
     executor._on_checkpoint = lambda path, snapshot: checkpoints.append((path, snapshot))
-    initial_scope = {"_deadline": None, "timeouts": {}, "taskDeadlineAt": {}}
+    initial_scope = {
+        "_deadline": None,
+        "timeouts": {},
+        "taskDeadlineAt": {},
+        "inputs": {},
+        "input": {},
+        "steps": {},
+        "context": {},
+        "task": {},
+        "taskResults": {},
+        "taskTransitions": {},
+    }
 
     first_deadline = executor._task_deadline(
         "bounded", {"timeout": {"after": {"seconds": 30}}}, initial_scope, "0"
