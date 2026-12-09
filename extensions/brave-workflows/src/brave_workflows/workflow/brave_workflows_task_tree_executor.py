@@ -142,7 +142,7 @@ class WorkflowTaskExecutor:
             if not isinstance(body, dict):
                 raise WorkflowError(f"task '{name}' definition must be an object")
             task_scope = self._task_scope(scope, name, path)
-            task_scope["_deadline"] = self._task_deadline(name, body, scope)
+            task_scope["_deadline"] = self._task_deadline(name, body, scope, path)
             self._check_deadline(name, task_scope)
             raw_input = copy.deepcopy(scope.get("input", scope["inputs"]))
             task_scope["input"] = copy.deepcopy(raw_input)
@@ -1335,6 +1335,7 @@ class WorkflowTaskExecutor:
 
     def _complete(self, path: str, name: str, output: Any, scope: dict[str, Any]) -> None:
         scope["taskResults"][path] = copy.deepcopy(scope["task"].get("output", output))
+        scope.setdefault("taskDeadlineAt", {}).pop(path, None)
         self._completed_paths.add(path)
         self._on_checkpoint(path, self._snapshot_scope(scope))
         if not scope.get("task", {}).get("composite", False):
@@ -1582,11 +1583,18 @@ class WorkflowTaskExecutor:
             )
             raise WorkflowError(f"{label} failed schema validation: {details}")
 
-    def _task_deadline(self, name: str, task: dict[str, Any], parent_scope: dict[str, Any]) -> float | None:
-        """Resolve an inline or named task timeout and inherit its parent deadline."""
+    def _task_deadline(
+        self, name: str, task: dict[str, Any], parent_scope: dict[str, Any], path: str
+    ) -> float | None:
+        """Resolve, persist, and restore an absolute task deadline across process restarts."""
         parent_deadline = parent_scope.get("_deadline")
         timeout = task.get("timeout")
+        deadlines = parent_scope.setdefault("taskDeadlineAt", {})
+        if not isinstance(deadlines, dict):
+            raise WorkflowError("restored task deadlines must be an object")
         if timeout is None:
+            if path in deadlines:
+                raise WorkflowError(f"restored task '{name}' has a deadline but no timeout definition")
             return parent_deadline
         if isinstance(timeout, str):
             timeouts = parent_scope.get("timeouts", {})
@@ -1601,7 +1609,23 @@ class WorkflowTaskExecutor:
                 f"task '{name}' timeout must define an after duration. "
                 "fix: set timeout.after or reference a name under workflow use.timeouts"
             )
-        deadline = time.monotonic() + self._duration_seconds(timeout["after"])
+        if path in deadlines:
+            persisted_deadline = deadlines[path]
+            if (
+                isinstance(persisted_deadline, bool)
+                or not isinstance(persisted_deadline, (int, float))
+                or not math.isfinite(persisted_deadline)
+            ):
+                raise WorkflowError(f"restored task '{name}' deadline is invalid")
+            remaining = max(0.0, float(persisted_deadline) - time.time())
+            deadline = time.monotonic() + remaining
+        else:
+            duration = self._duration_seconds(timeout["after"])
+            if not math.isfinite(duration) or duration < 0:
+                raise WorkflowError(f"task '{name}' timeout must be a finite non-negative duration")
+            deadline = time.monotonic() + duration
+            deadlines[path] = time.time() + duration
+            self._on_checkpoint(f"{path}/timeout/deadline", self._snapshot_scope(parent_scope))
         return deadline if parent_deadline is None else min(deadline, parent_deadline)
 
     @staticmethod
@@ -1678,6 +1702,7 @@ class WorkflowTaskExecutor:
             "forkProgress": copy.deepcopy(scope.get("forkProgress", {})),
             "runProgress": copy.deepcopy(scope.get("runProgress", {})),
             "retryProgress": copy.deepcopy(scope.get("retryProgress", {})),
+            "taskDeadlineAt": copy.deepcopy(scope.get("taskDeadlineAt", {})),
             "workflowDeadlineAt": copy.deepcopy(scope.get("workflowDeadlineAt")),
         }
 
