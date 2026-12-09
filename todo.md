@@ -109,26 +109,225 @@ This is the active repository-level engineering checklist. Completed work is gro
 - [x] Add listen tests for checkpoint-before-ack, stable subscription identity, and redelivery after an uncertain acknowledgement; validate restored delivery IDs, filter indexes, and completion state.
 - [ ] Verify the SQLite durable event adapter and integration tests in CI, including restart redelivery, idempotent publish/ack, retry visibility leases, stale-lease settlement fencing, CloudEvent ID collision rejection, and dead-letter handling. SQLite is the selected durable event backend; deployment is explicitly single-host. Connection lifetimes are now explicitly closed, expired delivery tokens cannot acknowledge or reject later claims, and reusing an event ID with a different payload fails closed.
 
-### Still TODO — PR #13 merge blockers
-The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0-conformance.md`. Do not mark this PR complete or ready for review until each applicable item below is implemented and verified.
+### Open and in-progress work — PR #13
 
-- [ ] Complete runtime-expression conformance: host-side secure secret resolution and authorization descriptor policy, complete descriptor semantics, typed-error HTTP mapping in host/API adapters, loose-mode edge cases, and final-1.0.0 scenario coverage remain open. Host request injection, JSON-compatible validation, permitted expression-scope exposure, and checkpoint exclusion are implemented and CI-verified in run 588.
-- [ ] Complete semantics and cross-product coverage for all task kinds: nested/data-flow combinations, try/catch error definitions/filters, retry policy edge cases and jitter, timeout behavior, cancellation, and failure propagation.
-- [ ] Complete Problem Details error semantics, reusable `use.errors`/`use.retries` references, static `catch.errors.with` matching, catch aliases, retry-policy conditions, count/duration limits, per-attempt duration, constant/linear/exponential backoff, jitter, and cancellation/deadline-aware retry waits. Catch `when` and `exceptWhen` now have regression coverage for true/false conditions against the aliased Problem Details status. Retry count, wall-clock start time, absolute next-retry deadline, and last error are checkpointed/restored. Regression tests cover restored retry deadlines and duration expiry during downtime. Backoff and ISO 8601 duration validation reject invalid values and overflow. Newly raised Problem Details validate HTTP status range and runtime-resolved `instance` JSON Pointers. Event-listen checkpoints retain acknowledged delivery IDs for replay deduplication. SQLite lease settlement uses bound callbacks; tests cover stale leases and CloudEvent ID collisions. JSON Schema format assertions are enabled in the root test environment. Earlier CI run [48051533408](https://github.com/MadhbhavikaR/Business-Resilient-Value-Ecosystem/actions/runs/48051533408) failed on a listen-recovery fixture and SQLite test formatting; both were corrected in follow-up commits. The current async-run checkpoint test then introduced one excess-blank-line Ruff failure, corrected in the latest formatting commit. The prior head `6cd178df14d2c0ff9e086b3562d6647624919ce7` passed all applicable CI checks. Head `d8b7e482dca8b89fa16b316b2fb038d0d7f7d236` passed tests, compatibility, security, CodeQL, and analysis; Ruff failed on one excess-blank-line formatting issue, attempted in commit `c2a3874` but the formatter still required one additional blank line before the async checkpoint test. Commit `9399535` adds run adapter return/result validation; its CI and the formatting correction in this commit require verification. Full normative edge-case and CTK verification remain pending.
-- [ ] Complete normative schema corpus, reusable component/reference validation, and semantic constraints. Runtime data-schema validation now supports Draft 2020-12 composition, unevaluated-property checks, format assertions, and deterministic escaped JSON-pointer diagnostics; the upstream workflow schema still declares an alpha5 `$id`, so final-1.0.0 provenance and corpus coverage remain open.
-- [ ] Implement concrete OpenAPI, gRPC, AsyncAPI, A2A, and MCP protocol adapters; the host StandardCallPort contract alone is not an adapter implementation.
-- [x] Validate standard protocol adapter inputs and outputs as strict JSON and reject new host calls after run cancellation; actual OpenAPI, gRPC, AsyncAPI, A2A, and MCP transports remain host integrations.
-- [x] Define the durable event-delivery deployment scope as single-host and implement SQLiteWorkflowEventPort. Multi-host broker support is an explicit non-goal, not a pending requirement.
-- [ ] Complete host-managed `run.await: false` lifecycle: durable process supervision, maximum lifetime, deadline expiry, run-wide cancellation, orphan cleanup, and restart reconciliation. Unexpected host adapter exceptions now fail the workflow through the normal terminal lifecycle and trigger run-wide process cancellation; awaited run-adapter failure regression coverage is added.
-- [x] Validate asynchronous run checkpoints against their exact run/task idempotency key, required process handle, and completed-result shape; reject corrupt state before reconciliation. Regression coverage added for malformed completed-process checkpoints.
-- [x] Validate `run.return` against the normative enum before any host process side effect; validate host process handles and awaited results at the adapter boundary. Invalid `run.return` values are rejected by the normative schema during workflow loading (the test now asserts this schema boundary); malformed host results fail closed.
-- [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases. Both competing and non-competing forks now prioritize timeout errors, exclude sibling cancellation when a root failure exists, and preserve a single typed Problem Details error; multiple root failures remain aggregated. Competing-fork failure-versus-cancellation regression coverage is added. Current head `da452166` passed runtime tests but Ruff failed on one formatting-only line; the formatting correction is the next commit and awaits CI.
-- [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
-- [ ] Complete suspend/resume and idempotency guarantees for every suspendable task and side-effecting recovery path.
-- [ ] Establish and run a complete final-1.0.0-aligned conformance scenario suite. Added a reviewed, versioned BRAVE scenario manifest mapped to existing workflow regression tests and a JUnit-backed Markdown/JSON report generator. The manifest is explicitly a partial subset, not an official CTK or full-conformance claim. The pinned upstream CTK feature files declare DSL `1.0.0-alpha5`; do not count them as final 1.0.0 coverage.
-- [ ] Add cross-product, deterministic concurrency, persistence/restart, and fuzz/property tests required by the conformance matrix.
-- [ ] Publish the complete Serverless Workflow 1.0.0 conformance report in CI. The test pipeline now emits a JUnit-backed partial scenario report at `output/conformance/serverless-workflow-1.0.0.md` and `.json`; artifact publication and full scenario coverage remain open.
-- [ ] Re-run the full required Python 3.13/3.14 test, security, lint/format, and distribution-build matrix after final conformance changes. CI run for head `571e16a` found two test-spacing issues and Bandit B314 on the new JUnit XML parser. The parser now uses `defusedxml.ElementTree`, and test spacing is corrected; the new head's CI must verify both fixes.
+The following list is the detailed implementation backlog. “In progress” means a foundation exists but the acceptance criteria below are not all satisfied. No item is complete merely because an interface, schema, unit test, or partial implementation exists.
+
+#### 1. Task semantics, expressions, and cross-task data flow
+
+**Status: In progress — recursive execution and core mappings exist; normative edge cases and cross-products remain open.**
+
+- [ ] **Complete each task kind against the final 1.0.0 semantics.**
+  - `call`: implement the standard call modes and extension target dispatch; request construction, argument evaluation, authentication selection, response mapping, error mapping, timeout/cancellation, and output projection.
+  - `do`: verify ordered nested execution, empty lists, nested scopes, task path stability, named transitions, early termination, and checkpoint/restart in every nesting position.
+  - `emit`: verify CloudEvent source/type/id/time/subject/data/content-type/extensions, deterministic IDs, event payload expression context, publication failure, duplicate publication after crash, and side-effect idempotency.
+  - `for`: verify collection expression evaluation, empty collections, item/index variables, iteration ordering, iteration-local scope isolation, nested task execution, per-iteration failures, loop output/export, cancellation, and restart at every iteration boundary.
+  - `fork`: verify concurrent execution, branch-local scope, deterministic result ordering, compete winner selection, non-compete join, branch failure aggregation, cancellation propagation, timeout precedence, restart during branch execution, and winner persistence.
+  - `listen`: verify one/any/all filter behavior, filter ordering, correlation, read modes, event matching, unmatched-event release, timeout, cancellation, foreach execution, partial progress, checkpoint-before-ack, duplicate redelivery, and restart after each settlement boundary.
+  - `raise`: verify standard/custom error type, status, title/detail/instance, data, expression resolution, malformed values, and propagation into every applicable catch location.
+  - `run`: verify host execution contract, arguments/environment/stdin, result projection, awaited/non-awaited lifecycle, idempotency, process-handle validation, timeout, cancellation, and restart.
+  - `set`: verify assignment and deletion/merge behavior where specified, multiple assignments, expression evaluation order, context mutation, and invalid target handling.
+  - `switch`: verify ordered case evaluation, first-match behavior, default/no-match behavior, nested tasks, scope, and all flow directives.
+  - `try`: verify try task ordering, matching catch clauses, error filters, catch conditions, retry selection, retry exhaustion, catch output, and propagation of unmatched errors.
+  - `wait`: verify duration parsing, zero/expired durations, deadline behavior, checkpoint-before-sleep, cancellation, restart, and nested workflow/task deadlines.
+  - Every task kind must be tested both at top level and in each permitted nesting context, with success, failure, conditional skip, input/output/export, flow-directive, timeout, cancellation, and recovery cases where applicable.
+- [ ] **Complete data-flow semantics across task boundaries.**
+  - Verify workflow input, context, task input, task output, task results, task transitions, workflow output, and export transformations in the normative evaluation order.
+  - Verify that task input mapping occurs before task-level `if`, and that skipped tasks do not accidentally execute side effects or leak stale output.
+  - Verify output/export mapping after success, error, catch, retry, fork join, loop completion, and resumed execution.
+  - Verify JSON Schema validation at every specified workflow/task input/output boundary, including composition, references, unevaluated properties, asserted formats, defaults/annotations where relevant, and deterministic pointer diagnostics.
+  - Add cross-product cases combining nested `do`, `for`, `fork`, `try`, `switch`, `listen`, and `run` with mappings and flow directives.
+- [ ] **Finish expression conformance.**
+  - Verify jq strict and loose modes for strings, numbers, booleans, null, arrays, objects, invalid expressions, empty results, multi-result expressions, and expression-looking literal strings.
+  - Verify every expression context's permitted root variables and allow-list, including `$workflow`, `$input`, `$context`, `$task`, `$secrets`, and `$authorization` only where the final 1.0.0 context table allows them.
+  - Verify missing variables, wrong types, malformed descriptors, expression evaluation failures, and status-400 typed error propagation through CLI, API, and host boundaries.
+  - Preserve permitted extension metadata and ensure unknown metadata is neither silently discarded nor interpreted as executable behavior.
+- [ ] **Finish flow directives and transitions.**
+  - Verify `continue`, `exit`, `end`, and named task transitions in nested task lists, switch branches, loops, fork branches, try/catch, and after resumed execution.
+  - Verify invalid, ambiguous, missing, and cyclic transition targets are rejected or handled exactly as specified.
+  - Verify scope unwinding and task-result visibility after each transition.
+
+#### 2. Retry, timeout, cancellation, fork/join, and error lifecycle
+
+**Status: In progress — core retry checkpoints, deadline propagation, fork recovery, and typed errors exist; full policy and lifecycle semantics remain open.**
+
+- [ ] **Complete Problem Details and error definitions.**
+  - Verify standard and custom error types, required fields, HTTP status range, title/detail/data semantics, URI/JSON Pointer constraints, and error serialization.
+  - Complete reusable `use.errors` resolution, duplicate/unknown references, invalid definitions, and reference validation before execution.
+  - Verify `catch.errors.with` static matching, multiple error filters, aliases, status/type matching, catch `when`, `exceptWhen`, and unmatched-error propagation.
+  - Preserve typed errors through nested tasks, retries, forks, cancellation, checkpoints, and host/API translation; define deterministic aggregation when multiple independent root failures occur.
+  - Map expression failures and host protocol failures to the documented typed errors and HTTP status at API boundaries without leaking secrets or internal exception details.
+- [ ] **Complete reusable retry policy semantics.**
+  - Verify inline retry configuration and named `use.retries` references, including unknown names, duplicate definitions, malformed policies, and policy precedence.
+  - Verify retry condition evaluation and the exact attempt-count semantics, including whether the initial invocation is included in the configured count.
+  - Verify elapsed-duration limits, per-attempt duration, retry wait duration, and the interaction between attempt limit, overall duration, task timeout, workflow timeout, and cancellation.
+  - Verify constant, linear, and exponential backoff, minimum/maximum delay, jitter bounds, deterministic/random source injection for tests, overflow handling, and invalid combinations of strategies.
+  - Verify cancellation/deadline-aware retry waits do not launch another attempt after the effective deadline.
+  - Verify catch runs only after retry policy exhaustion or when the error is not retryable, as specified.
+  - Verify retry checkpoint schema, error payload, attempt counter, start timestamp, absolute next-attempt deadline, and recovery from corrupt, expired, future, or partially persisted state.
+- [ ] **Complete timeout semantics.**
+  - Verify workflow timeout and inline/named task timeouts from the final schema, including duration units, calendar units, zero duration, overflow, invalid values, and precedence between inherited and local deadlines.
+  - Persist and restore task-level deadlines as well as workflow-level deadlines. Workflow-level absolute deadline checkpointing now exists; task-level durable deadline recovery remains open.
+  - Verify deadline propagation through nested `do`, `for` iterations, fork branches, try/catch, listen waits, call adapters, and run processes.
+  - Ensure synchronous and asynchronous host adapters receive a deadline/cancellation contract and can interrupt in-flight work; executor checks before/after a blocking adapter are not sufficient to pre-empt it.
+  - Verify timed-out runs/tasks receive the correct terminal status and typed timeout error, and do not get mislabeled as generic failures.
+  - Verify restart after deadline expiry terminates or routes through catch without replaying expired side effects.
+- [ ] **Complete cancellation and resource-budget enforcement.**
+  - Define cancellation propagation from workflow to nested task, fork branches, event subscriptions, calls, and child processes.
+  - Verify cancellation races against task completion, competing-fork success, retry wake-up, event acknowledgement, and process completion.
+  - Verify cancellation is idempotent, terminal states are immutable, and no new host side effect starts after cancellation is observed.
+  - Enforce execution budgets and resource limits at the host boundary: duration, process count/lifetime, event lease, payload size, concurrency, and any applicable memory/CPU limits.
+  - Add deterministic tests for cancellation before dispatch, during adapter execution, after side effect but before checkpoint, and during recovery.
+- [ ] **Complete fork/join race and error semantics.**
+  - Verify first-success winner selection under deterministic scheduling, simultaneous successes, no-success cases, and persisted winner restoration.
+  - Verify non-competing join waits for all branches and handles multiple failures consistently.
+  - Verify losing branches are cancelled and fully settled without masking a root failure with sibling cancellation.
+  - Verify timeout, external cancellation, branch error, and successful winner races; define precedence from the normative specification.
+  - Verify branch-local checkpoints, completed-path validation, winner index validation, branch output isolation, deterministic output order, and restart after each branch transition.
+  - Add stress/property tests with controlled scheduling rather than timing-sensitive sleeps.
+
+#### 3. Concrete standard protocol adapters
+
+**Status: Open — a validated `StandardCallPort` boundary exists; protocol transports are not implemented.**
+
+- [ ] **OpenAPI/HTTP adapter.**
+  - Define operation/catalog registration and operation-ID resolution, including API document loading, schema/reference validation, version pinning, and cache policy.
+  - Construct HTTP method, URL/path parameters, query, headers, cookies, and request body from workflow expressions with strict type and encoding rules.
+  - Implement response status/header/body projection, content negotiation, declared response validation, error mapping, and bounded response handling.
+  - Implement authentication binding, secret injection, TLS verification, timeout/deadline, cancellation, retry policy interaction, and safe redirect policy.
+  - Prevent SSRF, private-network access, credential forwarding across origins, HTTPS downgrade, unbounded redirects, and oversized responses.
+  - Add deterministic mock-server integration tests for success, malformed response, timeout, cancellation, auth failure, redirects, and network errors.
+- [ ] **gRPC adapter.**
+  - Define service/method resolution, protobuf descriptor or generated-stub registration, request/response mapping, metadata, deadlines, cancellation, and status-to-Problem-Details mapping.
+  - Define TLS/mTLS and authentication integration, reflection policy, message-size limits, and retry behavior.
+  - Test unary and any supported streaming modes; explicitly document unsupported modes if the 1.0.0 runtime contract allows them to be implementation-defined.
+- [ ] **AsyncAPI adapter.**
+  - Define channel/operation resolution, protocol binding, message schema, correlation ID, publish/subscribe behavior, acknowledgement and offset/lease semantics.
+  - Define authentication, reconnect, backpressure, delivery guarantees, duplicate handling, and durable consumer identity.
+  - Add broker integration tests for publish, subscribe, filter/correlation, restart, redelivery, acknowledgement uncertainty, and connection failure.
+- [ ] **A2A adapter.**
+  - Define agent/card discovery and registration, task/message request and response mapping, authentication/authorization, task-state polling/streaming, cancellation, and error mapping.
+  - Enforce destination allow-lists, identity validation, request limits, and deadlines.
+  - Add contract tests against a deterministic local A2A test server.
+- [ ] **MCP adapter.**
+  - Define server registration and trust approval, tool/resource/prompt discovery, tool invocation mapping, JSON input/output validation, protocol error mapping, and connection lifecycle.
+  - Treat server commands as privileged process execution; apply executable allow-lists, consent, scoped credentials, environment filtering, resource limits, and process-tree termination.
+  - Add tests for tool discovery, invocation, malformed results, server disconnect, cancellation, restart, and untrusted server rejection.
+- [ ] **Common adapter contract.**
+  - Specify adapter capability discovery, configuration validation, authentication injection, secret redaction, idempotency, deadlines, cancellation, typed errors, observability, and test doubles.
+  - Ensure all adapters reject dispatch after cancellation, validate strict JSON at boundaries where applicable, and never expose credentials in logs or checkpoints.
+  - Keep `brave://` operations as an extension target; do not make it a prerequisite for standard call support.
+  - Multi-host event broker/deployment support is explicitly out of scope. The supported durable event implementation is single-host SQLite; do not add multi-host work to this backlog.
+
+#### 4. Reusable components, authentication, secrets, and catalogs
+
+**Status: In progress — host-injected runtime descriptors and some reference mechanisms exist; reusable component resolution and security policy remain incomplete.**
+
+- [ ] **Reusable workflow components and references.**
+  - Implement and validate every final-1.0.0 reusable component category supported by the schema, including functions, errors, retries, timeouts, authentication, secrets, catalogs, and extension definitions.
+  - Resolve `use` references deterministically; reject missing, duplicate, ambiguous, cyclic, wrong-kind, or invalid references before executing side effects.
+  - Define local-vs-referenced override/merge rules exactly as specified and test collision precedence.
+  - Validate reusable function inputs, outputs, parameter binding, expression contexts, recursion/recursion limits, and error propagation.
+  - Add nested/reference graph tests, invalid-reference fixtures, and checkpoint/restart tests for referenced components.
+- [ ] **Authentication.**
+  - Implement authentication scheme definitions and reference resolution for supported HTTP/OpenAPI and protocol adapters.
+  - Define host-owned credential acquisition, token refresh/expiry, scope/audience, identity binding, TLS/mTLS, and authorization failure behavior.
+  - Never accept caller-controlled identity fields as trusted authorization claims.
+  - Ensure credentials are not copied into task outputs, logs, event payloads, error messages, or persisted checkpoints.
+  - Test missing credentials, expired credentials, refresh failure, wrong audience/scope, forbidden access, and cancellation during refresh.
+- [ ] **Secrets.**
+  - Keep secret resolution host-controlled; the engine must not read arbitrary environment variables, files, or secret stores on its own.
+  - Define descriptor schema, supported value types, expression-context allow-list, lifetime, redaction, and rotation semantics.
+  - Validate that secrets are available only in permitted expression contexts and are excluded from checkpoints, serialized run results, debug traces, and conformance artifacts.
+  - Test aliasing/mutation isolation, nested values, malformed descriptors, missing secrets, rotation during execution, and exception/log redaction.
+  - Current implementation accepts host-resolved `$secrets` descriptors, validates JSON-compatible values, exposes them in permitted contexts, and excludes them from checkpoints; secure host resolver/policy and complete descriptor semantics remain open.
+- [ ] **Authorization descriptors.**
+  - Define issuer/subject/audience/scope/claims semantics and permitted task-definition/output/export contexts from the final specification.
+  - Validate descriptor shape and ensure caller input cannot forge host authorization assertions.
+  - Test exposure boundaries, mutation isolation, checkpoint exclusion, missing/expired authorization, and redaction.
+  - Current implementation supports host-injected JSON-compatible `$authorization` descriptors in selected expression contexts; host-side policy and full normative semantics remain open.
+- [ ] **Catalogs and extensions.**
+  - Define catalog source trust, version pinning, integrity verification, cache/refresh, offline behavior, rollback protection, and failure policy.
+  - Validate catalog schemas and referenced definitions before workflow execution.
+  - Define extension metadata preservation and extension target dispatch without allowing arbitrary metadata to execute.
+  - Test stale catalog, tampered catalog, invalid references, unavailable catalog, cache corruption, and extension compatibility.
+- [ ] **Host/API error mapping.**
+  - Map typed expression, validation, authentication, protocol, timeout, cancellation, and adapter failures to stable API/HTTP responses.
+  - Redact credentials, secret values, authorization claims, private URLs, and internal adapter exception details from responses and logs.
+
+#### 5. Durable suspension, recovery, and idempotency
+
+**Status: In progress — checkpoints cover several task types; task-wide crash-window guarantees and host-owned process supervision remain open.**
+
+- [ ] **Define checkpoint contract and versioning.**
+  - Specify checkpoint schema/version, run identity, workflow identity/version, task path, task status, previous output, task results/transitions, scope state, and per-task progress structures.
+  - Validate all restored values strictly: types, required fields, finite timestamps, valid indexes, stable IDs, and cross-field consistency.
+  - Define forward/backward compatibility and migration policy; reject unknown incompatible versions rather than silently defaulting.
+  - Ensure runtime-only secrets, authorization, credentials, open handles, and unserializable host objects never enter checkpoints.
+- [ ] **Close side-effect/checkpoint crash windows.**
+  - For each side-effecting task (`call`, `emit`, `run`, listen settlement, and extension calls), define idempotency key, dispatch state, result persistence, and recovery behavior when the process crashes before or after the side effect but before checkpoint commit.
+  - Require host adapters to provide idempotent operation semantics or explicitly document at-least-once behavior and duplicate risk.
+  - Add failure injection immediately before dispatch, after dispatch, after remote success, before result checkpoint, and after checkpoint.
+- [ ] **Complete durable wait/listen recovery.**
+  - Verify wait and retry deadlines are persisted before suspension and restored without resetting elapsed time.
+  - Verify listen subscriptions can be reconstructed with stable identity and filters; acknowledged delivery IDs remain deduplicated, unmatched events are released, and uncertain acknowledgements are safely replayed.
+  - Verify lease expiry, stale-token fencing, retry visibility, dead-letter behavior, broker restart, SQLite crash recovery, and database corruption handling.
+  - SQLite durable event storage is implemented for single-host use; CI verification of the complete adapter integration matrix remains open.
+- [ ] **Complete asynchronous run process supervision.**
+  - Define durable process registry semantics keyed by run/task idempotency key, process ownership, handle validity, status transitions, result retention, and cleanup.
+  - Enforce maximum process lifetime and effective workflow/task deadline at the host.
+  - On restart, reconcile every checkpointed process handle against the host registry; distinguish running, completed, failed, expired, and missing processes.
+  - Detect and terminate orphan processes not represented by a live checkpoint; handle stale checkpoints and host registry corruption safely.
+  - Cancel all owned processes on run cancellation, timeout, failure, or shutdown; make cancellation and cleanup idempotent.
+  - Define output capture limits, stdout/stderr truncation policy, exit-code validation, process-tree termination, and secret/environment redaction.
+  - Current engine validates idempotency keys, process handles, restored result shapes, and awaited results; actual durable host supervisor, orphan cleanup, maximum lifetime, and end-to-end process recovery remain open.
+- [ ] **Complete fork/loop/retry recovery.**
+  - Verify branch/iteration identity remains stable across restart and cannot collide across repeated task paths.
+  - Restore only validated branch/iteration progress and avoid replaying completed side effects.
+  - Verify winner/branch/task result consistency and retry deadline behavior after downtime.
+- [ ] **Test recovery exhaustively.**
+  - Add restart tests for every suspendable task and nested combination, not only the current selected regression scenarios.
+  - Add crash/restart tests with corrupt, partial, stale, duplicated, reordered, and incompatible checkpoint data.
+  - Add concurrent resume tests proving only one worker can own a run/task lease where the host contract requires exclusivity.
+  - Add deterministic failure injection and property tests for exactly-once claims; do not claim exactly-once delivery unless both engine and host adapter can prove it.
+
+#### 6. Final 1.0.0 conformance, CI, and release readiness
+
+**Status: In progress — partial scenario manifest/report exists; final schema provenance, full traceability, and verified current-head CI remain open.**
+
+- [ ] **Resolve specification and schema provenance.**
+  - Use pinned specification release v1.0.0 and commit `9de4c031fa08023e7a6863a2769910c6654f7df3` as the normative baseline.
+  - Resolve the mismatch where the vendored workflow schema's `$id` still identifies `1.0.0-alpha5`; obtain a verified final-1.0.0 schema artifact or document an explicit upstream normative resolution.
+  - Do not silently adopt 1.0.1+ semantics. Record each implementation-defined or inapplicable feature with exact normative justification.
+  - Verify all schema-defined reusable components/references and add positive/negative fixtures for every discriminant, required property, enum, bound, and cross-field constraint.
+- [ ] **Build a complete traceable BRAVE scenario suite.**
+  - Expand `extensions/brave-workflows/conformance/scenarios.json` so every normative requirement maps to one or more named tests, expected result, task kind, and source section/schema path.
+  - Include positive, negative, boundary, nested, cross-product, error, timeout, cancellation, and restart scenarios.
+  - Review any upstream CTK alpha5 scenario individually against final 1.0.0 text before adapting; never report alpha5 CTK as final-1.0.0 conformance.
+  - Record unimplemented requirements as explicit failures/open coverage, not silently omit them from the manifest.
+  - Add scenarios for each standard protocol adapter and BRAVE extension target once those adapters exist.
+- [ ] **Improve report correctness and usefulness.**
+  - Ensure JUnit case names, parameterized tests, duplicate test names, skipped tests, xfails, and missing tests are represented without false passes.
+  - Report per-requirement traceability, source references, test IDs, result, skip reason, and implementation status.
+  - Distinguish scenario-suite completeness from test pass rate and state the alpha5 CTK caveat.
+  - Publish both machine-readable JSON and human-readable Markdown; preserve report provenance (commit SHA, schema/specification version, Python version, and CI run).
+  - Current generator uses `defusedxml.ElementTree` and emits partial Markdown/JSON reports; artifact publication and full traceability remain open.
+- [ ] **Add test classes missing from current coverage.**
+  - Cross-product tests for nested task types, data-flow mappings, expressions, errors, retries, flow directives, and cancellation.
+  - Deterministic concurrency tests for competing/non-competing forks, event subscriptions, duplicate deliveries, and process ownership.
+  - Persistence/restart tests for every suspendable task kind and each side-effect/checkpoint crash window.
+  - Fuzz/property tests for YAML parsing, JSON Schema validation, JSON Pointer handling, jq expressions, duration parsing, checkpoint validation, and task-tree traversal.
+  - Protocol adapter contract/integration tests using deterministic local servers/brokers.
+- [ ] **Verify the exact final PR head.**
+  - Run Python 3.13 and 3.14 tests, Ruff lint and format, dependency/Python security scans, CodeQL, distribution builds, and the required aggregate CI result whenever applicable to changed paths.
+  - A skipped job due to change-aware CI is not a failure, but must be recorded as skipped and its applicability understood.
+  - Do not carry forward green status from an older SHA; every final implementation commit requires verification on its own head.
+  - Latest observed run for head `6e6d59b` is **failed**: Python 3.13 tests reported 2,182 passed, 1 skipped, and one new workflow-timeout test assertion mismatch (`TIMED_OUT` is the actual status, not `FAILED`); Ruff reported one formatting-only blank-line issue in `test_workflow_runner.py`. Security scans, CodeQL, and analysis passed. Python 3.14 compatibility and distribution build were skipped by change-aware CI. Fix the test's expected terminal status and Ruff formatting, then rerun CI on the new head.
+  - Publish the final conformance artifacts and attach/link them from PR #13 only after the suite and all required gates pass.
+- [ ] **Keep PR #13 Draft until acceptance.**
+  - Every applicable requirement in `docs/architecture/serverless-workflow-1.0.0-conformance.md` must be implemented and tested or documented as inapplicable/implementation-defined with normative basis.
+  - All applicable conformance scenarios and required CI/security/build checks must pass on the final head SHA.
+  - Convert to Ready for Review only after the acceptance criteria are satisfied; merge only with explicit project approval.
 
 ### PR #13 acceptance rule
 - [ ] Every applicable item in `docs/architecture/serverless-workflow-1.0.0-conformance.md` is complete or documented with a normative justification for being inapplicable/implementation-defined.
