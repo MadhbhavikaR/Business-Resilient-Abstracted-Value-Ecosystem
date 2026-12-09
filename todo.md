@@ -125,10 +125,10 @@ The detailed acceptance contract is `docs/architecture/serverless-workflow-1.0.0
 - [ ] Complete fork race/compete/join semantics for errors, cancellation, and all required edge cases. Both competing and non-competing forks now prioritize timeout errors, exclude sibling cancellation when a root failure exists, and preserve a single typed Problem Details error; multiple root failures remain aggregated. Competing-fork failure-versus-cancellation regression coverage is added. Current head `da452166` passed runtime tests but Ruff failed on one formatting-only line; the formatting correction is the next commit and awaits CI.
 - [ ] Implement remaining applicable 1.0.0 features, including reusable functions, error definitions/filters, authentication, secrets, and catalogs.
 - [ ] Complete suspend/resume and idempotency guarantees for every suspendable task and side-effecting recovery path.
-- [ ] Establish and run a final-1.0.0-aligned conformance scenario suite. The pinned upstream CTK feature files declare DSL `1.0.0-alpha5`; do not count them as final 1.0.0 coverage. Review/adapt scenarios against the final normative specification and record traceability.
+- [ ] Establish and run a complete final-1.0.0-aligned conformance scenario suite. Added a reviewed, versioned BRAVE scenario manifest mapped to existing workflow regression tests and a JUnit-backed Markdown/JSON report generator. The manifest is explicitly a partial subset, not an official CTK or full-conformance claim. The pinned upstream CTK feature files declare DSL `1.0.0-alpha5`; do not count them as final 1.0.0 coverage.
 - [ ] Add cross-product, deterministic concurrency, persistence/restart, and fuzz/property tests required by the conformance matrix.
-- [ ] Publish a generated Serverless Workflow 1.0.0 conformance report in CI.
-- [ ] Re-run the full required Python 3.13/3.14 test, security, lint/format, and distribution-build matrix after final conformance changes.
+- [ ] Publish the complete Serverless Workflow 1.0.0 conformance report in CI. The test pipeline now emits a JUnit-backed partial scenario report at `output/conformance/serverless-workflow-1.0.0.md` and `.json`; artifact publication and full scenario coverage remain open.
+- [ ] Re-run the full required Python 3.13/3.14 test, security, lint/format, and distribution-build matrix after final conformance changes. CI run for head `784e5b7` is in progress; do not infer its result.
 
 ### PR #13 acceptance rule
 - [ ] Every applicable item in `docs/architecture/serverless-workflow-1.0.0-conformance.md` is complete or documented with a normative justification for being inapplicable/implementation-defined.

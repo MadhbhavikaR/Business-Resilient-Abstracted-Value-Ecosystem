@@ -1,0 +1,129 @@
+{
+  "specification": "Serverless Workflow 1.0.0",
+  "suite": "BRAVE reviewed scenario subset",
+  "suite_status": "partial",
+  "source_note": "The pinned upstream CTK feature files declare DSL 1.0.0-alpha5. These BRAVE scenarios are locally maintained regression scenarios, not official CTK certification.",
+  "scenarios": [
+    {
+      "id": "task-nested-do",
+      "requirement": "Nested ordered task execution and task-path checkpointing",
+      "tests": [
+        "test_nested_do_uses_shared_context_and_checkpoints_task_paths"
+      ]
+    },
+    {
+      "id": "task-input-output",
+      "requirement": "Task input/output mapping and JSON Schema validation",
+      "tests": [
+        "test_task_input_mapping_uses_previous_task_output_and_validates_schema",
+        "test_workflow_output_is_transformed_and_schema_validated"
+      ]
+    },
+    {
+      "id": "task-for",
+      "requirement": "Iteration-local variables and isolated loop scopes",
+      "tests": [
+        "test_for_task_runs_nested_tasks_in_isolated_iteration_scopes"
+      ]
+    },
+    {
+      "id": "task-run-awaited",
+      "requirement": "Host-delegated awaited process execution and result projection",
+      "tests": [
+        "test_run_task_delegates_to_host_adapter_and_projects_return_value",
+        "test_run_rejects_malformed_process_result"
+      ]
+    },
+    {
+      "id": "task-run-recovery",
+      "requirement": "Non-awaited process idempotency, checkpoint, expiry and restart reconciliation",
+      "tests": [
+        "test_non_awaited_run_starts_and_checkpoints_handle",
+        "test_non_awaited_run_retries_start_with_same_key_after_interruption",
+        "test_non_awaited_run_reconciles_process_completion_on_resume",
+        "test_non_awaited_run_expiry_uses_task_deadline",
+        "test_non_awaited_run_processes_cancel_when_workflow_is_cancelled"
+      ]
+    },
+    {
+      "id": "task-event-emit-listen",
+      "requirement": "CloudEvent emission, durable listen progress and replay deduplication",
+      "tests": [
+        "test_emit_publishes_a_cloud_event_envelope",
+        "test_listen_consumes_matching_event_and_checkpoints_before_ack",
+        "test_listen_all_resumes_from_checkpoint_without_requiring_acked_events_again",
+        "test_listen_redelivery_after_checkpoint_is_acked_without_duplicate_consumption"
+      ]
+    },
+    {
+      "id": "task-fork",
+      "requirement": "Concurrent branch execution, branch-local recovery and competing winner persistence",
+      "tests": [
+        "test_fork_runs_branches_concurrently_and_keeps_branch_scopes_isolated",
+        "test_fork_branches_resume_from_their_own_checkpoints",
+        "test_competing_fork_restores_persisted_winner"
+      ]
+    },
+    {
+      "id": "task-fork-failures",
+      "requirement": "Competing and non-competing fork failure/cancellation propagation",
+      "tests": [
+        "test_competing_fork_ignores_failed_branch_when_another_branch_succeeds",
+        "test_competing_fork_fails_when_every_branch_fails",
+        "test_competing_fork_reports_root_failure_instead_of_cancellation",
+        "test_fork_preserves_single_branch_problem_details_error",
+        "test_fork_reports_branch_failure_instead_of_sibling_cancellation"
+      ]
+    },
+    {
+      "id": "task-try-catch",
+      "requirement": "Structured Problem Details matching, catch conditions and error propagation",
+      "tests": [
+        "test_try_catches_structured_named_error_using_static_filter",
+        "test_try_catch_when_and_except_when_use_problem_details_alias",
+        "test_try_does_not_catch_errors_that_do_not_match_static_filter"
+      ]
+    },
+    {
+      "id": "task-retry",
+      "requirement": "Retry policy references, conditions, backoff, jitter, limits and restart recovery",
+      "tests": [
+        "test_try_retries_failed_task_and_runs_catch_after_retry_limit",
+        "test_try_resolves_reusable_retry_policy_and_evaluates_retry_condition",
+        "test_retry_wait_resumes_before_reinvoking_failed_task",
+        "test_retry_delay_applies_configured_backoff_and_jitter",
+        "test_retry_delay_rejects_inverted_jitter_range",
+        "test_retry_delay_rejects_multiple_backoff_strategies",
+        "test_retry_allowed_enforces_attempt_and_elapsed_duration_limits",
+        "test_retry_attempt_duration_times_out_attempt_and_allows_retry",
+        "test_retry_duration_expiry_during_restart_runs_catch_without_another_attempt"
+      ]
+    },
+    {
+      "id": "task-wait-timeout",
+      "requirement": "Duration parsing and inherited task deadlines",
+      "tests": [
+        "test_named_task_timeout_is_inherited_by_nested_tasks",
+        "test_iso_duration_is_accepted_for_wait_and_named_timeout",
+        "test_iso_8601_durations_support_calendar_and_fixed_units",
+        "test_iso_8601_duration_rejects_invalid_values"
+      ]
+    },
+    {
+      "id": "task-expression",
+      "requirement": "Strict/loose expression mode and task output evaluation",
+      "tests": [
+        "test_workflow_evaluate_loose_mode_applies_to_task_values"
+      ]
+    },
+    {
+      "id": "task-raise",
+      "requirement": "Problem Details status and JSON Pointer instance validation",
+      "tests": [
+        "test_raise_task_uses_full_nested_json_pointer_instance_path",
+        "test_raise_task_rejects_non_http_problem_status",
+        "test_raise_task_rejects_runtime_instance_that_is_not_json_pointer"
+      ]
+    }
+  ]
+}

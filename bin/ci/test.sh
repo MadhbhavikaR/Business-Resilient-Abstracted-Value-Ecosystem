@@ -14,7 +14,12 @@ done
 # Keep the suite parallel, but identify individual tests and fail boundedly
 # when a worker gets stuck. The duration report highlights slow regressions.
 PYTEST_DIAGNOSTICS=(-vv --tb=short --durations=25 --timeout=120)
-uv run --system-certs pytest "${PYTEST_DIAGNOSTICS[@]}" -n 4 --dist loadfile
+mkdir -p output/conformance
+uv run --system-certs pytest "${PYTEST_DIAGNOSTICS[@]}" -n 4 --dist loadfile --junitxml=output/conformance/pytest.xml
+uv run --system-certs python extensions/brave-workflows/scripts/generate_conformance_report.py \
+  --junit output/conformance/pytest.xml \
+  --manifest extensions/brave-workflows/conformance/scenarios.json \
+  --output output/conformance/serverless-workflow-1.0.0.md
 if [[ "$RUN_MCP" == "yes" ]]; then
   uv run --system-certs --project extensions/brave-mcp --group test pytest "${PYTEST_DIAGNOSTICS[@]}" -n 4 --dist loadfile extensions/brave-mcp/tests
 fi
