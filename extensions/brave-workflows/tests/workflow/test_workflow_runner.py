@@ -3553,7 +3553,6 @@ def test_awaited_run_dispatching_retries_with_same_idempotency_key() -> None:
     assert scope["runProgress"]["0"]["status"] == "completed"
 
 
-
 def test_async_run_failed_lifecycle_state_fails_resume(tmp_path: Path) -> None:
     class LifecyclePort(RunPort):
         def execute(self, configuration: dict) -> ProcessResult:

@@ -4,6 +4,7 @@ The registry is separate from OS process creation. A host supervisor must
 reserve before spawning, persist the stable OS identity before returning a
 handle, and reconcile ambiguous starting records after a crash.
 """
+
 from __future__ import annotations
 
 from contextlib import closing
