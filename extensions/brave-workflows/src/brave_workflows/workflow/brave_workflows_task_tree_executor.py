@@ -24,7 +24,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from brave_workflows.kernel.brave_workflows_cancel_token import CancelToken
 from brave_workflows.workflow.brave_workflows_operation_parser import OperationParser
-from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, ProcessStatus
+from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult
 from brave_workflows.workflow.brave_workflows_step_call import StepCall
 from brave_workflows.workflow.brave_workflows_step_environment import StepEnvironment
 from brave_workflows.workflow.brave_workflows_step_handler_registry import StepHandlerRegistry
@@ -246,7 +246,8 @@ class WorkflowTaskExecutor:
                 )
             if variable_name in reserved:
                 raise WorkflowError(
-                    f"task '{name}' iteration variable '{variable_name}' conflicts with a reserved expression variable"
+                    f"task '{name}' iteration variable '{variable_name}' conflicts "
+                    "with a reserved expression variable"
                 )
         if item_name == index_name:
             raise WorkflowError(f"task '{name}' for.each and for.at must use distinct variable names")
@@ -336,12 +337,12 @@ class WorkflowTaskExecutor:
 
         if kind == "for":
             config = task["for"]
-            values = self._render_task_definition(config["in"], scope)
-            if not isinstance(values, list):
-                raise WorkflowError(f"task '{name}' for.in must evaluate to an array")
             each_name = str(config.get("each", "item"))
             index_name = str(config.get("at", "index"))
             self._validate_iteration_variable_names(name, each_name, index_name)
+            values = self._render_task_definition(config["in"], scope)
+            if not isinstance(values, list):
+                raise WorkflowError(f"task '{name}' for.in must evaluate to an array")
             results: list[Any] = []
             for loop_index, value in enumerate(values):
                 loop_scope = self._task_scope(scope, name, f"{path}/i{loop_index}")
@@ -683,8 +684,11 @@ class WorkflowTaskExecutor:
                 ):
                     raise WorkflowError(f"restored completed run task '{path}' has an invalid result")
                 continue
-            result = port.get_result(process_id)
-            if result is not None:
+            process_status = port.get_status(process_id)
+            if process_status.status == "running":
+                continue
+            if process_status.status == "completed":
+                result = process_status.result
                 if (
                     not isinstance(result, ProcessResult)
                     or not isinstance(result.stdout, str)
@@ -696,6 +700,16 @@ class WorkflowTaskExecutor:
                 progress["status"] = "completed"
                 progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
                 self._on_checkpoint(path, self._snapshot_scope(scope))
+                continue
+            if process_status.status in {"failed", "expired", "missing"}:
+                detail = process_status.error or process_status.status
+                raise WorkflowError(
+                    f"process '{process_id}' is {process_status.status}: {detail}"
+                )
+            raise WorkflowError(
+                f"run port returned unsupported status {process_status.status!r} "
+                f"for process '{process_id}'"
+            )
 
     def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:
         """Delegate process execution to a host-controlled run adapter."""
@@ -767,7 +781,7 @@ class WorkflowTaskExecutor:
                 ):
                     raise WorkflowError(f"task '{name}' restored awaited run result is invalid")
                 result = ProcessResult(stored["stdout"], stored["stderr"], stored["code"])
-                return self._run_return_value(result, return_type)
+                return self._run_return_value(name, result, return_type)
         else:
             progress = {
                 "mode": "awaited",
@@ -791,10 +805,10 @@ class WorkflowTaskExecutor:
         progress["status"] = "completed"
         progress["result"] = {"stdout": result.stdout, "stderr": result.stderr, "code": result.code}
         self._on_checkpoint(path, self._snapshot_scope(scope))
-        return self._run_return_value(result, return_type)
+        return self._run_return_value(name, result, return_type)
 
     @staticmethod
-    def _run_return_value(result: ProcessResult, return_type: str) -> Any:
+    def _run_return_value(name: str, result: ProcessResult, return_type: str) -> Any:
         if return_type == "stdout":
             return result.stdout
         if return_type == "stderr":

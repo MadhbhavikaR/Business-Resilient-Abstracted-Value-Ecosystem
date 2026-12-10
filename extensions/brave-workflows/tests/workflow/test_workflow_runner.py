@@ -25,7 +25,12 @@ from brave_workflows.kernel.brave_workflows_uuid_id_source import UuidIdSource
 from brave_workflows.settings.brave_workflows_workflow_settings import WorkflowSettings
 from brave_workflows.workflow.brave_workflows_capability_port import CapabilityPort
 from brave_workflows.workflow.brave_workflows_capability_step_handler import CapabilityStepHandler
-from brave_workflows.workflow.brave_workflows_run_port import ProcessHandle, ProcessResult, ProcessStatus, RunPort
+from brave_workflows.workflow.brave_workflows_run_port import (
+    ProcessHandle,
+    ProcessResult,
+    ProcessStatus,
+    RunPort,
+)
 from brave_workflows.workflow.brave_workflows_event_port import (
     EventDelivery,
     WorkflowEventPort,

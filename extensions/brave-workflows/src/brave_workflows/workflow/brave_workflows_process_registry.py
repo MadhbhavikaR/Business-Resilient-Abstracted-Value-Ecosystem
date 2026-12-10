@@ -221,7 +221,11 @@ class SQLiteProcessRegistry:
                 raise ValueError("completed status requires stdout, stderr, integer code, and no error")
         elif result is not None or (error is not None and not isinstance(error, str)):
             raise ValueError("non-completed status cannot contain a result and error must be text")
-        result_json = json.dumps(result, separators=(",", ":"), sort_keys=True) if result is not None else None
+        result_json = (
+            json.dumps(result, separators=(",", ":"), sort_keys=True)
+            if result is not None
+            else None
+        )
         now = self._iso(self._now())
         with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")

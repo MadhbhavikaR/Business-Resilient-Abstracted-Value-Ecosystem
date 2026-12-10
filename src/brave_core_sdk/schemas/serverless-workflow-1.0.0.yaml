@@ -502,7 +502,8 @@ $defs:
         required: [ event ]
   forTask:
     type: object
-    $ref: '#/$defs/taskBase'
+    allOf:
+      - $ref: '#/$defs/taskBase'
     title: ForTask
     description: Allows workflows to iterate over a collection of items, executing a defined set of subtasks for each item in the collection. This task type is instrumental in handling scenarios such as batch processing, data transformation, and repetitive operations across datasets.
     required: [ for, do ]
