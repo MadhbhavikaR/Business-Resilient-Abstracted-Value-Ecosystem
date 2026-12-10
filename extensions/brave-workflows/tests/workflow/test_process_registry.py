@@ -79,3 +79,18 @@ def test_invalid_inputs_and_memory_database_are_rejected(tmp_path):
         registry.reserve_start("run", "key", max_lifetime_seconds=float("nan"))
     with pytest.raises(ValueError, match="completed status"):
         registry.transition("unknown-process", "completed", result={})
+
+
+def test_expiry_can_only_be_shortened_and_is_persisted(tmp_path):
+    database = tmp_path / "processes.sqlite3"
+    registry = SQLiteProcessRegistry(database)
+    registry.reserve_start("run", "key", max_lifetime_seconds=600)
+    registry.attach_process("run", "key", "pid")
+    earlier = (datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat()
+
+    shortened = registry.shorten_expiry("pid", earlier)
+    reopened = SQLiteProcessRegistry(database)
+    assert reopened.get("pid").expires_at == shortened.expires_at
+
+    with pytest.raises(ValueError, match="only be shortened"):
+        reopened.shorten_expiry("pid", (datetime.now(timezone.utc) + timedelta(seconds=900)).isoformat())

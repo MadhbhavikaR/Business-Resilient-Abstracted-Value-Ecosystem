@@ -255,6 +255,43 @@ class SQLiteProcessRegistry:
             raise RuntimeError("updated process disappeared")
         return updated
 
+    def shorten_expiry(self, process_id: str, expires_at: str) -> RegisteredProcess:
+        """Persist an earlier absolute expiry; extending a reservation is forbidden."""
+        try:
+            requested = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+        except (AttributeError, ValueError) as error:
+            raise ValueError("expires_at must be an ISO-8601 timestamp") from error
+        if requested.tzinfo is None:
+            raise ValueError("expires_at must include a timezone")
+        normalized = self._iso(requested)
+        with closing(self._connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT * FROM workflow_processes WHERE process_id = ?", (process_id,)
+            ).fetchone()
+            record = self._record(row)
+            if record is None:
+                connection.rollback()
+                raise KeyError("process id is not registered")
+            if record.status not in _ACTIVE:
+                connection.rollback()
+                raise ValueError(f"cannot change expiry for process in state {record.status!r}")
+            if normalized > record.expires_at:
+                connection.rollback()
+                raise ValueError("process expiry may only be shortened")
+            connection.execute(
+                "UPDATE workflow_processes SET expires_at = ?, updated_at = ? WHERE process_id = ?",
+                (normalized, self._iso(self._now()), process_id),
+            )
+            row = connection.execute(
+                "SELECT * FROM workflow_processes WHERE process_id = ?", (process_id,)
+            ).fetchone()
+            connection.commit()
+        updated = self._record(row)
+        if updated is None:
+            raise RuntimeError("updated process disappeared")
+        return updated
+
     def get(self, process_id: str) -> RegisteredProcess | None:
         """Look up a process by its stable host identifier."""
         with closing(self._connect()) as connection:

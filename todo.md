@@ -432,3 +432,9 @@ These findings are carried forward from an earlier static security and architect
 - Added additive RunPort.execute_idempotent; the default delegates to legacy execute for compatibility and therefore remains at-least-once. Hosts must override it and atomically deduplicate keys to close the uncertain-success crash window.
 - Runner checkpoint classification now keeps intermediate awaited-run journal entries from being treated as completed task paths. Focused executor tests cover completed-result reuse and dispatching recovery. Async process supervision, host registry guarantees, and exact-head CI remain open. Restored awaited-run journal entries are now validated separately from asynchronous process handles and are excluded from host orphan-process key sets.
 - Implementation commit: `b32275c542d115b3dfa5b8696b6c1642c6341c67`; recovery validation/orphan-registry correction: `020a77c45ef75fb52e609dc063cc094d23f5fb3d`.
+
+### Latest PR #13 implementation slice — durable RunPort adapter
+- Added `DurableRunPort`, which coordinates the SQLite process registry with an injected `HostProcessBackend`: keyed start/recovery, durable lifecycle reconciliation, awaited idempotent dispatch, expiry shortening, orphan cleanup, and run cancellation.
+- Added fake-backend tests for repeated starts across adapter recreation, refusal to duplicate an ambiguous launch, persisted completion, expiry shortening, orphan/cancel termination delegation, and awaited idempotency delegation.
+- The embedding host still must provide a compliant concrete backend. This repository has no approved process/container runtime or execution policy, so no arbitrary OS launcher was added. Backend requirements include atomic launch identity recovery, process ownership validation, process-tree termination, bounded output capture/redaction, and durable deadline enforcement.
+- Tests have not been run locally; verify exact-head CI before treating this slice as accepted.
