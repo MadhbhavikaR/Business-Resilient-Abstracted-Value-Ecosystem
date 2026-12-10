@@ -3069,7 +3069,7 @@ do:
       for:
         each: {json.dumps(each_name)}
         at: {json.dumps(index_name)}
-        in: "${ [1] }"
+        in: "${[1]}"
       do:
         - process:
             set:
@@ -3121,10 +3121,10 @@ do:
     result = _runner(harness).run(request)
 
     assert result.status is RunStatus.SUCCEEDED
-    assert [
-        item["prompt"].split("\n\nReply with JSON only.", 1)[0]
-        for item in harness.requests
-    ] == ["1-0", "2-1"]
+    assert [item["prompt"].split("\n\nReply with JSON only.", 1)[0] for item in harness.requests] == [
+        "1-0",
+        "2-1",
+    ]
 
 
 def test_for_task_output_and_export_preserve_ordered_iteration_results(tmp_path: Path) -> None:
@@ -3345,14 +3345,10 @@ def test_call_dispatching_checkpoint_reuses_the_same_idempotency_key_on_restart(
         "context": {},
         "taskResults": {},
         "taskTransitions": {},
-        "operationProgress": {
-            "0": {"idempotencyKey": "run-call-recovery:0", "status": "dispatching"}
-        },
+        "operationProgress": {"0": {"idempotencyKey": "run-call-recovery:0", "status": "dispatching"}},
     }
 
-    result, _ = executor._execute_task(
-        "Dispatch", {"call": "brave://harness/invoke", "with": {}}, scope, "0"
-    )
+    result, _ = executor._execute_task("Dispatch", {"call": "brave://harness/invoke", "with": {}}, scope, "0")
 
     assert result == {"accepted": True}
     assert handler.calls[0].idempotency_key == "run-call-recovery:0"

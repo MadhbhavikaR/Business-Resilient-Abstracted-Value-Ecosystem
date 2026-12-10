@@ -1,4 +1,5 @@
 """Tests for DurableRunPort with a host-backend fake."""
+
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -109,9 +110,7 @@ def test_orphan_cleanup_and_run_cancellation_terminate_owned_processes(tmp_path)
     orphan = port.start({}, "run-a:orphan")
     active = port.start({}, "run-a:active")
     port.cleanup_orphans("run-a", {"run-a:active"})
-    assert backend.terminated == [
-        (orphan.process_id, "workflow checkpoint no longer owns process")
-    ]
+    assert backend.terminated == [(orphan.process_id, "workflow checkpoint no longer owns process")]
     port.cancel_run("run-a", "caller cancelled")
     assert backend.terminated[-1] == (active.process_id, "caller cancelled")
     assert port.get_status(active.process_id).status == "failed"

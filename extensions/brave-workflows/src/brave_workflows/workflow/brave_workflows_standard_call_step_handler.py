@@ -44,9 +44,7 @@ class StandardCallStepHandler(StepHandler):
         else:
             if not call.idempotency_key.strip():
                 raise WorkflowError("call idempotency key must not be empty")
-            output = self._port.invoke_idempotent(
-                self._kind, call.arguments, call.idempotency_key
-            )
+            output = self._port.invoke_idempotent(self._kind, call.arguments, call.idempotency_key)
         if not isinstance(output, dict):
             raise WorkflowError(f"{self._kind.value} call adapter must return a JSON object")
         self._validate_json_object(output, f"{self._kind.value} call result")

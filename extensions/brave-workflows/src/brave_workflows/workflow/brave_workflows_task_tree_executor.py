@@ -703,12 +703,9 @@ class WorkflowTaskExecutor:
                 continue
             if process_status.status in {"failed", "expired", "missing"}:
                 detail = process_status.error or process_status.status
-                raise WorkflowError(
-                    f"process '{process_id}' is {process_status.status}: {detail}"
-                )
+                raise WorkflowError(f"process '{process_id}' is {process_status.status}: {detail}")
             raise WorkflowError(
-                f"run port returned unsupported status {process_status.status!r} "
-                f"for process '{process_id}'"
+                f"run port returned unsupported status {process_status.status!r} for process '{process_id}'"
             )
 
     def _execute_run(self, name: str, task: dict[str, Any], scope: dict[str, Any], path: str) -> Any:

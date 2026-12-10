@@ -1,4 +1,5 @@
 """Tests for the durable host process registry."""
+
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -15,9 +16,7 @@ def test_reservation_is_durable_and_idempotent(tmp_path):
     assert record.process_id is None
 
     reopened = SQLiteProcessRegistry(database)
-    duplicate, created_again = reopened.reserve_start(
-        "run-1", "run-1:0", max_lifetime_seconds=600
-    )
+    duplicate, created_again = reopened.reserve_start("run-1", "run-1:0", max_lifetime_seconds=600)
     assert created_again is False
     assert duplicate == record
     assert duplicate.expires_at == record.expires_at
@@ -32,9 +31,7 @@ def test_process_identity_and_result_survive_reopen(tmp_path):
     assert running.process_id == "host-process-7"
 
     result = {"stdout": "ok", "stderr": "", "code": 0}
-    completed = SQLiteProcessRegistry(database).transition(
-        "host-process-7", "completed", result=result
-    )
+    completed = SQLiteProcessRegistry(database).transition("host-process-7", "completed", result=result)
     assert completed.result == result
     assert SQLiteProcessRegistry(database).get("host-process-7") == completed
 

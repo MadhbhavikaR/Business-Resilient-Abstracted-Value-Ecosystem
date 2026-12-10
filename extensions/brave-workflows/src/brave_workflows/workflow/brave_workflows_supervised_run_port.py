@@ -4,6 +4,7 @@ The backend is the security boundary: it must launch only host-approved
 configurations, persist a recoverable process identity before returning,
 capture bounded output, and terminate the complete process tree.
 """
+
 from __future__ import annotations
 
 from typing import Protocol
@@ -159,9 +160,7 @@ class DurableRunPort(RunPort):
                     continue
                 record = self._registry.attach_process(run_id, record.idempotency_key, process_id)
             self._backend.terminate(process_id, "workflow checkpoint no longer owns process")
-            self._registry.transition(
-                process_id, "cancelled", error="orphaned workflow process"
-            )
+            self._registry.transition(process_id, "cancelled", error="orphaned workflow process")
 
     def cancel_run(self, run_id: str, reason: str) -> None:
         for record in self._registry.list_run(run_id):

@@ -22,6 +22,7 @@ _ACTIVE = {"starting", "running"}
 @dataclass(frozen=True)
 class RegisteredProcess:
     """Persisted process ownership and lifecycle snapshot."""
+
     run_id: str
     idempotency_key: str
     process_id: str | None
@@ -222,9 +223,7 @@ class SQLiteProcessRegistry:
         elif result is not None or (error is not None and not isinstance(error, str)):
             raise ValueError("non-completed status cannot contain a result and error must be text")
         result_json = (
-            json.dumps(result, separators=(",", ":"), sort_keys=True)
-            if result is not None
-            else None
+            json.dumps(result, separators=(",", ":"), sort_keys=True) if result is not None else None
         )
         now = self._iso(self._now())
         with closing(self._connect()) as connection:
@@ -329,7 +328,8 @@ class SQLiteProcessRegistry:
         ):
             raise ValueError("active_idempotency_keys must be a set of non-empty strings")
         return [
-            record for record in self.list_run(run_id)
+            record
+            for record in self.list_run(run_id)
             if record.status in _ACTIVE and record.idempotency_key not in active_idempotency_keys
         ]
 

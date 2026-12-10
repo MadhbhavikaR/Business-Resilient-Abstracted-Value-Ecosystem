@@ -123,9 +123,7 @@ def test_standard_call_passes_stable_idempotency_key_to_host_adapter() -> None:
     )
 
     assert handler.handle(call, _environment()) == {"ok": True}
-    assert port.idempotent_calls == [
-        (OperationKind.OPENAPI, {"value": 7}, "run-123:0/do/1")
-    ]
+    assert port.idempotent_calls == [(OperationKind.OPENAPI, {"value": 7}, "run-123:0/do/1")]
     assert port.calls == []
 
 
