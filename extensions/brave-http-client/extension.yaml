@@ -1,7 +1,7 @@
 name: brave-http-client
 description: Shared HTTP request provider for other BRAVE extensions.
-version: "0.1.0"
-sdk: ">=0.1,<0.2"
+version: "0.1.1"
+sdk: ">=0.1,<0.3"
 entry_point: brave_http_client.brave_http_client_http_ext:HttpClientExtension
 capabilities:
   - http.request

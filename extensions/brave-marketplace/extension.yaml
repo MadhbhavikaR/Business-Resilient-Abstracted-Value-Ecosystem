@@ -1,7 +1,7 @@
 name: brave-marketplace
-version: "1.0.0"
+version: "1.0.1"
 entry_point: brave_marketplace.brave_marketplace_ext:BraveMarketplaceExtension
-sdk: ">=0.1,<0.2"
+sdk: ">=0.1,<0.3"
 description: "Marketplace catalog and extension install manager for BRAVE."
 capabilities:
   - brave_marketplace.catalog.pull

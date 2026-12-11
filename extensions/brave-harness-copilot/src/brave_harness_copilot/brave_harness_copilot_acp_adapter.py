@@ -249,6 +249,14 @@ class CopilotAcpAdapter(HarnessAdapter):
             self._effort = effort
             self._preferences.save("effort", effort)
 
+    def close(self) -> None:
+        """Stop the persistent Copilot process and release its session resources."""
+        with self._lock:
+            self._drop_client()
+            self._stopped = None
+            self._stopped_run = None
+            self._run = None
+
     def invoke(
         self,
         request: HarnessRequest,

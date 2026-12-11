@@ -1,7 +1,6 @@
 # workflows
 
-The `workflows` extension runs Serverless Workflow 0.8 definitions. It owns
-the spec, the run state, the step control loop, and the checkpoints.
+The `workflows` extension runs the BRAVE-supported sequential subset of Serverless Workflow Specification 1.0 using SDK v2.0.0. It owns the run state, task control loop, and checkpoints.
 
 It does not own LLM harnesses. AI steps call the `agents.invoke.<harness>`
 capability. The harness add-ons provide it.
@@ -22,7 +21,7 @@ Without that capability, a run with an AI step fails with a `fix:` line.
 ## Responsibilities
 
 - Discover and load workflows from `workflows/`.
-- Run steps in order.
+- Run sequential named tasks in order.
 - Track run status and write checkpoints.
 - Call AI steps through the harness contract.
 - Call platform capabilities through the capability port.

@@ -4,7 +4,7 @@ This guide shows how to run BRAVE from a repository checkout and create a starte
 
 ## Requirements
 
-- Python 3.11 or later.
+- Python 3.13 or later.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/).
 - A checkout of the BRAVE repository.
 

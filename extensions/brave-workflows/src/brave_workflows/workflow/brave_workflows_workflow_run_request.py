@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,6 +35,8 @@ class WorkflowRunRequest:
         sinks: Receive every run event in order.
         resume_point: State to continue from. None starts a new run at the start state.
         git_transaction: Tracks repository changes of the run. None turns the layer off.
+        secrets: Host-resolved secret values exposed only to permitted runtime-expression contexts.
+        authorization: Host-resolved authorization descriptors exposed only to permitted contexts.
     """
 
     definition: ServerlessWorkflowDefinition
@@ -47,3 +50,17 @@ class WorkflowRunRequest:
     sinks: Sequence[RunEventSink] = field(default_factory=tuple)
     resume_point: ResumePoint | None = None
     git_transaction: GitTransaction | None = None
+    secrets: Mapping[str, Any] = field(default_factory=dict)
+    authorization: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        """Validate and detach host runtime descriptors from caller-owned mappings."""
+        for name in ("secrets", "authorization"):
+            descriptor = getattr(self, name)
+            if not isinstance(descriptor, Mapping) or any(not isinstance(key, str) for key in descriptor):
+                raise ValueError(f"workflow runtime {name} must be a mapping with string keys")
+            try:
+                detached = json.loads(json.dumps(dict(descriptor), allow_nan=False))
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"workflow runtime {name} must contain JSON-compatible values") from error
+            object.__setattr__(self, name, detached)

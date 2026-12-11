@@ -1,141 +1,81 @@
 # Core workflow
 
-Scope: this page explains workflows. A workflow is a Serverless Workflow YAML file that the `brave-workflows` extension runs. Source: `extensions/brave-workflows/src/brave_workflows/` and `src/brave_core_sdk/workflow*.py`.
+This page describes the BRAVE workflow runtime and its Serverless Workflow Specification 1.0.0 conformance target.
 
-## Summary
+**Conformance status:** work in progress. The catalog validates workflow documents against the official 1.0.0 JSON Schema. A recursive task-tree executor is now wired into the runner for a subset of task kinds and persists completed task paths, task outputs, and workflow context. This is a foundation, not a claim of complete 1.0.0 conformance. The migration PR remains draft until the [conformance gate](./serverless-workflow-1.0.0-conformance.md) is complete.
 
-- A workflow is a YAML file with `states` and `functions`.
-- The `brave-workflows` extension lists, runs, and resumes workflows.
-- A `brave://` operation calls a capability, a command, a harness, or a JSON Schema check.
-- A workflow declares its input defaults and input schema in `metadata`.
+## Normative contract
+
+- Specification release: [v1.0.0](https://github.com/open-workflow-specification/specification/tree/v1.0.0).
+- Pinned specification commit: `9de4c031fa08023e7a6863a2769910c6654f7df3`.
+- Vendored schema: `src/brave_core_sdk/schemas/serverless-workflow-1.0.0.yaml`.
+- Conformance scenarios: official [v1.0.0 CTK](https://github.com/open-workflow-specification/specification/tree/v1.0.0/ctk).
+
+The catalog validates raw YAML with the normative Draft 2020-12 schema before constructing SDK objects. It does not impose a BRAVE-only task vocabulary or require every `call` target to use `brave://`. Semantic rules and runtime behavior are separate conformance obligations.
+
+## Runtime architecture
+
+The runtime is task-tree based:
+
+- `WorkflowTaskExecutor` traverses named task lists recursively. The runner delegates operation calls through the existing `StepHandlerRegistry`.
+- The recursive executor has paths for `call`, nested `do`, `for`, `fork`, `emit`, `listen`, `run`, `set`, `switch`, `try`, `raise`, and duration-based `wait`, plus task-level `if`, task input mapping, workflow/task output and export mapping, and the `continue`, `exit`, `end`, and task-name transition forms. The 1.0.0 schema defines `wait` as a duration; absolute timestamp waits are not part of this task form. Task timeouts resolve inline definitions and named `use.timeouts` references. Parent task deadlines flow into nested task lists, loop iterations, fork branches, and listen waits.
+- Loop variables are scoped to an iteration. Fork branches execute concurrently with isolated scopes; their outputs are merged in declaration order and conflicting step outputs fail the fork. Branch-local checkpoints preserve completed paths and scope across restart; competing forks persist the winning branch.
+- Event emission and consumption use an injected `WorkflowEventPort`. Listen supports `one`, `any`, and `all` filters, correlation, read modes, timeouts, cancellation, checkpoint-before-ack, and nested `foreach` tasks. A durable broker implementation must honor the acknowledgement contract.
+- Run tasks use an injected `RunPort`; the host adapter owns sandboxing, process lifecycle, cancellation, and resource policy. For `await: false`, the host starts a process with a stable run/task idempotency key and resolves its handle after restart. The workflow checkpoints the handle and reconciles its result on resume. The host must make start idempotent and retain process records. The host must enforce a maximum process lifetime. The workflow can shorten that lifetime to its task deadline. On resume, the engine asks the host to terminate orphan processes that are not in the checkpoint. On cancellation, timeout, or failure, the engine asks the host to cancel every process for the run. The engine does not directly invoke arbitrary shell commands or containers.
+- Non-HTTP standard calls can be routed through an injected `StandardCallPort` for OpenAPI, gRPC, AsyncAPI, A2A, and MCP. Protocol-specific clients are host implementations; HTTP has its own handler. BRAVE capability, command, harness, and validation operations remain extension targets.
+- Checkpoints include completed task paths, prior task input/output, step outputs, workflow context, task results/transitions, partial listen progress, asynchronous process handles, and absolute deadlines for in-progress duration waits. Resume skips completed paths, restores wait deadlines, and waits only for the remaining duration. Side-effecting adapters must deduplicate using stable task/run identifiers; checkpoints alone do not guarantee exactly-once execution.
+- Full specification runtime-expression contexts/modes, complete retry semantics, typed error filters, full protocol implementations, host-specific process sandboxing and maximum-lifetime policy, and complete fork race/error/join edge-case conformance remains outstanding. Task deadlines are checked between executor operations and during built-in wait/listen loops. A synchronous external adapter cannot be interrupted by the engine; it must enforce its own transport/process deadline and return control for the engine to report a timeout.
+
+Workflow expression evaluation uses the `evaluate` configuration. The runtime supports the required `jq` language and the `strict` and `loose` modes. Strict mode evaluates `${ ... }` expressions and leaves ordinary strings unchanged. Loose mode also attempts to evaluate an unwrapped string as a jq expression; if that value is not a valid jq expression, the runtime preserves it as text. Unsupported expression languages and invalid modes fail the workflow instead of silently selecting another evaluator. Expression variables are supplied from the active workflow scope. Secret scoping and the full expression-availability matrix remain separate conformance requirements.\n\nSee the [full conformance matrix](./serverless-workflow-1.0.0-conformance.md) for task-by-task acceptance criteria. The matrix remains authoritative; a task is not complete merely because its dispatch path exists.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `workflow:list` | List the workflows. Each entry has the id, the default inputs, and the input schema. |
+| `workflow:list` | List workflows with their ids, default inputs, and input schemas. |
 | `workflow:run <id> [--inputs JSON]` | Run one workflow. `--inputs` takes a JSON object. |
-| `workflow:resume <run_id>` | Resume a stopped run from its checkpoint. |
+| `workflow:resume <run_id>` | Resume a suspended or stopped run from its checkpoint. |
 
 ## Workflow locations
 
 The extension loads workflows from two places:
 
-- The folder `workflows_dir`. Each `.yaml` or `.yml` file in the folder is a workflow. The workflow id is the `id` field of the file. The extension raises `ValueError` when the folder does not exist, when it has no YAML file, or when a file has no `id`.
-- The `workflows` list in the `extension.yaml` of each extension. See [core-extensions.md](./core-extensions.md).
+- The `workflows_dir` folder. Each `.yaml` or `.yml` file is a workflow. Its id is `document.name`.
+- The `workflows` list in each extension's `extension.yaml`.
 
-A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. The extension loads declared workflows at start. A declared workflow id that already exists raises `WorkflowError` with the text `declared twice`.
+A declared workflow is listed as `<extension>:<id>`. Declared ids must not contain `:`. Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
 
-The extension registers each declared workflow as a TUI slash command, `/<extension>:<id>`. The slash command reads arguments as `key=value` tokens. A value that is valid JSON keeps its JSON type. Any other value is text.
+## BRAVE metadata
 
-Each declared path must point to a `.yaml` or `.yml` file directly under `workflows/`.
+BRAVE-specific input defaults and input schema remain in `document.metadata`:
 
-## Options
+- `brave.inputs`: JSON text containing default input values.
+- `brave.inputSchema`: optional JSON text containing the input JSON Schema.
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `workflows_dir` | `workflows` | The folder with the workflow files. A relative path resolves against the extension folder. |
-| `runs_dir` | `.brave/workflow-runs` | The folder with one sub-folder for each run. A relative path resolves against the current working directory. |
+These keys are BRAVE extension metadata; they do not replace or redefine standard workflow `input`, `output`, `export`, or runtime-expression semantics.
 
-Set an option in an override file. See [core-config.md](./core-config.md):
+## BRAVE call extension
 
-```yaml
-extensions:
-  workflows:
-    workflows_dir: /absolute/path/to/workflows
-```
+BRAVE operations are extension call targets, for example:
 
-## File format
+- `brave://capability/<service>:<method>`
+- `brave://command`
+- `brave://harness/invoke`
+- `brave://validate/json-schema`
 
-A workflow file has these parts:
-
-| Part | Purpose |
-| --- | --- |
-| `id` | The workflow id. |
-| `specVersion` | The Serverless Workflow version. The example files use `"0.8"`. |
-| `start` | The name of the first state. |
-| `states` | The states. Each state has a `name`, a `type`, `actions`, and a `transition`. |
-| `functions` | The operations. Each function has a `name` and an `operation` URI. |
-| `metadata` | The keys `brave.inputs` and `brave.inputSchema`. Each key holds JSON text. |
-
-`brave.inputs` holds a JSON object with the default input values. `brave.inputSchema` holds a JSON Schema object for the inputs. The extension raises an error when either value is not a JSON object.
-
-This example sets the input defaults and the input schema. It omits the other parts of the file:
-
-```yaml
-id: sdk_onboarding
-specVersion: "0.8"
-metadata:
-  brave.inputs: '{"developer":"Extension developer"}'
-  brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer"}}}'
-```
-
-This example defines a function. A state calls it through `functionRef`:
-
-```yaml
-functions:
-  - name: writerMetadata
-    operation: brave://capability/inter.demo.path
-```
-
-## Inputs
-
-The run merges inputs in this order. A later source wins:
-
-1. The `default` key of each property in `brave.inputSchema`.
-2. The values of `brave.inputs`.
-3. The values of `--inputs`.
-
-The merged inputs must match `brave.inputSchema`. The extension raises `ValueError` with the text `invalid inputs` when they do not match.
-
-## Operations
-
-A function `operation` uses one of these URIs:
-
-| URI | Required arguments | Behaviour |
-| --- | --- | --- |
-| `brave://capability/<service>:<method>` | None in the URI. Pass the method arguments in `arguments`. | Calls a public method (a name that does not start with `_`) on the service `<service>` from the service registry. A missing service or method raises `WorkflowError`. |
-| `brave://command` | `command` (text). Optional: `arguments` (object). | Runs the command `command` with `arguments`. |
-| `brave://harness/invoke` | `prompt` (text). Optional: `harness` (text), `outputSchema` (object). | Calls the service `agents.invoke.<harness>:invoke`. It runs the prompt again only when the output does not match `outputSchema`. |
-| `brave://validate/json-schema` | `schema` (object). `value` is the value to check. | Returns `valid: true` when `value` matches `schema`. Otherwise it fails the step and lists every error. |
-
-A URI that does not start with `brave://` raises `WorkflowError`. A URI that the parser does not know also raises `WorkflowError`.
-
-This function calls a command. Pass the command name in `command` and the arguments in `arguments`:
-
-```yaml
-functions:
-  - name: greet
-    operation: brave://command
-```
-
-```yaml
-arguments:
-  command: greet
-  arguments:
-    who: "${ .inputs.who }"
-```
+Their operation-specific arguments are passed through the extension's `with` mapping. They must participate in the standard task input/output/export and error lifecycle.
 
 ## Run records
 
-Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. The folder holds these files:
-
-| File | Content |
-| --- | --- |
-| `checkpoint.json` | The saved state of the run, including its inputs. |
-| `events.jsonl` | The run events, one JSON object for each line. |
-
-`workflow:resume <run_id>` loads `checkpoint.json` and runs the workflow again from the saved position. The command uses the saved inputs. It raises an error when the checkpoint does not exist or when the run already succeeded.
+Each run gets the id `run-<uuid4 hex>`. The run folder is `<runs_dir>/<run_id>`. Checkpoints include the run status, workflow inputs, completed step outputs, current task paths, shared context, task results, and in-progress duration-wait deadlines. Resume uses the saved absolute deadline rather than restarting the full duration. Completed task paths provide at-least-once replay protection after a checkpoint has been committed. External side effects still require idempotency keys or adapter-level deduplication; the checkpoint alone cannot guarantee exactly-once execution if a process fails between a side effect and its checkpoint.
 
 ## SDK helpers
 
-The SDK in `brave_core_sdk` provides these workflow types:
-
 | Name | Purpose |
 | --- | --- |
-| `ServerlessWorkflowCatalog` | Loads workflow files. Use `load_from_directory(path)`, `load_from_files(paths)`, `get(id)`, and `ids()`. |
-| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, and `source_path`. Properties: `default_inputs` and `input_schema`. |
-| `WorkflowInputResolver` | Resolves run inputs. It reads arguments, standard input, defaults, and prompts. |
-| `WorkflowInputError` | The error for a bad input. It is a subclass of `ValueError`. |
+| `ServerlessWorkflowCatalog` | Validates raw YAML against the normative 1.0.0 schema and constructs SDK-backed definitions. |
+| `ServerlessWorkflowDefinition` | One loaded workflow. Fields: `workflow_id`, `workflow`, `source_path`, and the validated `raw_document` used by the task execution engine. |
+| `WorkflowInputResolver` | Resolves run inputs from arguments, standard input, defaults, and prompts. |
+| `WorkflowInputError` | The error for invalid workflow inputs. |
 
-See [brave-core-sdk-reference.md](./brave-core-sdk-reference.md).
+The catalog's schema validation is not a substitute for runtime conformance tests. Do not describe the runtime as fully conformant until every gate passes.

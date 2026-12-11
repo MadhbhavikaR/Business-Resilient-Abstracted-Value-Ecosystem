@@ -12,25 +12,15 @@ from brave_workflows.workflow.brave_workflows_declared_workflow_loader import Wo
 
 def _write_workflow(path: Path, workflow_id: str) -> None:
     path.write_text(
-        "\n".join(
-            [
-                f"id: {workflow_id}",
-                "name: Get running",
-                "version: '1.0.0'",
-                "specVersion: '0.8'",
-                "start: StepOne",
-                "states:",
-                "  - name: StepOne",
-                "    type: operation",
-                "    actions:",
-                "      - functionRef:",
-                "          refName: helloAction",
-                "    end: true",
-                "functions:",
-                "  - name: helloAction",
-                "    operation: brave://capability/hello.snippets.preview",
-            ]
-        ),
+        f"""document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: {workflow_id}
+  version: "1.0.0"
+do:
+  - hello:
+      call: brave://capability/hello.snippets.preview
+""",
         encoding="utf-8",
     )
 
@@ -56,7 +46,7 @@ class _FakeRegistry:
 
 
 def test_declared_workflows_are_keyed_by_owner_and_local_id(tmp_path: Path) -> None:
-    _write_workflow(tmp_path / "get-running.yaml", "get_running")
+    _write_workflow(tmp_path / "get-running.yaml", "get-running")
     registry = _FakeRegistry(
         {
             "dataforge": _FakeManifest((tmp_path / "get-running.yaml",)),
@@ -66,18 +56,18 @@ def test_declared_workflows_are_keyed_by_owner_and_local_id(tmp_path: Path) -> N
 
     declared = WorkflowsDeclaredWorkflowLoader().load(registry)
 
-    assert tuple(declared) == ("dataforge:get_running",)
-    assert declared["dataforge:get_running"].workflow_id == "dataforge:get_running"
+    assert tuple(declared) == ("dataforge:get-running",)
+    assert declared["dataforge:get-running"].workflow_id == "dataforge:get-running"
 
 
 def test_declared_workflow_ids_must_be_unique_inside_one_extension(tmp_path: Path) -> None:
-    _write_workflow(tmp_path / "first.yaml", "get_running")
-    _write_workflow(tmp_path / "second.yaml", "get_running")
+    _write_workflow(tmp_path / "first.yaml", "get-running")
+    _write_workflow(tmp_path / "second.yaml", "get-running")
     registry = _FakeRegistry(
         {"dataforge": _FakeManifest((tmp_path / "first.yaml", tmp_path / "second.yaml"))}
     )
 
-    with pytest.raises(ValueError, match="duplicate workflow id 'get_running'"):
+    with pytest.raises(ValueError, match="duplicate workflow id 'get-running'"):
         WorkflowsDeclaredWorkflowLoader().load(registry)
 
 

@@ -1,21 +1,21 @@
 [project]
 name = "brave"
-version = "0.1.0"
+version = "0.2.0"
 description = "Business Resilient Abstracted Value Ecosystem [BRAVE]: An intelligent approach to data management"
 readme = "README.md"
 authors = [
     { name = "Prasad Madhbhavikar", email = "connected.madhbhavikar@gmail.com" }
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
-    "cryptography>=51.0.0",
+    "cryptography>=50.0.2,<51",
     "defusedxml>=0.7.1",
-    "jsonschema==4.26.0",
+    "jsonschema[format]==4.26.0",
     "packaging>=26.4",
     "pydantic>=2.14.4",
     "pyte>=0.8.2",
     "pyyaml>=6.0.4,<7",
-    "serverlessworkflow.sdk>=1.0.0",
+    "serverlessworkflow-sdk @ https://github.com/MadhbhavikaR/sdk-pythonopen-workflow-specification-sdk-python/releases/download/v2.0.0/serverlessworkflow_sdk-2.0.0-py3-none-any.whl",
     "textual>=8.2.8",
     "textual-serve>=1.1.3",
     "urllib3[socks]>=2.8.0",
@@ -32,10 +32,13 @@ brave = "brave.run:main"
 [dependency-groups]
 dev = [
     "github-copilot-sdk>=1.0.35",
+    "jq>=1.13,<2",
     "lark==1.3.1",
     "networkx==3.6.1",
     "textual-dev>=1.8.0",
     "pytest>=9.2.0",
+    "pytest-timeout>=2.4.0,<3",
+    "pytest-xdist>=3.8.0,<4",
     "ruff>=0.17.6",
     "sphinx>=9.0.4",
 ]
@@ -96,7 +99,7 @@ addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 110
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "B"]
@@ -116,7 +119,6 @@ extension_paths = [
     "extensions/brave-http-client",
     "extensions/brave-marketplace",
     "extensions/brave-mcp",
-    "extensions/brave-proxy",
     "extensions/brave-site-extender",
     "extensions/brave-terminal",
     "extensions/brave-workflows",
@@ -127,10 +129,3 @@ extension_paths = [
     "examples/extensions/workflow-dsl-demo",
 ]
 # END AUTO-GENERATED: BRAVE extension wheels
-
-# The legacy Serverless Workflow SDK hard-pins PyYAML 6.0.
-# Override that transitive constraint until the SDK dependency is replaced or fixed upstream.
-[tool.uv]
-override-dependencies = [
-    "pyyaml>=6.0.4,<7",
-]

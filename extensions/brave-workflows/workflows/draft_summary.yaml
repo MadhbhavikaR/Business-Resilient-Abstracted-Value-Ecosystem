@@ -1,47 +1,36 @@
-id: draft_summary
-name: Draft and verify a summary
-version: "1.0.0"
-specVersion: "0.8"
-description: One bounded AI draft, checked by a deterministic schema validator.
-metadata:
-  brave.inputs: '{"topic":"BRAVE agentic workflows","max_words":"120"}'
-  brave.inputSchema: '{"type":"object","properties":{"topic":{"type":"string","description":"Subject of the summary"},"max_words":{"type":"string","description":"Upper word limit"}},"required":["topic"]}'
-start: Draft
-states:
-  - name: Draft
-    type: operation
-    actions:
-      - functionRef:
-          refName: draftSummary
-          arguments:
-            prompt: "Write a summary of ${ .inputs.topic } in at most ${ .inputs.max_words } words. Reply with a JSON object that has the keys title and summary."
-            outputSchema:
-              type: object
-              required: [title, summary]
-              properties:
-                title:
-                  type: string
-                summary:
-                  type: string
-            maxAttempts: 2
-        actionDataFilter:
-          results: "${ .steps.draft }"
-    transition: Verify
-  - name: Verify
-    type: operation
-    actions:
-      - functionRef:
-          refName: checkSummary
-          arguments:
-            value: "${ .steps.draft.data }"
-            schema:
-              type: object
-              required: [title, summary]
-        actionDataFilter:
-          results: "${ .steps.verify }"
-    end: true
-functions:
-  - name: draftSummary
-    operation: brave://harness/invoke
-  - name: checkSummary
-    operation: brave://validate/json-schema
+document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: draft-summary
+  version: "1.0.0"
+  title: Draft and verify a summary
+  summary: One bounded AI draft, checked by a deterministic schema validator.
+  metadata:
+    brave.inputs: '{"topic":"BRAVE agentic workflows","max_words":"120"}'
+    brave.inputSchema: '{"type":"object","properties":{"topic":{"type":"string","description":"Subject of the summary"},"max_words":{"type":"string","description":"Upper word limit"}},"required":["topic"]}'
+do:
+  - draft:
+      call: brave://harness/invoke
+      with:
+        prompt: "Write a summary of ${ .topic } in at most ${ .max_words } words. Reply with a JSON object that has the keys title and summary."
+        outputSchema:
+          type: object
+          required: [title, summary]
+          properties:
+            title:
+              type: string
+            summary:
+              type: string
+        maxAttempts: 2
+      output:
+        as: "${ .steps.draft }"
+  - verify:
+      call: brave://validate/json-schema
+      with:
+        value: "${ .data }"
+        schema:
+          type: object
+          required: [title, summary]
+      output:
+        as: "${ .steps.verify }"
+      then: end

@@ -1,7 +1,7 @@
 name: brave-mcp
-version: "0.1.0"
+version: "0.1.1"
 entry_point: brave_mcp.brave_mcp_ext:BraveMcpExtension
-sdk: ">=0.1,<0.2"
+sdk: ">=0.1,<0.3"
 description: "Expose the headless BRAVE commands to MCP clients over stdio."
 required_capabilities:
   - cli.catalog

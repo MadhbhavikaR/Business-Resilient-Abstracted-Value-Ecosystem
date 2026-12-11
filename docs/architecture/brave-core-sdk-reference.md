@@ -15,11 +15,11 @@ The package has two subpackages that have their own imports:
 
 | Symbol | Purpose |
 | --- | --- |
-| `SDK_VERSION` | The version text of the SDK. The current value is `"0.1.2"`. Use it to check the `sdk` range in `extension.yaml`. |
+| `SDK_VERSION` | The version text of the SDK. The current value is `"0.2.0"`. Use it to check the `sdk` range in `extension.yaml`. |
 
 ```python
 from brave_core_sdk import SDK_VERSION
-print(SDK_VERSION)  # 0.1.2
+print(SDK_VERSION)  # 0.2.0
 ```
 
 ## Extension base class

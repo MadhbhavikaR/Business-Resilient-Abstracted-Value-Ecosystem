@@ -4,7 +4,7 @@ This guide explains how to install BRAVE from a published release.
 
 ## Before you start
 
-Install Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The installer uses curl to find the latest GitHub release.
+Install Python 3.13 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The installer uses curl to find the latest GitHub release.
 
 The installer creates an isolated Python environment under `$BRAVE_HOME`. The default location is `~/.brave`.
 

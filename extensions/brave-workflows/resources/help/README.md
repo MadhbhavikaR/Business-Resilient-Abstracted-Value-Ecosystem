@@ -1,8 +1,8 @@
 # Workflows Manual Index
 
-Runs portable Serverless Workflow 0.8 definitions. AI steps run through a
+Runs the BRAVE-supported sequential subset of Serverless Workflow 1.0. AI tasks run through a
 harness add-on that provides an `agents.invoke.<harness>` capability. The workflow engine controls
-every transition.
+task sequencing and checkpoints.
 
 ## Pages
 

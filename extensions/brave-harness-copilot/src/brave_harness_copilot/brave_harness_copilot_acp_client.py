@@ -71,6 +71,7 @@ class CopilotAcpClient:
     def __init__(self, executable: str) -> None:
         self._executable = executable
         self._process: subprocess.Popen[bytes] | None = None
+        self._reader_thread: threading.Thread | None = None
         self._stderr: StderrTail | None = None
         self._next_id = 1
         self._pending: dict[int, PendingResponse] = {}
@@ -119,7 +120,8 @@ class CopilotAcpClient:
         self._stderr = StderrTail(process.stderr)
         self._stderr.start()
         self._alive = True
-        threading.Thread(target=self._read_loop, name="copilot-acp-reader", daemon=True).start()
+        self._reader_thread = threading.Thread(target=self._read_loop, name="copilot-acp-reader", daemon=True)
+        self._reader_thread.start()
 
     def request(self, method: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
         """Send a request and wait for its result.
@@ -159,13 +161,17 @@ class CopilotAcpClient:
         self._alive = False
         try:
             process.stdin.close()
-        except OSError:
+        except (OSError, ValueError):
             logger.debug("copilot ACP stdin already closed")
         try:
             process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+        reader = self._reader_thread
+        if reader is not None and reader is not threading.current_thread():
+            reader.join(timeout=5)
+        self._reader_thread = None
 
     def _write(self, message: dict[str, Any]) -> None:
         process = self._process

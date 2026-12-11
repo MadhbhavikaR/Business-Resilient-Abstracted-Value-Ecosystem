@@ -44,7 +44,7 @@ class WorkflowDemoUseCaseCatalog:
                 bsml=_WORKFLOW_ID_BSML,
                 tcss=_TCSS,
                 python_logic=_PYTHON,
-                usage="/workflow-dsl-demo:dsl sdk_onboarding",
+                usage="/workflow-dsl-demo:dsl sdk-onboarding",
             ),
             UseCaseDescriptor(
                 key="choice-list",

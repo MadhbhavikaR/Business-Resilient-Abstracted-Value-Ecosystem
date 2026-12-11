@@ -1,49 +1,32 @@
-id: sdk_onboarding
-name: SDK onboarding
-version: "1.0.0"
-specVersion: "0.8"
-description: Composite onboarding over component-playground + inter-extension demo capabilities.
-metadata:
-  brave.inputs: '{"developer":"Extension developer","track":"full","snippet_key":"workspace-page"}'
-  brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer","description":"Developer label shown in the report"},"track":{"type":"string","enum":["full","ui","integration"],"default":"full","description":"Walkthrough track"},"snippet_key":{"type":"string","default":"workspace-page","description":"Component playground snippet to preview"}},"required":[]}'
-start: FetchSnippet
-states:
-  - name: FetchSnippet
-    type: operation
-    actions:
-      - functionRef:
-          refName: helloSnippetPreview
-          arguments:
-            snippet: "${ .inputs.snippet_key }"
-        actionDataFilter:
-          results: "${ .steps.snippet }"
-    transition: ResolveWriter
-  - name: ResolveWriter
-    type: operation
-    actions:
-      - functionRef:
-          refName: writerMetadata
-          arguments:
-            developer: "${ .inputs.developer }"
-        actionDataFilter:
-          results: "${ .steps.writer }"
-    transition: ReadSharedFile
-  - name: ReadSharedFile
-    type: operation
-    actions:
-      - functionRef:
-          refName: readerReport
-          arguments:
-            developer: "${ .inputs.developer }"
-            source_path: "${ .steps.writer.path }"
-            pipe: "${ .steps.writer }"
-        actionDataFilter:
-          results: "${ .steps.reader }"
-    end: true
-functions:
-  - name: helloSnippetPreview
-    operation: brave://capability/component.playground.preview
-  - name: writerMetadata
-    operation: brave://capability/inter.demo.path
-  - name: readerReport
-    operation: brave://capability/inter.demo.read
+document:
+  dsl: "1.0.0"
+  namespace: brave
+  name: sdk-onboarding
+  version: "1.0.0"
+  title: SDK onboarding
+  summary: Composite onboarding over component-playground and inter-extension capabilities.
+  metadata:
+    brave.inputs: '{"developer":"Extension developer","track":"full","snippet_key":"workspace-page"}'
+    brave.inputSchema: '{"type":"object","properties":{"developer":{"type":"string","default":"Extension developer","description":"Developer label shown in the report"},"track":{"type":"string","enum":["full","ui","integration"],"default":"full","description":"Walkthrough track"},"snippet_key":{"type":"string","default":"workspace-page","description":"Component playground snippet to preview"}},"required":[]}'
+do:
+  - FetchSnippet:
+      call: brave://capability/component.playground.preview
+      with:
+        snippet: "${ .inputs.snippet_key }"
+      output:
+        as: "${ .steps.snippet }"
+  - ResolveWriter:
+      call: brave://capability/inter.demo.path
+      with:
+        developer: "${ .inputs.developer }"
+      output:
+        as: "${ .steps.writer }"
+  - ReadSharedFile:
+      call: brave://capability/inter.demo.read
+      with:
+        developer: "${ .inputs.developer }"
+        source_path: "${ .steps.writer.path }"
+        pipe: "${ .steps.writer }"
+      output:
+        as: "${ .steps.reader }"
+      then: end

@@ -1,4 +1,4 @@
-"""Tests for ServerlessWorkflowDefinition.input_schema metadata parsing."""
+"""Tests for ServerlessWorkflowDefinition document metadata parsing."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from brave_core_sdk.serverless_workflow_definition import ServerlessWorkflowDefi
 
 
 def _definition(metadata: dict[str, object]) -> ServerlessWorkflowDefinition:
-    workflow = SimpleNamespace(metadata=metadata)
+    workflow = SimpleNamespace(document=SimpleNamespace(metadata=metadata))
     return ServerlessWorkflowDefinition(
         workflow_id="demo",
         workflow=workflow,  # type: ignore[arg-type]
@@ -19,7 +19,7 @@ def _definition(metadata: dict[str, object]) -> ServerlessWorkflowDefinition:
     )
 
 
-def test_input_schema_is_parsed_from_metadata():
+def test_input_schema_is_parsed_from_document_metadata():
     definition = _definition({"brave.inputSchema": '{"properties": {"a": {"type": "string"}}}'})
     assert definition.input_schema == {"properties": {"a": {"type": "string"}}}
 

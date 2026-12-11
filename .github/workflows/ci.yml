@@ -37,7 +37,7 @@ jobs:
       scripts: ${{ steps.filter.outputs.scripts }}
       mcp: ${{ steps.filter.outputs.mcp }}
       code: ${{ steps.filter.outputs.python == 'true' || steps.filter.outputs.tests == 'true' || steps.filter.outputs.config == 'true' || steps.filter.outputs.packaging == 'true' || steps.filter.outputs.mcp == 'true' || steps.filter.outputs.workflows == 'true' || steps.filter.outputs.scripts == 'true' }}
-      full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+      full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'pull_request' && steps.filter.outputs.workflows == 'true') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +47,7 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v4
         with:
+          predicate-quantifier: some
           filters: |
             python:
               - '**/*.py'
@@ -66,7 +67,9 @@ jobs:
             packaging:
               - 'packaging/**'
               - 'bin/build.sh'
+              - 'bin/build-catalog.sh'
               - 'bin/build-catalog.py'
+              - 'bin/ci/build.sh'
               - 'extensions/**/extension.yaml'
               - 'examples/extensions/**/extension.yaml'
               - 'extensions/**/resources/**'
@@ -99,14 +102,14 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Ruff lint and format
         run: bash ./bin/ci/lint.sh
 
   tests:
-    name: Tests (Python 3.11)
+    name: Tests (Python 3.13)
     needs: changes
     if: needs.changes.outputs.python == 'true' || needs.changes.outputs.tests == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.packaging == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
@@ -117,7 +120,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Validate brave_tui extension
@@ -131,7 +134,7 @@ jobs:
           fi
 
   compatibility:
-    name: Python 3.13 compatibility
+    name: Python 3.14 compatibility
     needs: [changes, tests]
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
@@ -142,7 +145,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
-          python-version: "3.13"
+          python-version: "3.14"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - run: bash ./bin/ci/compatibility.sh
@@ -150,7 +153,7 @@ jobs:
   security:
     name: Dependency and Python security scans
     needs: changes
-    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -159,7 +162,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - run: bash ./bin/ci/security.sh
@@ -176,7 +179,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.12.3"
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
       - run: uv sync --system-certs --all-groups
       - name: Build distributions

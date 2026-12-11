@@ -38,53 +38,53 @@ def service(demo_modules, store: SessionSecretStore):
 
 
 def test_save_then_resolve_reuses_saved_values(service) -> None:
-    service.save("sdk_onboarding", stdin_text='{"developer": "Ada"}')
+    service.save("sdk-onboarding", stdin_text='{"developer": "Ada"}')
 
-    values = service.resolve("sdk_onboarding")
+    values = service.resolve("sdk-onboarding")
 
     assert values["developer"] == "Ada"
-    assert service.saved_names("sdk_onboarding") == ["developer"]
+    assert service.saved_names("sdk-onboarding") == ["developer"]
 
 
 def test_supplied_values_win_over_saved(service) -> None:
-    service.save("sdk_onboarding", stdin_text='{"developer": "Ada", "track": "ui"}')
+    service.save("sdk-onboarding", stdin_text='{"developer": "Ada", "track": "ui"}')
 
-    values = service.resolve("sdk_onboarding", stdin_text='{"developer": "Bob"}')
+    values = service.resolve("sdk-onboarding", stdin_text='{"developer": "Bob"}')
 
     assert values["developer"] == "Bob"
     assert values["track"] == "ui"
 
 
 def test_saving_merges_with_existing_values(service) -> None:
-    service.save("sdk_onboarding", stdin_text='{"developer": "Ada"}')
-    service.save("sdk_onboarding", stdin_text='{"track": "ui"}')
+    service.save("sdk-onboarding", stdin_text='{"developer": "Ada"}')
+    service.save("sdk-onboarding", stdin_text='{"track": "ui"}')
 
-    assert service.saved_names("sdk_onboarding") == ["developer", "track"]
-    assert service.resolve("sdk_onboarding")["developer"] == "Ada"
+    assert service.saved_names("sdk-onboarding") == ["developer", "track"]
+    assert service.resolve("sdk-onboarding")["developer"] == "Ada"
 
 
 def test_invalid_values_are_not_saved(service) -> None:
     with pytest.raises(ValueError):
-        service.save("sdk_onboarding", stdin_text='{"track": "nope"}')
+        service.save("sdk-onboarding", stdin_text='{"track": "nope"}')
 
-    assert service.saved_names("sdk_onboarding") == []
+    assert service.saved_names("sdk-onboarding") == []
 
 
 def test_clear_removes_saved_values(service) -> None:
-    service.save("sdk_onboarding", stdin_text='{"developer": "Ada"}')
+    service.save("sdk-onboarding", stdin_text='{"developer": "Ada"}')
 
-    assert service.clear("sdk_onboarding") is True
-    assert service.clear("sdk_onboarding") is False
-    assert service.saved_names("sdk_onboarding") == []
+    assert service.clear("sdk-onboarding") is True
+    assert service.clear("sdk-onboarding") is False
+    assert service.saved_names("sdk-onboarding") == []
 
 
 def test_saved_values_are_encrypted_on_disk(service, tmp_path: Path) -> None:
-    service.save("sdk_onboarding", stdin_text='{"developer": "Ada Lovelace"}')
+    service.save("sdk-onboarding", stdin_text='{"developer": "Ada Lovelace"}')
 
     raw = (tmp_path / "secrets.enc").read_bytes()
 
     assert b"Ada Lovelace" not in raw
-    assert b"workflow-inputs.sdk_onboarding" not in raw
+    assert b"workflow-inputs.sdk-onboarding" not in raw
 
 
 def test_locked_store_gives_fix_hint(demo_modules, store: SessionSecretStore) -> None:
@@ -93,7 +93,7 @@ def test_locked_store_gives_fix_hint(demo_modules, store: SessionSecretStore) ->
     store.lock()
 
     with pytest.raises(ValueError, match="BRAVE_MASTER_KEY"):
-        saved.load("sdk_onboarding")
+        saved.load("sdk-onboarding")
 
 
 def test_managed_key_store_refuses_to_save(demo_modules, tmp_path: Path) -> None:
@@ -103,7 +103,7 @@ def test_managed_key_store_refuses_to_save(demo_modules, tmp_path: Path) -> None
     assert managed.requires_master_key is False
     saved = SavedWorkflowInputs(managed)
     with pytest.raises(ValueError, match="master"):
-        saved.save("sdk_onboarding", {"developer": "Ada"})
+        saved.save("sdk-onboarding", {"developer": "Ada"})
 
 
 def test_cli_save_and_saved_commands(demo_modules, service, store: SessionSecretStore) -> None:
@@ -111,9 +111,9 @@ def test_cli_save_and_saved_commands(demo_modules, service, store: SessionSecret
     commands = {c.name: c for c in WorkflowCliCommands(service).commands()}
 
     saved = commands["workflow-dsl-demo:inputs:save"].invoke(
-        {"workflow_id": "sdk_onboarding", "input_json": '{"developer": "Ada"}'}
+        {"workflow_id": "sdk-onboarding", "input_json": '{"developer": "Ada"}'}
     )
-    listed = commands["workflow-dsl-demo:inputs:saved"].invoke({"workflow_id": "sdk_onboarding"})
+    listed = commands["workflow-dsl-demo:inputs:saved"].invoke({"workflow_id": "sdk-onboarding"})
 
     assert saved.exit_code == 0
     assert listed.data["saved_names"] == ["developer"]
@@ -124,11 +124,11 @@ def test_cli_clear_reports_outcome(demo_modules, service) -> None:
     _, _, WorkflowCliCommands = demo_modules
     commands = {c.name: c for c in WorkflowCliCommands(service).commands()}
     commands["workflow-dsl-demo:inputs:save"].invoke(
-        {"workflow_id": "sdk_onboarding", "input_json": '{"developer": "Ada"}'}
+        {"workflow_id": "sdk-onboarding", "input_json": '{"developer": "Ada"}'}
     )
 
-    first = commands["workflow-dsl-demo:inputs:clear"].invoke({"workflow_id": "sdk_onboarding"})
-    second = commands["workflow-dsl-demo:inputs:clear"].invoke({"workflow_id": "sdk_onboarding"})
+    first = commands["workflow-dsl-demo:inputs:clear"].invoke({"workflow_id": "sdk-onboarding"})
+    second = commands["workflow-dsl-demo:inputs:clear"].invoke({"workflow_id": "sdk-onboarding"})
 
     assert first.data["cleared"] is True
     assert second.data["cleared"] is False
@@ -140,4 +140,4 @@ def test_service_without_store_reports_unavailable(demo_modules) -> None:
     bare = WorkflowInputService(catalog)
 
     with pytest.raises(ValueError):
-        bare.saved_names("sdk_onboarding")
+        bare.saved_names("sdk-onboarding")

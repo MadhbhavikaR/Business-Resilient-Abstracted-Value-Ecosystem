@@ -193,7 +193,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
             request = WorkflowRequest.model_validate(values)
             execution = self._run_workflow(
                 app=app,
-                workflow_id="sdk_onboarding",
+                workflow_id="sdk-onboarding",
                 runtime_inputs={
                     "developer": request.developer,
                     "track": request.track,
@@ -237,7 +237,7 @@ class WorkflowDslDemoExtension(ExtensionContract):
     def _handle_dsl(self, app: object, args: list[str]) -> str:
         if self._sdk is None:
             return "tui sdk unavailable"
-        workflow_id = "sdk_onboarding"
+        workflow_id = "sdk-onboarding"
         if args:
             workflow_id = str(args[0]).strip() or workflow_id
         supplied: dict[str, str] = {}

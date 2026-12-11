@@ -1,4 +1,4 @@
-"""Definition model for validated serverless workflow descriptors."""
+"""Definition model for parsed Serverless Workflow 1.0 descriptors."""
 
 from __future__ import annotations
 
@@ -12,25 +12,23 @@ from serverlessworkflow.sdk.workflow import Workflow
 
 @dataclass(frozen=True)
 class ServerlessWorkflowDefinition:
-    """Validated workflow definition backed by SDK objects."""
+    """Parsed workflow definition backed by SDK v2 objects."""
 
     workflow_id: str
     workflow: Workflow
     source_path: Path
+    raw_document: dict[str, Any] | None = None
+
+    def _metadata(self) -> dict[str, Any]:
+        """Return BRAVE metadata attached to the workflow document."""
+        document = getattr(self.workflow, "document", None)
+        metadata = getattr(document, "metadata", None)
+        return metadata if isinstance(metadata, dict) else {}
 
     @property
     def default_inputs(self) -> dict[str, Any]:
-        """Return default workflow inputs from the ``brave.inputs`` metadata JSON.
-
-        Returns:
-            The parsed input mapping, or an empty dict when the metadata is absent.
-
-        Raises:
-            ValueError: When the metadata is present but is not a JSON object.
-
-        """
-        metadata = self.workflow.metadata if isinstance(self.workflow.metadata, dict) else {}
-        encoded = metadata.get("brave.inputs")
+        """Return default workflow inputs from the ``brave.inputs`` metadata JSON."""
+        encoded = self._metadata().get("brave.inputs")
         if encoded is None:
             return {}
         if not isinstance(encoded, str) or not encoded.strip():
@@ -47,20 +45,8 @@ class ServerlessWorkflowDefinition:
 
     @property
     def input_schema(self) -> dict[str, Any]:
-        """Return the input schema from the ``brave.inputSchema`` metadata JSON.
-
-        Invalid metadata is an error, the same as ``default_inputs``, because a bad
-        schema would silently change which inputs are required.
-
-        Returns:
-            The parsed schema object, or an empty dict when the metadata is absent.
-
-        Raises:
-            ValueError: When the metadata is not a JSON object.
-
-        """
-        metadata = self.workflow.metadata if isinstance(self.workflow.metadata, dict) else {}
-        encoded = metadata.get("brave.inputSchema")
+        """Return the input schema from the ``brave.inputSchema`` metadata JSON."""
+        encoded = self._metadata().get("brave.inputSchema")
         if encoded is None:
             return {}
         if not isinstance(encoded, str) or not encoded.strip():

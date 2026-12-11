@@ -26,7 +26,7 @@
     },
     "sdk": {
       "type": "string",
-      "description": "Use a PEP 440 version range for brave-core-sdk. Example: sdk: \">=0.1,<0.2\""
+      "description": "Use a PEP 440 version range for brave-core-sdk. Example: sdk: \">=0.2,<0.3\""
     },
     "tui_sdk": {
       "type": "string",

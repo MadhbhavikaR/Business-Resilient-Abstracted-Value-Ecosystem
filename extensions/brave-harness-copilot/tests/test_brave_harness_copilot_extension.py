@@ -168,3 +168,21 @@ def test_copilot_command_shows_a_failed_run_in_the_block_footer(tmp_path: Path) 
     assert len(runtime.blocks) == 1
     assert runtime.blocks[0][2].startswith("failed: ")
     assert "harness executable not found" in runtime.blocks[0][2]
+
+
+def test_on_stop_closes_the_copilot_process(fake_copilot) -> None:
+    extension = CopilotHarnessExtension()
+    extension.executable = fake_copilot("ok")
+    extension.on_initialize(None)
+    service = extension.provide_services(object())["agents.invoke.copilot"]
+
+    result = service.invoke(prompt="Say T", timeout_seconds=10.0)
+    client = extension._adapter._client
+
+    assert result["status"] == "completed"
+    assert client is not None and client.alive
+
+    extension.on_stop()
+
+    assert not client.alive
+    assert extension._adapter._client is None
