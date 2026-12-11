@@ -3145,21 +3145,23 @@ do:
               value: "${ $item * 10 }"
       output:
         schema:
-          type: array
-          items:
-            type: object
-            required: [value]
-            properties:
-              value:
-                type: integer
+          document:
+            type: array
+            items:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  type: integer
       export:
         as: "${ { collected: . } }"
         schema:
-          type: object
-          required: [collected]
-          properties:
-            collected:
-              type: array
+          document:
+            type: object
+            required: [collected]
+            properties:
+              collected:
+                type: array
   - inspect:
       call: brave://harness/invoke
       with:
@@ -3353,7 +3355,6 @@ def test_call_dispatching_checkpoint_reuses_the_same_idempotency_key_on_restart(
     assert result == {"accepted": True}
     assert handler.calls[0].idempotency_key == "run-call-recovery:0"
     assert scope["operationProgress"]["0"]["status"] == "completed"
-
 
 
 def test_emit_result_checkpoint_is_reused_after_restart() -> None:
